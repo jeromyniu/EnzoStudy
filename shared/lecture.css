@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+.practice { max-width: 510px; margin: 24px auto; padding: clamp(16px, 4vw, 32px); border-radius: 24px; background: #eff8f4; color: #17392e; font-family: system-ui, sans-serif; }
+.practice h1 { margin: 0 0 10px; font-size: 28px; }
+.practice button { min-height: 48px; padding: 8px 12px; border: 2px solid #578272; border-radius: 12px; background: white; color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.practice button:focus-visible { outline: 3px solid #285dba; outline-offset: 3px; }
+.practice button:disabled { cursor: default; opacity: .55; }
+.practice .primary { background: #205f4a; color: white; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.make-ten h2 { margin: 0; font-size: 24px; }
+.ten-frame { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; }
+.ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid #578272; border-radius:7px; background:white; }
+.ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:#23734e; }
+.ten-dot.blue { background:#265ab1; }
+.ten-tray { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; margin:14px 0; }
+.ten-tray .ten-cell { border-color:transparent; }
+.ten-total { font-size:23px; font-weight:750; }
