@@ -7,14 +7,13 @@ cells.sudoku = {
     const PUZZLES = sudokuPuzzles;
 
     const SIZE_BOX = {4:{bh:2,bw:2}, 6:{bh:2,bw:3}};
-    const DINO_SVG = {"4": ["<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <!-- 背帆 -->\n      <path d=\"M26 62 Q46 46 68 59 C69 38 61 20 47 19 C33 20 25 38 26 62 Z\" fill=\"#E8734A\" stroke=\"#C4552A\" stroke-width=\"1.6\"/>\n      <path d=\"M35 54 C35 38 39 25 45 20\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <path d=\"M47 54 L47 19\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <path d=\"M60 54 C60 39 56 25 50 20\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <!-- 尾巴 -->\n      <path d=\"M30 66 C21 68 15 64 8 55\" stroke=\"#3FA395\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/>\n      <!-- 腿 -->\n      <path d=\"M42 70 L40 84\" stroke=\"#3FA395\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M40 86 L49 86\" stroke=\"#3FA395\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <path d=\"M60 70 L60 84\" stroke=\"#3FA395\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M60 86 L69 85\" stroke=\"#3FA395\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <!-- 身体 -->\n      <ellipse cx=\"47\" cy=\"66\" rx=\"23\" ry=\"12\" fill=\"#3FA395\"/>\n      <!-- 颈 -->\n      <path d=\"M62 62 C70 58 75 56 80 56\" stroke=\"#3FA395\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <!-- 鳄鱼长吻：上颚 -->\n      <path d=\"M76 48 L97 51 L97 57 L76 57 Z\" fill=\"#2F8A7E\"/>\n      <!-- 下颚 -->\n      <path d=\"M76 60 L94 60 L92 66 L76 65 Z\" fill=\"#3FA395\"/>\n      <!-- 牙 -->\n      <polygon points=\"79,58 82,62 85,58\" fill=\"#fff\"/>\n      <polygon points=\"87,58 90,62 93,58\" fill=\"#fff\"/>\n      <!-- 眼 -->\n      <circle cx=\"82\" cy=\"52\" r=\"2.4\" fill=\"#0B2B27\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <!-- 尾锤 -->\n      <circle cx=\"10\" cy=\"62\" r=\"10\" fill=\"#8A5A22\"/>\n      <circle cx=\"6\" cy=\"58\" r=\"2.6\" fill=\"#6B4415\"/>\n      <circle cx=\"12\" cy=\"66\" r=\"2.4\" fill=\"#6B4415\"/>\n      <!-- 尾巴 -->\n      <path d=\"M19 62 C27 65 34 65 41 63\" stroke=\"#C9893F\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <!-- 腿 -->\n      <path d=\"M44 70 L42 82\" stroke=\"#C9893F\" stroke-width=\"8.5\" stroke-linecap=\"round\"/>\n      <path d=\"M42 84 L51 84\" stroke=\"#C9893F\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M67 71 L67 82\" stroke=\"#C9893F\" stroke-width=\"8.5\" stroke-linecap=\"round\"/>\n      <path d=\"M67 84 L76 83\" stroke=\"#C9893F\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <!-- 身体 -->\n      <ellipse cx=\"56\" cy=\"64\" rx=\"27\" ry=\"13\" fill=\"#C9893F\"/>\n      <!-- 背甲 -->\n      <path d=\"M30 62 C34 45 55 40 75 50 C81 53 84 58 84 62 Z\" fill=\"#8A5A22\"/>\n      <circle cx=\"43\" cy=\"55\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"56\" cy=\"50\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"69\" cy=\"54\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"50\" cy=\"61\" r=\"3.4\" fill=\"#E0A85C\"/>\n      <circle cx=\"63\" cy=\"60\" r=\"3.4\" fill=\"#E0A85C\"/>\n      <!-- 头 -->\n      <ellipse cx=\"87\" cy=\"67\" rx=\"10.5\" ry=\"8.5\" fill=\"#C9893F\"/>\n      <!-- 头角 -->\n      <path d=\"M79 62 L73 56\" stroke=\"#8A5A22\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <path d=\"M95 63 L99 58\" stroke=\"#8A5A22\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <!-- 嘴 -->\n      <path d=\"M90 71 L96 70\" stroke=\"#7B4A18\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n      <!-- 眼 -->\n      <circle cx=\"91\" cy=\"65\" r=\"2.2\" fill=\"#3A2510\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path d=\"M42 60 C29 63 18 58 7 47\" stroke=\"#5BA85E\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/>\n      <path d=\"M58 62 L57 76\" stroke=\"#5BA85E\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n      <path d=\"M57 79 L68 80\" stroke=\"#5BA85E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <path d=\"M45 64 L43 77\" stroke=\"#5BA85E\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <path d=\"M43 80 L53 81\" stroke=\"#5BA85E\" stroke-width=\"7.5\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"51\" cy=\"55\" rx=\"21\" ry=\"16\" fill=\"#5BA85E\"/>\n      <path d=\"M60 47 L68 35\" stroke=\"#5BA85E\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n      <path d=\"M68 30 L95 34 L93 50 L70 48 Z\" fill=\"#8C3A3A\"/>\n      <path d=\"M62 24 C74 18 90 22 96 30 C98 34 96 36 92 36 L68 34 C62 33 59 29 62 24 Z\" fill=\"#5BA85E\"/>\n      <path d=\"M70 50 L92 51 C90 58 82 62 74 59 C69 57 67 53 70 50 Z\" fill=\"#5BA85E\"/>\n      <polygon points=\"74,34 77,40 80,35\" fill=\"#fff\"/>\n      <polygon points=\"83,36 86,41 89,36\" fill=\"#fff\"/>\n      <polygon points=\"75,53 78,48 81,53\" fill=\"#fff\"/>\n      <polygon points=\"84,53 87,48 90,53\" fill=\"#fff\"/>\n      <circle cx=\"78\" cy=\"28\" r=\"3.4\" fill=\"#fff\"/>\n      <circle cx=\"78.8\" cy=\"28\" r=\"1.9\" fill=\"#1F3222\"/>\n      <path d=\"M66 57 L73 62\" stroke=\"#4E9152\" stroke-width=\"4.2\" stroke-linecap=\"round\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path d=\"M15 54 L4 42\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M17 60 L3 55\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M18 66 L6 70\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M38 62 C26 64 18 62 15 58\" stroke=\"#6C8FE0\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/>\n      <path d=\"M41 68 L41 81\" stroke=\"#6C8FE0\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M41 83 L50 83\" stroke=\"#6C8FE0\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M61 68 L61 81\" stroke=\"#6C8FE0\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M61 83 L70 83\" stroke=\"#6C8FE0\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"50\" cy=\"61\" rx=\"25\" ry=\"13.5\" fill=\"#6C8FE0\"/>\n      <polygon points=\"26,52 31,36 36,52\" fill=\"#F5A742\"/>\n      <polygon points=\"37,48 43,26 49,48\" fill=\"#F5A742\"/>\n      <polygon points=\"50,48 56,24 62,48\" fill=\"#F5A742\"/>\n      <polygon points=\"63,51 68,37 73,51\" fill=\"#F5A742\"/>\n      <path d=\"M72 61 C79 62 83 62 86 64\" stroke=\"#6C8FE0\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"90\" cy=\"65\" rx=\"10\" ry=\"7.5\" fill=\"#6C8FE0\"/>\n      <path d=\"M97 68 L99 67\" stroke=\"#4C6BB0\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n      <circle cx=\"93\" cy=\"62\" r=\"2.2\" fill=\"#1F2A44\"/>\n    </svg>"], "6": ["<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <!-- 背帆 -->\n      <path d=\"M26 62 Q46 46 68 59 C69 38 61 20 47 19 C33 20 25 38 26 62 Z\" fill=\"#E8734A\" stroke=\"#C4552A\" stroke-width=\"1.6\"/>\n      <path d=\"M35 54 C35 38 39 25 45 20\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <path d=\"M47 54 L47 19\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <path d=\"M60 54 C60 39 56 25 50 20\" stroke=\"#C4552A\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      <!-- 尾巴 -->\n      <path d=\"M30 66 C21 68 15 64 8 55\" stroke=\"#3FA395\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/>\n      <!-- 腿 -->\n      <path d=\"M42 70 L40 84\" stroke=\"#3FA395\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M40 86 L49 86\" stroke=\"#3FA395\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <path d=\"M60 70 L60 84\" stroke=\"#3FA395\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M60 86 L69 85\" stroke=\"#3FA395\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <!-- 身体 -->\n      <ellipse cx=\"47\" cy=\"66\" rx=\"23\" ry=\"12\" fill=\"#3FA395\"/>\n      <!-- 颈 -->\n      <path d=\"M62 62 C70 58 75 56 80 56\" stroke=\"#3FA395\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <!-- 鳄鱼长吻：上颚 -->\n      <path d=\"M76 48 L97 51 L97 57 L76 57 Z\" fill=\"#2F8A7E\"/>\n      <!-- 下颚 -->\n      <path d=\"M76 60 L94 60 L92 66 L76 65 Z\" fill=\"#3FA395\"/>\n      <!-- 牙 -->\n      <polygon points=\"79,58 82,62 85,58\" fill=\"#fff\"/>\n      <polygon points=\"87,58 90,62 93,58\" fill=\"#fff\"/>\n      <!-- 眼 -->\n      <circle cx=\"82\" cy=\"52\" r=\"2.4\" fill=\"#0B2B27\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <!-- 尾锤 -->\n      <circle cx=\"10\" cy=\"62\" r=\"10\" fill=\"#8A5A22\"/>\n      <circle cx=\"6\" cy=\"58\" r=\"2.6\" fill=\"#6B4415\"/>\n      <circle cx=\"12\" cy=\"66\" r=\"2.4\" fill=\"#6B4415\"/>\n      <!-- 尾巴 -->\n      <path d=\"M19 62 C27 65 34 65 41 63\" stroke=\"#C9893F\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <!-- 腿 -->\n      <path d=\"M44 70 L42 82\" stroke=\"#C9893F\" stroke-width=\"8.5\" stroke-linecap=\"round\"/>\n      <path d=\"M42 84 L51 84\" stroke=\"#C9893F\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M67 71 L67 82\" stroke=\"#C9893F\" stroke-width=\"8.5\" stroke-linecap=\"round\"/>\n      <path d=\"M67 84 L76 83\" stroke=\"#C9893F\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <!-- 身体 -->\n      <ellipse cx=\"56\" cy=\"64\" rx=\"27\" ry=\"13\" fill=\"#C9893F\"/>\n      <!-- 背甲 -->\n      <path d=\"M30 62 C34 45 55 40 75 50 C81 53 84 58 84 62 Z\" fill=\"#8A5A22\"/>\n      <circle cx=\"43\" cy=\"55\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"56\" cy=\"50\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"69\" cy=\"54\" r=\"4\" fill=\"#E0A85C\"/>\n      <circle cx=\"50\" cy=\"61\" r=\"3.4\" fill=\"#E0A85C\"/>\n      <circle cx=\"63\" cy=\"60\" r=\"3.4\" fill=\"#E0A85C\"/>\n      <!-- 头 -->\n      <ellipse cx=\"87\" cy=\"67\" rx=\"10.5\" ry=\"8.5\" fill=\"#C9893F\"/>\n      <!-- 头角 -->\n      <path d=\"M79 62 L73 56\" stroke=\"#8A5A22\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <path d=\"M95 63 L99 58\" stroke=\"#8A5A22\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <!-- 嘴 -->\n      <path d=\"M90 71 L96 70\" stroke=\"#7B4A18\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n      <!-- 眼 -->\n      <circle cx=\"91\" cy=\"65\" r=\"2.2\" fill=\"#3A2510\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path d=\"M42 60 C29 63 18 58 7 47\" stroke=\"#5BA85E\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/>\n      <path d=\"M58 62 L57 76\" stroke=\"#5BA85E\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n      <path d=\"M57 79 L68 80\" stroke=\"#5BA85E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <path d=\"M45 64 L43 77\" stroke=\"#5BA85E\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <path d=\"M43 80 L53 81\" stroke=\"#5BA85E\" stroke-width=\"7.5\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"51\" cy=\"55\" rx=\"21\" ry=\"16\" fill=\"#5BA85E\"/>\n      <path d=\"M60 47 L68 35\" stroke=\"#5BA85E\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n      <path d=\"M68 30 L95 34 L93 50 L70 48 Z\" fill=\"#8C3A3A\"/>\n      <path d=\"M62 24 C74 18 90 22 96 30 C98 34 96 36 92 36 L68 34 C62 33 59 29 62 24 Z\" fill=\"#5BA85E\"/>\n      <path d=\"M70 50 L92 51 C90 58 82 62 74 59 C69 57 67 53 70 50 Z\" fill=\"#5BA85E\"/>\n      <polygon points=\"74,34 77,40 80,35\" fill=\"#fff\"/>\n      <polygon points=\"83,36 86,41 89,36\" fill=\"#fff\"/>\n      <polygon points=\"75,53 78,48 81,53\" fill=\"#fff\"/>\n      <polygon points=\"84,53 87,48 90,53\" fill=\"#fff\"/>\n      <circle cx=\"78\" cy=\"28\" r=\"3.4\" fill=\"#fff\"/>\n      <circle cx=\"78.8\" cy=\"28\" r=\"1.9\" fill=\"#1F3222\"/>\n      <path d=\"M66 57 L73 62\" stroke=\"#4E9152\" stroke-width=\"4.2\" stroke-linecap=\"round\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path d=\"M15 54 L4 42\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M17 60 L3 55\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M18 66 L6 70\" stroke=\"#F5A742\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>\n      <path d=\"M38 62 C26 64 18 62 15 58\" stroke=\"#6C8FE0\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/>\n      <path d=\"M41 68 L41 81\" stroke=\"#6C8FE0\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M41 83 L50 83\" stroke=\"#6C8FE0\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M61 68 L61 81\" stroke=\"#6C8FE0\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path d=\"M61 83 L70 83\" stroke=\"#6C8FE0\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"50\" cy=\"61\" rx=\"25\" ry=\"13.5\" fill=\"#6C8FE0\"/>\n      <polygon points=\"26,52 31,36 36,52\" fill=\"#F5A742\"/>\n      <polygon points=\"37,48 43,26 49,48\" fill=\"#F5A742\"/>\n      <polygon points=\"50,48 56,24 62,48\" fill=\"#F5A742\"/>\n      <polygon points=\"63,51 68,37 73,51\" fill=\"#F5A742\"/>\n      <path d=\"M72 61 C79 62 83 62 86 64\" stroke=\"#6C8FE0\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"90\" cy=\"65\" rx=\"10\" ry=\"7.5\" fill=\"#6C8FE0\"/>\n      <path d=\"M97 68 L99 67\" stroke=\"#4C6BB0\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n      <circle cx=\"93\" cy=\"62\" r=\"2.2\" fill=\"#1F2A44\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path d=\"M16 72 C9 72 5 68 2 61\" stroke=\"#E2703A\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <path d=\"M30 77 L28 88\" stroke=\"#E2703A\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <path d=\"M28 90 L38 90\" stroke=\"#E2703A\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <path d=\"M52 78 L52 88\" stroke=\"#E2703A\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <path d=\"M52 90 L62 89\" stroke=\"#E2703A\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"42\" cy=\"68\" rx=\"25\" ry=\"15\" fill=\"#E2703A\"/>\n      <path d=\"M60 64 C66 57 70 51 73 46\" stroke=\"#E2703A\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n      <path d=\"M73 37 C62 31 54 29 44 27\" stroke=\"#E2703A\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n      <path d=\"M73 37 C62 31 54 29 44 27\" stroke=\"#C4552A\" stroke-width=\"3.6\" stroke-linecap=\"round\" opacity=\".28\"/>\n      <ellipse cx=\"79\" cy=\"44\" rx=\"15\" ry=\"12\" fill=\"#E2703A\"/>\n      <path d=\"M89 47 L99 50 L99 55 L89 53 Z\" fill=\"#C4552A\"/>\n      <path d=\"M89 51 L96 52\" stroke=\"#A8461F\" stroke-width=\"1.9\" stroke-linecap=\"round\"/>\n      <circle cx=\"84\" cy=\"40\" r=\"2.9\" fill=\"#3A1A0C\"/>\n    </svg>", "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n      <!-- 尾巴 -->\n      <path d=\"M27 68 C16 71 9 65 4 56\" stroke=\"#8B7BD8\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <!-- 腿 -->\n      <path d=\"M36 72 L34 85\" stroke=\"#8B7BD8\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <path d=\"M34 87 L44 87\" stroke=\"#8B7BD8\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <path d=\"M58 73 L58 85\" stroke=\"#8B7BD8\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <path d=\"M58 87 L68 86\" stroke=\"#8B7BD8\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n      <!-- 身体 -->\n      <ellipse cx=\"46\" cy=\"66\" rx=\"25\" ry=\"14\" fill=\"#8B7BD8\"/>\n      <!-- 长颈 -->\n      <path d=\"M62 60 C66 42 70 28 75 18\" stroke=\"#8B7BD8\" stroke-width=\"12.5\" stroke-linecap=\"round\"/>\n      <!-- 头 -->\n      <ellipse cx=\"79\" cy=\"15\" rx=\"9.5\" ry=\"6.4\" fill=\"#8B7BD8\"/>\n      <path d=\"M86 17 L90 16\" stroke=\"#6A5BB8\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n      <circle cx=\"83\" cy=\"12\" r=\"2.1\" fill=\"#241B45\"/>\n    </svg>"]};
     const COLORS   = ["#3FA395", "#C9893F", "#5BA85E", "#6C8FE0", "#E2703A", "#8B7BD8"];
     const LS_KEY   = 'kidSudoku.v1';
 
     const state = {
       size:4, level:'easy', index:0,
       grid:[], given:[], sel:null,
-      mode:'animal', sound:true,
+      sound:true,
       conflicts:new Set(), hinted:new Set(),
       won:false, completed:{}
     };
@@ -26,8 +25,6 @@ cells.sudoku = {
     const winLayer= document.getElementById('winLayer');
     const toastEl = document.getElementById('pgS_toast');
     const soundBtn= document.getElementById('soundBtn');
-    const modeBtn = document.getElementById('modeBtn');
-    const tipEl   = document.getElementById('tip');
 
     let cells = [];
     let padBtns = [];
@@ -125,7 +122,6 @@ cells.sudoku = {
       const n = state.size, {bh,bw} = SIZE_BOX[n];
       board.innerHTML = '';
       board.dataset.size = n;
-      board.dataset.mode = state.mode;
       board.style.setProperty('--n', n);
       cells = [];
       for(let r=0;r<n;r++){
@@ -162,12 +158,11 @@ cells.sudoku = {
 
     function pgS_symbolOf(v){
       if(!v) return '';
-      return state.mode === 'animal' ? DINO_SVG[state.size][v-1] : String(v);
+      return String(v);
     }
 
     function pgS_update(){
       const n = state.size;
-      board.dataset.mode = state.mode;
       state.conflicts = pgS_computeConflicts();
       const sel = state.sel;
       const selVal = sel ? state.grid[sel.r][sel.c] : 0;
@@ -182,10 +177,10 @@ cells.sudoku = {
 
         if(sp.dataset.v !== String(v)){
           sp.dataset.v = String(v);
-          sp.innerHTML = pgS_symbolOf(v);
+          sp.textContent = pgS_symbolOf(v);
           if(v){ sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop'); }
         }
-        sp.style.color = (state.mode === 'num' && v) ? COLORS[v-1] : '';
+        sp.style.color = v ? COLORS[v-1] : '';
 
         d.classList.toggle('given', !!state.given[r][c]);
         d.classList.toggle('conflict', state.conflicts.has(r+','+c));
@@ -207,7 +202,7 @@ cells.sudoku = {
       padBtns.forEach((b, i)=>{
         const v = i+1;
         const symEl = b.querySelector('.sym');
-        symEl.innerHTML = pgS_symbolOf(v);
+        symEl.textContent = pgS_symbolOf(v);
         symEl.style.color = COLORS[i];
         b.style.background = COLORS[i] + '14';
         b.style.boxShadow = 'inset 0 0 0 2px ' + COLORS[i] + '2E, 0 5px 14px rgba(120,140,180,.10)';
@@ -336,7 +331,7 @@ cells.sudoku = {
         if(state.conflicts.size === 0){
           pgS_win();
         } else {
-          pgS_toast('快好啦！有重复的小恐龙，找一找～');
+          pgS_toast('快好啦！有重复的数字，找一找～');
         }
       }
     }
@@ -379,7 +374,7 @@ cells.sudoku = {
       try{
         localStorage.setItem(LS_KEY, JSON.stringify({
           size: state.size, level: state.level, index: state.index,
-          mode: state.mode, sound: state.sound,
+          sound: state.sound,
           grid: state.grid, completed: state.completed
         }));
       }catch(e){}
@@ -397,7 +392,6 @@ cells.sudoku = {
         state.size = d.size;
         state.level = d.level;
         state.index = d.index;
-        state.mode = d.mode === 'num' ? 'num' : 'animal';
         state.sound = d.sound !== false;
         state.completed = d.completed || {};
 
@@ -422,8 +416,6 @@ cells.sudoku = {
       soundBtn.innerHTML = state.sound
         ? '<svg viewBox="0 0 24 24" fill="none" stroke="#5C6780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#5C6780" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
         : '<svg viewBox="0 0 24 24" fill="none" stroke="#A6B0C6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#C3CBDC" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
-      modeBtn.textContent = state.mode === 'animal' ? '🦕' : '123';
-      modeBtn.style.fontSize = state.mode === 'animal' ? '21px' : '14px';
     }
 
     document.querySelectorAll('#sizeSeg .btn').forEach(b=>{
@@ -442,18 +434,6 @@ cells.sudoku = {
         pgS_syncSegs(); pgS_loadPuzzle();
         pgS_beep(620,0.06);
       });
-    });
-
-    modeBtn.addEventListener('click', ()=>{
-      state.mode = state.mode === 'animal' ? 'num' : 'animal';
-      pgS_syncSegs();
-      tipEl.textContent = state.mode === 'animal'
-        ? '点一个空格，再选下面的小恐龙吧～'
-        : '点一个空格，再选下面的数字吧～';
-      // 强制刷新内容
-      cells.forEach(d=> { delete d.firstChild.dataset.v; });
-      pgS_update();
-      pgS_save();
     });
 
     soundBtn.addEventListener('click', ()=>{

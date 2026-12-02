@@ -3,9 +3,8 @@ cellTemplates.sudoku = `
   <header class="top">
     <button class="icon-btn" id="soundBtn" title="声音"></button>
     <h1>快乐数独</h1>
-    <button class="icon-btn" id="modeBtn" title="切换图案"></button>
   </header>
-  <p class="sub" id="tip">点一个空格，再选下面的小恐龙吧～</p>
+  <p class="sub" id="tip">点一个空格，再选下面的数字吧～</p>
 
   <div class="main">
     <div class="col col-left">
@@ -43,7 +42,7 @@ cellTemplates.sudoku = `
   <div class="win-card">
     <div class="win-emoji" id="winEmoji">🎉</div>
     <div class="win-title" id="winTitle">太棒了！</div>
-    <p class="win-text" id="winText">你把小恐龙都送回家啦～</p>
+    <p class="win-text" id="winText">你填对了所有数字啦～</p>
     <div class="win-actions">
       <button class="btn" id="againBtn" style="--c:#8A93AB">🔄 再玩一次</button>
       <button class="btn on" id="goNextBtn" style="--c:#4D96FF">➡️ 下一题</button>
