@@ -1,0 +1,22 @@
+.subtract-label {
+  margin: 12px 0 4px;
+  font-weight: 650;
+}
+
+.subtract-label + .ten-tray {
+  margin: 0;
+}
+
+.subtract-removed {
+  background: #e2f0e8;
+  border-radius: 8px;
+}
+
+.ten-tray.subtract-removed .ten-cell {
+  background: transparent;
+  border: 2px dashed #719887;
+}
+
+.subtract-removed .ten-dot {
+  opacity: .65;
+}

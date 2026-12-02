@@ -9,8 +9,23 @@
 .make-ten h2 { margin: 0; font-size: 24px; }
 .ten-frame { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; }
 .ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid #578272; border-radius:7px; background:white; }
-.ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:#23734e; }
-.ten-dot.blue { background:#265ab1; }
+.ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:#146b37; }
+.ten-dot.blue { background:#8bd5ff; }
 .ten-tray { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; margin:14px 0; }
 .ten-tray .ten-cell { border-color:transparent; }
-.ten-total { font-size:23px; font-weight:750; }
+.ten-total {
+  margin: 0 0 18px;
+  padding: 12px 8px;
+  border: 2px solid #8cbba4;
+  border-radius: 14px;
+  background: #fff;
+  color: #123e2e;
+  font-size: clamp(22px, 5vw, 34px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ten-unknown { color: #b42335; }

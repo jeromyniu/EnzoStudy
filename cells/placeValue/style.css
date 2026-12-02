@@ -1,0 +1,22 @@
+.place-diagram { display: grid; gap: 12px; margin: 14px 0; }
+.place-label { margin: 0 0 4px; font-weight: 650; }
+.place-diagram .ten-tray { margin: 0; }
+.place-digits:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 260px;
+  margin: 14px 0;
+}
+.place-digits > div {
+  display: grid;
+  justify-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #d9f0e1;
+}
+.place-digits > div + div { background: #e4edff; }
+.place-digits strong { font-size: 32px; line-height: 1.2; }
+
+.place-frames { display: grid; gap: 8px; }
+.place-frames .ten-frame { width: 100%; }

@@ -20,24 +20,12 @@ cells.makeTen = {
       resetTen();
     }
 
-    function makeCell(color) {
-      const cell = window.document.createElement('span');
-      cell.className = 'ten-cell';
-      cell.setAttribute('aria-hidden', 'true');
-      if (color) {
-        const dot = window.document.createElement('span');
-        dot.className = 'ten-dot ' + color;
-        cell.appendChild(dot);
-      }
-      return cell;
-    }
-
     function resetTen() {
       const {first, second} = problem;
-      frame.replaceChildren(...Array.from({length:10}, (_, i) => makeCell(i < first ? 'green' : '')));
-      tray.replaceChildren(...Array.from({length:second}, () => makeCell('blue')));
+      frame.replaceChildren(...Array.from({length:10}, (_, i) => makeTenCell(window.document, i < first ? 'green' : '')));
+      tray.replaceChildren(...Array.from({length:second}, () => makeTenCell(window.document, 'blue')));
       ten('step').textContent = `十格里有 ${first} 个绿点。要从下面的 ${second} 个蓝点里搬几个，才能把十格填满？`;
-      ten('total').textContent = `${first} + ${second} = □`;
+      ten('total').innerHTML = `${first} + ${second} = <span class="ten-unknown">？</span>`;
       ten('move').hidden = false;
       ten('result').hidden = true;
     }
@@ -52,18 +40,10 @@ cells.makeTen = {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (let i = 0; i < needed; i++) {
         const dot = tray.children[i].firstElementChild;
-        const start = dot.getBoundingClientRect();
-        frame.children[first + i].appendChild(dot);
-        if (!reduce) {
-          const end = dot.getBoundingClientRect();
-          await dot.animate([
-            {transform: 'translate(' + (start.left - end.left) + 'px,' + (start.top - end.top) + 'px)'},
-            {transform: 'translate(0,0)'}
-          ], {duration: 850, easing: 'ease-in-out'}).finished;
-        }
+        await moveTenDot(dot, frame.children[first + i], reduce);
       }
       ten('step').textContent = `从 ${second} 个蓝点里搬了 ${needed} 个，${first} + ${needed} = 10。下面还剩 ${rest} 个，10 加 ${rest} 等于几？`;
-      ten('total').textContent = `${first} + ${second} = 10 + ${rest} = □`;
+      ten('total').innerHTML = `${first} + ${second} = 10 + ${rest} = <span class="ten-unknown">？</span>`;
       ten('new').disabled = false;
       ten('reset').disabled = false;
       move.hidden = true;
