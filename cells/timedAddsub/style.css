@@ -1,0 +1,50 @@
+.timed-layout [hidden] {
+  display: none;
+}
+
+.timed-setting {
+  gap: 12px;
+  padding: 18px 8px;
+  cursor: text;
+}
+
+#timed-seconds { width: 4ch; }
+#timed-seconds:focus { box-shadow: 0 0 0 3px #d9e5ff; }
+
+.timed-setting-hint,
+.timed-setting-error { text-align: center; }
+
+.timed-start {
+  display: block;
+  width: min(100%, 200px);
+  margin: 14px auto 0;
+}
+
+#timed-countdown {
+  margin: 0 0 12px;
+}
+
+.timed-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.timed-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.timed-table th,
+.timed-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #e7eaf4;
+}
+
+.timed-correct { color: #147747; }
+.timed-wrong { color: #a92640; }
+
+.timed-round-controls {
+  margin: 16px 0 0;
+}
