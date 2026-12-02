@@ -25,12 +25,13 @@ cellTemplates.timedAddsub = `
             maxlength="2" autocomplete="off" aria-label="答案">
         </div>
         <div class="controls timed-round-controls">
+          <button class="btn btn-check" id="timed-next" type="button">下一题</button>
           <button class="btn btn-show" id="timed-restart" type="button">从头再来</button>
         </div>
       </div>
       <section id="timed-results" hidden>
         <h3 class="score" id="timed-score" tabindex="-1"></h3>
-        <p class="hint">耗时按最后一次填写答案计算，未作答记为用满时限。</p>
+        <p class="hint">耗时按最后一次填写答案计算，未作答按停留时间计算。</p>
         <div class="timed-table-wrap">
           <table class="timed-table">
             <thead><tr><th scope="col">算式</th><th scope="col">作答</th><th scope="col">正确答案</th><th scope="col">耗时</th><th scope="col">结果</th></tr></thead>

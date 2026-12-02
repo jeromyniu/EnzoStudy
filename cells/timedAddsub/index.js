@@ -54,6 +54,7 @@ cells.timedAddsub = {
       get('left').textContent = left;
       get('right').textContent = right;
       get('op').textContent = op;
+      get('next').textContent = records.length === questionCount - 1 ? '查看结果' : '下一题';
       get('progress').textContent = '第 ' + (records.length + 1) + ' 题 / 共 ' + questionCount + ' 题';
       savedAnswer = '';
       answer.value = savedAnswer;
@@ -71,9 +72,16 @@ cells.timedAddsub = {
         timer = window.setTimeout(tick, Math.min(100, remaining));
         return;
       }
+      advanceQuestion();
+    }
+
+    function advanceQuestion() {
+      if (!running) return;
+      window.clearTimeout(timer);
+      const elapsed = Math.min(duration, window.performance.now() - startedAt);
       const question = questions[records.length];
       const value = savedAnswer;
-      records.push({...question, value, elapsed: answeredAt ?? duration,
+      records.push({...question, value, elapsed: answeredAt ?? elapsed,
         isCorrect: value !== '' && Number(value) === question.correct});
       if (records.length < questionCount) showQuestion();
       else showResults();
@@ -178,6 +186,7 @@ cells.timedAddsub = {
       seconds.focus();
     }
 
+    get('next').onclick = advanceQuestion;
     get('restart').onclick = returnToSetup;
     get('again').onclick = returnToSetup;
   }
