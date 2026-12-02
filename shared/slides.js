@@ -1,19 +1,14 @@
-function lectureDots(size, green, blue = 0, frame = false, mark = 0) {
+function lectureDots(size, green, blue = 0, frame = false) {
   const cells = Array.from({length:size}, (_, i) => {
-    const highlight = i >= size - mark ? ' lesson-mark' : '';
     const dot = i < green ? '<span class="ten-dot"></span>' :
       i < green + blue ? '<span class="ten-dot blue"></span>' : '';
-    return '<span class="ten-cell' + highlight + '">' + dot + '</span>';
+    return '<span class="ten-cell">' + dot + '</span>';
   });
   return '<div class="' + (frame ? 'ten-frame' : 'lesson-row') + '" aria-hidden="true">' + cells.join('') + '</div>';
 }
 
 function lectureLabel(text, visual) {
   return '<div><p class="lesson-label">' + text + '</p>' + visual + '</div>';
-}
-
-function lectureBlocks(count, mark = 0) {
-  return '<div class="lesson-row" aria-hidden="true">' + '<span class="lesson-block"></span>'.repeat(count - mark) + '<span class="lesson-block lesson-mark"></span>'.repeat(mark) + '</div>';
 }
 
 function registerSlides(id, {title, slides: initialSlides = [], questions}) {

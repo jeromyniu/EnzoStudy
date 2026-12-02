@@ -2,12 +2,4 @@
 .lesson-row { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
 .lesson-row .ten-cell { width: min(30px, 8vw); }
 .lesson-blue { background:#265ab1; }
-.lesson-mark { background:#ffe7ab; }
 .lesson-label { margin:0 0 4px; font-weight:650; }
-.lesson-block.lesson-mark { background:#ffe7ab; }
-.lesson-block { width:min(32px, 11vw); aspect-ratio:1; border:2px solid #205f4a; background:#c3e8d8; }
-.lesson-shapes { display:flex; width:180px; height:90px; }
-.lesson-shape { flex:1; background:#23734e; clip-path:polygon(0 0,100% 100%,0 100%); }
-.lesson-shape + .lesson-shape { background:#265ab1; clip-path:polygon(0 0,100% 0,100% 100%); }
-.lesson-shapes.joined .lesson-shape { flex:none; width:180px; }
-.lesson-shapes.joined .lesson-shape + .lesson-shape { margin-left:-180px; }
