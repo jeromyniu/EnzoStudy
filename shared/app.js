@@ -12,6 +12,7 @@ function esc(s){
 }
 
 function renderNav(){
+  const scrollTop = nav.scrollTop;
   nav.innerHTML = '';
   SECTIONS.forEach(group => {
     const items = group.cellIds.map(getCellItem).filter(Boolean);
@@ -31,6 +32,7 @@ function renderNav(){
     });
     nav.appendChild(g);
   });
+  nav.scrollTop = scrollTop;
 }
 
 function getCellItem(id){
