@@ -1,5 +1,5 @@
 cells.makeTen = {
-  styles: ['shared/lecture.css'],
+  styles: ['shared/lecture.css', 'cells/makeTen/style.css'],
   template: cellTemplates.makeTen,
   mount(shadowRoot, window) {
     const ten = id => shadowRoot.getElementById('ten-' + id);

@@ -1,6 +1,5 @@
-.place-diagram { display: grid; gap: 12px; margin: 14px 0; }
+.place-diagram { margin: 14px 0; }
 .place-label { margin: 0 0 4px; font-weight: 650; }
-.place-diagram .ten-tray { margin: 0; }
 .place-digits:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

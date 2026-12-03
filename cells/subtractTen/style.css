@@ -1,10 +1,6 @@
 .subtract-label {
-  margin: 12px 0 4px;
+  margin: 0 0 4px;
   font-weight: 650;
-}
-
-.subtract-label + .ten-tray {
-  margin: 0;
 }
 
 .subtract-removed {
@@ -19,8 +15,4 @@
 
 .subtract-removed .ten-dot {
   opacity: .65;
-}
-
-.subtract-removed + .actions {
-  margin-top: 16px;
 }

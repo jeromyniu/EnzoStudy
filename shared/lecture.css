@@ -1,8 +1,21 @@
 * { box-sizing: border-box; }
-.practice { max-width: 510px; margin: 24px auto; padding: clamp(16px, 4vw, 32px); border-radius: 24px; background: #eff8f4; color: #17392e; font-family: system-ui, sans-serif; }
-.practice h1 { margin: 0 0 10px; font-size: 28px; }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.make-ten h2 { margin: 0; font-size: 24px; }
+.lecture-page {
+  width: calc(100% - 24px);
+  max-width: 1100px;
+  margin: 12px auto;
+  margin: clamp(12px, 3vw, 28px) auto;
+  padding: 16px;
+  padding: clamp(16px, 3vw, 36px);
+  border-radius: 24px;
+  background: #eff8f4;
+  color: #17392e;
+  font-family: system-ui, sans-serif;
+}
+.lecture-page h2 { margin: 0; font-size: 24px; }
+.lecture-diagram { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; gap: clamp(12px, 2vw, 24px); }
+.lecture-diagram > div { flex: 1 1 210px; min-width: 0; }
+.lecture-diagram .ten-tray { margin: 0; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .ten-frame { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; }
 .ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid #578272; border-radius:7px; background:white; }
 .ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:#146b37; }

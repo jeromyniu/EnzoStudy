@@ -13,10 +13,12 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - `config/sections.js` 管理左侧分组及页卡顺序。移动已有页卡时，在分组的 `cellIds` 数组间移动其 ID。
 - `config/cells.js` 管理页卡的名称、图标和描述。页卡 ID 对应 `cells/` 子目录和运行时注册键。
 - `cells/<id>/` 存放页卡独有的交互、模板、样式或题库。新增页卡时，在独立目录里实现并注册，再更新配置和 `main.html` 的脚本引用。
-- `shared/` 存放导航、页卡挂载、公共样式和讲台共用的分步播放等逻辑。讲台的分步页卡共用 `registerSlides` 和讲台样式，页卡内容由各自目录维护。
+- `shared/` 存放导航、页卡挂载、公共样式和讲台共用的分步播放等逻辑。新增讲台页卡时复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`。图示组用 `lecture-diagram` 做响应式排版；使用分步播放的页卡可直接调用 `registerSlides`，它已接入同一模板。
 - 页卡挂载到各自的 Shadow DOM。页卡内查询以传入的 `shadowRoot` 为范围，沿用现有交互和样式约定。讲台页卡使用大按钮和分步呈现，动画尊重系统的“减少动态效果”设置。
 
 ## 验证
+
+- 页面同时面向桌面和移动端。改动布局或交互时，检查手机竖屏、平板横竖屏和桌面宽屏，确认内容不横向溢出，按钮可换行，触屏可完成操作。兼容验证应区分桌面模拟和 Android / iPad 真机。
 
 - 修改 JavaScript 后可用 `node --check 路径.js` 做语法检查，再打开 `main.html` 验证受影响的页卡与往返导航。
 - 修改导航配置后，检查分组、顺序和页卡入口。修改交互后，按改动验证换题、重置、重播或答题流程。

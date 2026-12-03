@@ -14,17 +14,19 @@ function lectureLabel(text, visual) {
 function registerSlides(id, {title, slides: initialSlides = [], questions}) {
   cells[id] = {
     styles: ['shared/lecture.css', 'shared/slides.css'],
-    template: `<section class="practice make-ten">
+    template: lectureTemplate(title, {
+      content: `
       <h2>${title}</h2>
       <p id="lesson-step" role="status"></p>
       <div class="lesson-visual" id="lesson-visual"></div>
       <p class="ten-total" id="lesson-math"></p>
-      <div class="actions">
+      `,
+      actions: `
         <button type="button" class="ui-button ui-button--primary" id="lesson-next"></button>
         <button class="ui-button" type="button" id="lesson-replay" hidden>从头再看</button>
         ${questions ? '<button class="ui-button" type="button" id="lesson-new">换一题</button>' : ''}
-      </div>
-    </section>`,
+      `
+    }),
     mount(shadowRoot, window) {
       let slides = initialSlides;
       const get = id => shadowRoot.getElementById('lesson-' + id);

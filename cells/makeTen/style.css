@@ -1,0 +1,40 @@
+.make-ten-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) auto minmax(0, 260px);
+  align-items: center;
+  justify-content: start;
+  gap: clamp(12px, 4vw, 48px);
+}
+
+.make-ten-diagram > .make-ten-plus {
+  position: relative;
+  justify-self: center;
+  width: 44px;
+  height: 44px;
+}
+
+.make-ten-plus > div {
+  position: absolute;
+  background: #000;
+}
+
+.make-ten-plus-horizontal {
+  top: 20px;
+  left: 0;
+  width: 44px;
+  height: 4px;
+}
+
+.make-ten-plus-vertical {
+  top: 0;
+  left: 20px;
+  width: 4px;
+  height: 44px;
+}
+
+@media (max-width: 560px) {
+  .make-ten-diagram {
+    grid-template-columns: minmax(0, 260px);
+    gap: 10px;
+  }
+}
