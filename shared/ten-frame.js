@@ -18,8 +18,27 @@ async function moveTenDot(dot, destination, reduceMotion, duration = 850) {
   const start = dot.getBoundingClientRect();
   destination.appendChild(dot);
   const end = dot.getBoundingClientRect();
-  await dot.animate([
-    {transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)`},
-    {transform: 'translate(0, 0)'}
-  ], {duration, easing: 'ease-in-out'}).finished;
+  const dx = start.left - end.left;
+  const dy = start.top - end.top;
+
+  // Keep the first frame at the source position after moving the dot in the DOM.
+  dot.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+  await new Promise(resolve => {
+    let startedAt;
+
+    function frame(now) {
+      startedAt ??= now;
+      const progress = Math.min((now - startedAt) / duration, 1);
+      if (progress === 1) {
+        dot.style.removeProperty('transform');
+        resolve();
+        return;
+      }
+      const remaining = 1 - progress * progress * (3 - 2 * progress);
+      dot.style.transform = `translate3d(${dx * remaining}px, ${dy * remaining}px, 0)`;
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  });
 }
