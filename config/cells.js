@@ -6,5 +6,6 @@ const CELL_CONFIG = {
   addsub: {icon:'➕',title:'10以内加减法',desc:'进位加法 · 10以内减法'},
   timedAddsub: {icon:'⏱️',title:'10以内加减法 · 计时',desc:'每组 10 题 · 自动换题'},
   comprehensive: {icon:'🎯',title:'10以内综合练习',desc:'分与合 · 找规律 · 看图列式'},
+  soundMemory: {icon:'🎵',title:'听声排队',desc:'听声音 · 记顺序'},
   sudoku: {icon:'🧩',title:'快乐数独',desc:'小朋友版数字推理'},
 };

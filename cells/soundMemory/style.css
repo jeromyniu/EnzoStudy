@@ -1,0 +1,42 @@
+:host { display: block; }
+[hidden] { display: none !important; }
+
+.sound-game {
+  max-width: 640px;
+  margin: 16px auto;
+  padding: clamp(12px, 4vw, 36px);
+  text-align: center;
+  color: #243450;
+  background: #f1f7ff;
+  border-radius: 24px;
+}
+
+h1 { margin: 0; font-size: clamp(26px, 6vw, 38px); }
+#prompt { min-height: 1.5em; font-size: 19px; }
+.slots, .instruments, .actions { display: flex; justify-content: center; gap: 8px; }
+.slots { margin-bottom: 22px; }
+.actions { margin-top: 18px; flex-wrap: wrap; }
+
+button {
+  padding: 8px;
+  min-height: 44px;
+  border: 2px solid #a8b9d2;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:focus-visible { outline: 3px solid #182e55; outline-offset: 2px; }
+button:disabled { cursor: default; }
+#replay:disabled { color: #64748b; }
+.instruments button { flex: 1; max-width: 110px; min-width: 0; }
+.instruments button:disabled { opacity: .55; }
+.instruments span { display: block; font-size: 29px; }
+.slots button { flex: 1; max-width: 64px; min-width: 0; min-height: 56px; font-size: 23px; }
+.slots .selected, .slots .playing { border-color: #235ed1; background: #dceaff; }
+.slots .selected { box-shadow: inset 0 -4px #235ed1; }
+.actions button { padding-inline: 13px; }
+#start, #confirm { background: #255ac2; border-color: #255ac2; color: white; }
