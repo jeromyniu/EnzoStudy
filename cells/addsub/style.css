@@ -51,16 +51,15 @@ img { max-width: 100%; height: auto; }
   border: 2px solid #fff;
 }
 
-.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top:28px; }
 button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s, transform .16s, background .16s; -webkit-tap-highlight-color: transparent; }
-button:active { transform: scale(.96); }
-.btn { border: none; padding: 10px 18px; border-radius: 12px; font-size: 16px; min-height: 44px; color: #fff; background: var(--blue); }
-.btn-check { background: linear-gradient(135deg, #ffc93c, #ff9f1c); color: #6b3b00; box-shadow: 0 4px 12px rgba(255,159,28,.28); }
-.btn-check:hover { filter: brightness(1.04); }
-.btn-show { background: #7e8cff; }
-.btn-show:hover { background: #6b79f0; }
-.btn-new { background: linear-gradient(135deg, #f093fb, #f5576c); box-shadow: 0 4px 12px rgba(245,87,108,.3); }
-.btn-new:hover { filter: brightness(1.04); }
+
+
+
+
+
+
+
 
 .section-title { font-family: var(--font-fun); font-size: 19px; color: var(--accent-deep); border-left: 4px solid var(--accent); padding-left: 10px; margin: 0 0 12px; }
 .calc-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
@@ -101,9 +100,9 @@ button:active { transform: scale(.96); }
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .key:hover { background: var(--accent); color: #fff; }
-.key:active { transform: scale(.92); }
+
 .key-clear { flex-basis: 100%; border-color: var(--red); color: var(--red); font-size: 16px; min-height: 42px; }
-.key-clear:hover { background: var(--red); color: #fff; }
+
 .keypad-foot { text-align: center; color: #999; font-size: 12px; margin-top: 10px; }
 
 @media (max-width: 640px) {
@@ -115,13 +114,12 @@ button:active { transform: scale(.96); }
 
 
 /* ===== 共享 UI：按钮 / 分区标题 / 得分 / 填空框 / 键盘（两页同一套） ===== */
-.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
-.btn{border:none;padding:10px 18px;border-radius:12px;font-size:16px;min-height:44px;color:#fff;background:#4aa8ff;cursor:pointer;font-family:inherit;transition:filter .16s,transform .16s,background .16s;-webkit-tap-highlight-color:transparent}
-.btn:active{transform:scale(.96)}
-.btn-check{background:linear-gradient(135deg,#ffc93c,#ff9f1c);color:#6b3b00;box-shadow:0 4px 12px rgba(255,159,28,.28)}
-.btn-check:hover{filter:brightness(1.04)}
-.btn-new{background:linear-gradient(135deg,#f093fb,#f5576c);color:#fff;box-shadow:0 4px 12px rgba(245,87,108,.3)}
-.btn-new:hover{filter:brightness(1.04)}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+
+
+
+
+
 .section-title{font-size:19px;font-weight:bold;color:#f4620f;border-left:4px solid #4aa8ff;padding-left:10px;margin:0 0 12px}
 .score{text-align:center;font-size:clamp(18px,3vw,22px);font-weight:bold;color:#f4620f;margin-top:16px;min-height:26px}
 .ans-input{width:52px;height:48px;border:2px solid #4aa8ff;border-radius:8px;text-align:center;font-size:24px;font-weight:bold;color:#3a3a4a;background:#fff;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -134,4 +132,3 @@ button:active { transform: scale(.96); }
 .key{background:#fff;border:2px solid #ff8a3d;color:#f4620f}
 .key:hover{background:#ff8a3d;color:#fff}
 .key-clear{border-color:#ff5a6a;color:#ff5a6a;font-size:16px}
-.key-clear:hover{background:#ff5a6a;color:#fff}

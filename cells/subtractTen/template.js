@@ -8,9 +8,9 @@ cellTemplates.subtractTen = `
   <p class="subtract-label" id="subtract-removed-label">拿走的圆点</p>
   <div class="ten-tray subtract-removed" id="subtract-removed" role="img"></div>
   <div class="actions">
-    <button class="primary" id="subtract-move" type="button"></button>
-    <button id="subtract-reset" type="button">重置</button>
-    <button id="subtract-new" type="button">换一题</button>
+    <button class="ui-button ui-button--primary" id="subtract-move" type="button"></button>
+    <button class="ui-button" id="subtract-reset" type="button">重置</button>
+    <button class="ui-button" id="subtract-new" type="button">换一题</button>
   </div>
 </section>
 `;

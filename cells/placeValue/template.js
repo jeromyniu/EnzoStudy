@@ -17,9 +17,9 @@ cellTemplates.placeValue = `
     <div><span>个位</span><strong id="place-ones-digit"></strong><span id="place-ones-caption"></span></div>
   </div>
   <div class="actions">
-    <button class="primary" id="place-move" type="button">把 10 个装进框</button>
-    <button id="place-reset" type="button">重置</button>
-    <button id="place-new" type="button">换一题</button>
+    <button class="ui-button ui-button--primary" id="place-move" type="button">把 10 个装进框</button>
+    <button class="ui-button" id="place-reset" type="button">重置</button>
+    <button class="ui-button" id="place-new" type="button">换一题</button>
   </div>
 </section>
 `;

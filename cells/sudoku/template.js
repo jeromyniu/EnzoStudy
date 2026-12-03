@@ -44,8 +44,8 @@ cellTemplates.sudoku = `
     <div class="win-title" id="winTitle">太棒了！</div>
     <p class="win-text" id="winText">你填对了所有数字啦～</p>
     <div class="win-actions">
-      <button class="btn" id="againBtn" style="--c:#8A93AB">🔄 再玩一次</button>
-      <button class="btn on" id="goNextBtn" style="--c:#4D96FF">➡️ 下一题</button>
+      <button class="ui-button" id="againBtn">🔄 再玩一次</button>
+      <button class="ui-button ui-button--primary" id="goNextBtn">➡️ 下一题</button>
     </div>
   </div>
 </div>

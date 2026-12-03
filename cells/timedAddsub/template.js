@@ -1,5 +1,5 @@
 cellTemplates.timedAddsub = `
-<div class="layout timed-layout">
+<div class="layout exercise-buttons timed-layout">
   <div class="main">
     <div class="container">
       <h2 class="section-title">10 以内加减法 · 计时</h2>
@@ -13,7 +13,7 @@ cellTemplates.timedAddsub = `
         </label>
         <p class="hint timed-setting-hint" id="timed-setting-hint">每组 10 题 · 每题可设 1～300 秒</p>
         <p class="timed-wrong timed-setting-error" id="timed-setting-error" role="alert" hidden>请输入 1～300 秒。</p>
-        <button class="btn btn-check timed-start" type="submit">开始练习</button>
+        <button class="ui-button ui-button--primary timed-start" type="submit">开始练习</button>
       </form>
       <div id="timed-round" hidden>
         <p class="hint" id="timed-progress"></p>
@@ -25,8 +25,8 @@ cellTemplates.timedAddsub = `
             maxlength="2" autocomplete="off" aria-label="答案">
         </div>
         <div class="controls timed-round-controls">
-          <button class="btn btn-check" id="timed-next" type="button">下一题</button>
-          <button class="btn btn-show" id="timed-restart" type="button">从头再来</button>
+          <button class="ui-button ui-button--primary" id="timed-next" type="button">下一题</button>
+          <button class="ui-button" id="timed-restart" type="button">从头再来</button>
         </div>
       </div>
       <section id="timed-results" hidden>
@@ -38,7 +38,7 @@ cellTemplates.timedAddsub = `
             <tbody id="timed-rows"></tbody>
           </table>
         </div>
-        <button class="btn btn-new" id="timed-again" type="button">再练一组</button>
+        <button class="ui-button ui-button--new" id="timed-again" type="button">再练一组</button>
       </section>
     </div>
   </div>

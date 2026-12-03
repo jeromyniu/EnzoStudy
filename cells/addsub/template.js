@@ -1,16 +1,14 @@
 cellTemplates.addsub = `
-<div class="layout">
+<div class="layout exercise-buttons">
   <div class="main">
     <div class="container">
-      <div class="controls">
-        <button class="btn btn-check" onclick="pgA_checkAnswers()" type="button">✅ 提交</button>
-        
-        <button class="btn btn-new" onclick="pgA_newBatch()" type="button">🔄 换一批题</button>
-      </div>
       <h2 class="section-title">一、口算（加法进位 · 减法 10 以内）</h2>
       <div class="calc-grid" id="calcGrid"></div>
+      <div class="controls">
+        <button class="ui-button ui-button--submit" onclick="pgA_checkAnswers()" type="button">⬆️ 提交</button>
+        <button class="ui-button ui-button--new" onclick="pgA_newBatch()" type="button">🔄 换一批题</button>
+      </div>
       <div class="score" id="score"></div>
-      <p class="hint">💡 填好一题会自动跳到下一空；按键盘 R 键也能换一批新题。</p>
     </div>
   </div>
 

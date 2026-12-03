@@ -1,3 +1,4 @@
+:host { --answer-border: #4aa8ff; }
 *{font-family:'Arial','Microsoft YaHei',sans-serif!important}button{font-family:inherit!important;cursor:pointer}.container h1,.subtitle{display:none!important}
 
         * { box-sizing: border-box; }
@@ -54,12 +55,7 @@
             font-size: 15px;
             transition: background 0.2s, transform 0.2s;
         }
-        button:hover { background: #5568d3; }
-        .btn-regenerate {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            box-shadow: 0 4px 12px rgba(245,87,108,0.35);
-        }
-        .btn-regenerate:hover { background: linear-gradient(135deg, #e683f0 0%, #e04a5d 100%); transform: translateY(-1px); }
+        button:not(.ui-button):hover { background: #5568d3; }
 
         .section { margin-bottom: 20px; }
         .section:last-of-type { margin-bottom: 4px; }
@@ -102,7 +98,7 @@
             background: #f8f9ff; border: 2px solid #e0e4ff; border-radius: 10px;
             padding: 16px 8px; font-size: 26px; font-weight: bold; color: #333;
         }
-        .calc-item .op { color: #667eea; }
+        .calc-item .op { color: var(--answer-border); }
         .calc-item .ans-input { width: 50px; height: 46px; font-size: 23px; }
 
         /* 二、分与合 */
@@ -140,14 +136,29 @@
         }
 
         /* 五、看图列式 */
-        .visual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 14px; }
-        .visual-q { text-align: center; }
+        .visual-section { container-type: inline-size; }
+        .visual-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+        .visual-q {
+            min-width: 0;
+            padding: 14px 8px;
+            border: 1px solid #e5e9f7;
+            border-radius: 12px;
+            background: #f8f9ff;
+            text-align: center;
+        }
+        @container (max-width: 450px) {
+            .visual-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        }
         .objects {
             display: flex; align-items: center; justify-content: center;
             gap: 3px; margin-bottom: 8px; min-height: 24px;
         }
         .objects .dot {
-            width: 19px; height: 19px; border-radius: 50%;
+            width: 19px; aspect-ratio: 1; min-width: 0; border-radius: 50%;
             background: #ffd166; border: 2px solid #e0a800; display: inline-block;
         }
         .objects .dot.removed {
@@ -159,14 +170,14 @@
         }
         .objects .gap { display: inline-block; width: 12px; }
         .brace-line {
-            position: relative; width: 76%; height: 20px; margin: 18px auto 26px;
+            position: relative; width: 76%; height: 35px; margin: 18px auto 26px;
         }
         .brace-line::before {
             content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px;
             border-bottom: 2px solid #999; border-radius: 0 0 50% 50%;
         }
         .brace-line span {
-            position: absolute; left: 50%; top: 9px; transform: translateX(-50%);
+            position: absolute; left: 50%; top: 24px; transform: translateX(-50%);
             color: #e74c3c; font-size: 16px; font-weight: bold; line-height: 1;
         }
         .equation {
@@ -205,9 +216,9 @@
             -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
         }
         .key:hover { background: #667eea; color: #fff; }
-        .key:active { transform: scale(0.92); }
+
         .key-clear { border-color: #dc3545; color: #dc3545; font-size: 16px; }
-        .key-clear:hover { background: #dc3545; color: #fff; }
+
         .op-keypad {
             display: flex; justify-content: center; gap: 14px; margin-top: 14px;
         }
@@ -218,22 +229,21 @@
             -webkit-tap-highlight-color: transparent;
         }
         .op-key:hover { background: #f093fb; color: #fff; }
-        .op-key:active { transform: scale(0.92); }
+
         .hint { text-align: center; color: #aaa; font-size: 12px; margin-top: 8px; }
         .score { text-align: center; font-size: 18px; font-weight: bold; color: #667eea; margin-top: 6px; min-height: 22px; }
     
 
 /* ===== 共享 UI：按钮 / 分区标题 / 得分 / 填空框 / 键盘（两页同一套） ===== */
-.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
-.btn{border:none;padding:10px 18px;border-radius:12px;font-size:16px;min-height:44px;color:#fff;background:#4aa8ff;cursor:pointer;font-family:inherit;transition:filter .16s,transform .16s,background .16s;-webkit-tap-highlight-color:transparent}
-.btn:active{transform:scale(.96)}
-.btn-check{background:linear-gradient(135deg,#ffc93c,#ff9f1c);color:#6b3b00;box-shadow:0 4px 12px rgba(255,159,28,.28)}
-.btn-check:hover{filter:brightness(1.04)}
-.btn-new{background:linear-gradient(135deg,#f093fb,#f5576c);color:#fff;box-shadow:0 4px 12px rgba(245,87,108,.3)}
-.btn-new:hover{filter:brightness(1.04)}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+
+
+
+
+
 .section-title{font-size:19px;font-weight:bold;color:#f4620f;border-left:4px solid #4aa8ff;padding-left:10px;margin:0 0 12px}
 .score{text-align:center;font-size:clamp(18px,3vw,22px);font-weight:bold;color:#f4620f;margin-top:16px;min-height:26px}
-.ans-input{width:52px;height:48px;border:2px solid #4aa8ff;border-radius:8px;text-align:center;font-size:24px;font-weight:bold;color:#3a3a4a;background:#fff;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ans-input{width:52px;height:48px;border:2px solid var(--answer-border);border-radius:8px;text-align:center;font-size:24px;font-weight:bold;color:#3a3a4a;background:#fff;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ans-input.selected{background:#fff0f0;border-color:#ff5a6a;box-shadow:0 0 0 3px rgba(255,90,106,.22)}
 .ans-input.correct{background:#d9f8e8;border-color:#29bf7b;color:#14663f}
 .ans-input.wrong{background:#ffe3e6;border-color:#ff5a6a;color:#8a1620}
@@ -243,4 +253,3 @@
 .key{background:#fff;border:2px solid #ff8a3d;color:#f4620f}
 .key:hover{background:#ff8a3d;color:#fff}
 .key-clear{border-color:#ff5a6a;color:#ff5a6a;font-size:16px}
-.key-clear:hover{background:#ff5a6a;color:#fff}

@@ -20,9 +20,9 @@ function registerSlides(id, {title, slides: initialSlides = [], questions}) {
       <div class="lesson-visual" id="lesson-visual"></div>
       <p class="ten-total" id="lesson-math"></p>
       <div class="actions">
-        <button type="button" class="primary" id="lesson-next"></button>
-        <button type="button" id="lesson-replay" hidden>从头再看</button>
-        ${questions ? '<button type="button" id="lesson-new">换一题</button>' : ''}
+        <button type="button" class="ui-button ui-button--primary" id="lesson-next"></button>
+        <button class="ui-button" type="button" id="lesson-replay" hidden>从头再看</button>
+        ${questions ? '<button class="ui-button" type="button" id="lesson-new">换一题</button>' : ''}
       </div>
     </section>`,
     mount(shadowRoot, window) {

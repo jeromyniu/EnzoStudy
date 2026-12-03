@@ -1,0 +1,90 @@
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 100ms ease-out, filter 100ms ease-out,
+    background 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+button:enabled:is(:active, .is-touch-pressed) {
+  transform: scale(.96);
+  filter: brightness(.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:enabled:is(:active, .is-touch-pressed) { transform: none; }
+}
+
+/* Shared action buttons. Keypads and selectors keep their own layout. */
+.ui-button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid #78998d;
+  border-radius: 12px;
+  background: #fff;
+  color: #17392e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ui-button--primary {
+  border-color: #205f4a;
+  background: #205f4a;
+  color: #fff;
+}
+
+.exercise-buttons {
+  --exercise-orange: #ff8a3d;
+  --exercise-pale: #fff1e5;
+  --exercise-ink: #58311d;
+}
+
+.exercise-buttons .ui-button {
+  border-color: #dfad8c;
+  background: var(--exercise-pale);
+  color: var(--exercise-ink);
+}
+
+.exercise-buttons .ui-button--primary {
+  border-color: var(--exercise-orange);
+  background: var(--exercise-orange);
+}
+
+.exercise-buttons :is(.ui-button--new, .key-clear) {
+  color: #ff5a6a;
+  border-color: currentColor;
+  background: #fff;
+}
+
+.exercise-buttons .ui-button--submit {
+  color: #fff;
+  border-color: #66cc00;
+  background: #66cc00;
+}
+
+.exercise-buttons :is(.key:not(.key-clear), .op-key) {
+  border-color: #f4bc92;
+  background: var(--exercise-pale);
+  color: var(--exercise-ink);
+}
+
+@media (hover: hover) {
+  .exercise-buttons :is(.ui-button--new, .key-clear):hover {
+    background: #ffe9ec;
+  }
+
+  .exercise-buttons :is(.key:not(.key-clear), .op-key):hover {
+    background: #f7ddc3;
+  }
+}
+
+button:focus-visible {
+  outline: 3px solid #285dba;
+  outline-offset: 2px;
+}
+
+.ui-button:disabled {
+  opacity: .55;
+  cursor: default;
+}

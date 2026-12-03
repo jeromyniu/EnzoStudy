@@ -51,7 +51,7 @@ function mountPage(id){
   host.className = 'page-host'; host.dataset.page = id;
   stageBody.appendChild(host);
   const sr = host.attachShadow({mode:'open'});
-  for (const href of cell.styles) {
+  for (const href of [...cell.styles, 'shared/button-feedback.css']) {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = href;
@@ -106,3 +106,29 @@ try{
 setCollapsed(savedCollapsed);
 const first = findItem(saved) || findItem('addsub') || SECTIONS.flatMap(section => section.cellIds).map(getCellItem).find(Boolean);
 if(first) openItem(first);
+
+// Pointer events cross Shadow DOM boundaries, so one handler covers every page.
+const pressedButtons = new Map();
+
+document.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch') return;
+  const button = event.composedPath().find(node => node.matches?.('button:enabled'));
+  if (!button) return;
+  pressedButtons.set(event.pointerId, button);
+  button.classList.add('is-touch-pressed');
+}, {capture: true, passive: true});
+
+function releaseTouchButton(event) {
+  const button = pressedButtons.get(event.pointerId);
+  pressedButtons.delete(event.pointerId);
+  if (button && !Array.from(pressedButtons.values()).includes(button)) {
+    button.classList.remove('is-touch-pressed');
+  }
+}
+
+document.addEventListener('pointerup', releaseTouchButton, true);
+document.addEventListener('pointercancel', releaseTouchButton, true);
+window.addEventListener('blur', () => {
+  for (const button of pressedButtons.values()) button.classList.remove('is-touch-pressed');
+  pressedButtons.clear();
+});
