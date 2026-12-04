@@ -2,25 +2,32 @@ cells.soundMemory = {
   styles: ['cells/soundMemory/style.css'],
   template: cellTemplates.soundMemory,
   mount(root, window) {
-    const instruments = [
-      { name: '鼓', icon: '🥁' },
-      { name: '铃铛', icon: '🔔' },
-      { name: '笛子', icon: '🪈' }
-    ];
+    const answerTime = 10000;
+    const startingLength = 3;
+    const digitInterval = 735;
+    const digits = soundMemoryDigitAudio.map((_, index) => String(index + 1));
+    const ids = digits.map((_, index) => index);
 
-    const prompt = root.getElementById('prompt');
+    const settings = root.getElementById('settings');
+    const timed = root.getElementById('timed');
+    const countdown = root.getElementById('countdown');
+    const padGroup = root.getElementById('pads');
+    const audioError = root.getElementById('audio-error');
     const slots = root.getElementById('slots');
     const start = root.getElementById('start');
     const replay = root.getElementById('replay');
     const preview = root.getElementById('preview');
     const confirm = root.getElementById('confirm');
-    const pads = [...root.querySelectorAll('[data-sound]')];
 
     let audio;
     let previousAudioSessionType;
     let timer;
+    let countdownTimer;
+    let answerDeadline = 0;
+    let digitBuffers;
+    let readyUntil = 0;
     let phase = 'ready';
-    let level = 0;
+    let questionLength = startingLength;
     let streak = 0;
     let question = [];
     let answer = [];
@@ -29,39 +36,12 @@ cells.soundMemory = {
     let retry = false;
     let replayUsed = false;
 
-    function playTone(time, frequency, endFrequency, volume, attack, duration) {
-      const note = audio.createOscillator();
-      const gain = audio.createGain();
-      note.frequency.setValueAtTime(frequency, time);
-      note.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
-      gain.gain.setValueAtTime(0.001, time);
-      gain.gain.exponentialRampToValueAtTime(volume, time + attack);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-      note.connect(gain).connect(audio.destination);
-      note.onended = () => {
-        note.disconnect();
-        gain.disconnect();
-      };
-      note.start(time);
-      note.stop(time + duration);
-    }
-
-    function playSound(id, time) {
-      switch (id) {
-        case 0: // 鼓：低音快速下坠，叠一层短促的敲击声。
-          playTone(time, 180, 65, 0.38, 0.004, 0.25);
-          playTone(time, 370, 115, 0.13, 0.002, 0.075);
-          break;
-        case 1: // 铃铛：瞬间敲响，不成整数比的泛音产生金属余音。
-          playTone(time, 1160, 1160, 0.17, 0.003, 0.48);
-          playTone(time, 1746, 1746, 0.075, 0.003, 0.32);
-          playTone(time, 2651, 2651, 0.042, 0.002, 0.19);
-          break;
-        case 2: // 笛子：单个持续音，加上较弱的泛音。
-          playTone(time, 523.25, 523.25, 0.24, 0.045, 0.34);
-          playTone(time, 1046.5, 1046.5, 0.055, 0.05, 0.30);
-          break;
-      }
+    function playDigit(id, time) {
+      const voice = audio.createBufferSource();
+      voice.buffer = digitBuffers[id];
+      voice.connect(audio.destination);
+      voice.onended = () => voice.disconnect();
+      voice.start(time);
     }
 
     async function unlockAudio() {
@@ -102,20 +82,40 @@ cells.soundMemory = {
       return true;
     }
 
+    async function prepareSound() {
+      if (!await unlockAudio()) return false;
+      const context = audio;
+      if (!digitBuffers) {
+        const buffers = await Promise.all(soundMemoryDigitAudio.map(clip => {
+          const bytes = Uint8Array.from(window.atob(clip), char => char.charCodeAt(0));
+          return context.decodeAudioData(bytes.buffer);
+        }));
+        digitBuffers = buffers;
+      }
+      return audio === context && !root.host.hidden;
+    }
+
     function render() {
       const ready = phase === 'ready';
+      const correct = phase === 'correct';
+      slots.classList.toggle('is-correct', correct);
       const filling = phase === 'answer';
       const full = answer.length === question.length;
-      slots.hidden = !['answer', 'preview', 'correct'].includes(phase);
+      const inRound = question.length > 0;
+      const showDigits = filling || phase === 'preview' || correct;
+      slots.hidden = !inRound;
+      settings.hidden = !ready;
       start.hidden = !ready;
-      replay.hidden = !['answer', 'replay', 'preview'].includes(phase);
+      countdown.hidden = !timed.checked || !inRound;
+      countdown.classList.toggle('quiet', !answerDeadline);
+      replay.hidden = timed.checked || !inRound;
       replay.disabled = !filling || replayUsed;
       replay.textContent = replayUsed ? '已重听' : '重听题目';
       pads.forEach(pad => { pad.disabled = !(ready || (filling && selected >= 0)); });
-      preview.hidden = !(phase === 'preview' || (filling && full));
-      preview.disabled = phase === 'preview';
-      confirm.hidden = preview.hidden;
-      confirm.disabled = phase === 'preview';
+      preview.hidden = timed.checked || !inRound;
+      preview.disabled = !filling || !full;
+      confirm.hidden = !inRound;
+      confirm.disabled = !filling || !full;
 
       while (slots.children.length > question.length) slots.lastChild.remove();
       while (slots.children.length < question.length) {
@@ -131,11 +131,11 @@ cells.soundMemory = {
       }
 
       [...slots.children].forEach((button, index) => {
-        const instrument = instruments[answer[index]];
-        button.textContent = instrument?.icon || '·';
-        button.setAttribute('aria-label', `第 ${index + 1} 格，${instrument?.name || '空'}`);
+        const digit = showDigits ? digits[answer[index]] : undefined;
+        button.textContent = digit || '·';
+        button.setAttribute('aria-label', `第 ${index + 1} 格，${digit || '空'}`);
         button.setAttribute('aria-pressed', String(filling && selected === index));
-        button.disabled = !filling || !instrument;
+        button.disabled = !filling || !digit;
         button.classList.toggle('selected', filling && selected === index);
         button.classList.toggle('playing', playing === index);
       });
@@ -149,45 +149,79 @@ cells.soundMemory = {
           done();
           return;
         }
-        playSound(sequence[index], audio.currentTime + 0.02);
+        playDigit(sequence[index], audio.currentTime + 0.02);
         if (showPosition) {
           playing = index;
           render();
         }
         index++;
-        timer = window.setTimeout(next, 660);
+        timer = window.setTimeout(next, digitInterval);
       }
       next();
     }
 
     function buildQuestion() {
-      const length = [2, 3, 3, 4, 5][level];
       let sequence;
       do {
         sequence = [];
-        while (sequence.length < length) {
-          const choices = [0, 1, 2].filter(id => level >= 2 || !sequence.includes(id));
+        while (sequence.length < questionLength) {
+          const choices = questionLength === startingLength ? ids.filter(id => !sequence.includes(id)) : ids;
           sequence.push(choices[Math.floor(Math.random() * choices.length)]);
         }
-      } while (new Set(sequence).size === 1 || (level === 2 && new Set(sequence).size !== 2) ||
-               sequence.join() === question.join());
-      return sequence;
+        if (new Set(sequence).size > 1 && sequence.join() !== question.join()) {
+          return sequence;
+        }
+      } while (true);
     }
 
-    function playQuestion(message) {
+    function stopCountdown() {
+      window.clearTimeout(countdownTimer);
+      answerDeadline = 0;
+      countdown.textContent = '';
+    }
+
+    function finishRound(phaseName) {
+      stopCountdown();
+      phase = phaseName;
+      render();
+      timer = window.setTimeout(nextRound, phaseName === 'correct' ? 1600 : 850);
+    }
+
+    function expireAnswer() {
+      streak = 0;
+      finishRound('timeout');
+    }
+
+    function updateCountdown() {
+      if (!answerDeadline) return;
+      const remaining = answerDeadline - window.performance.now();
+      if (remaining <= 0) {
+        expireAnswer();
+        return;
+      }
+      const seconds = Math.ceil(remaining / 1000);
+      countdown.textContent = '剩余 ' + seconds + ' 秒';
+      countdownTimer = window.setTimeout(updateCountdown, remaining - (seconds - 1) * 1000);
+    }
+
+    function playQuestion() {
       answer = [];
       selected = -1;
       phase = 'listen';
-      prompt.textContent = message;
       render();
-      playSequence(question, false, () => resetAnswer('按听到的顺序点乐器'));
+      playSequence(question, false, () => {
+        if (timed.checked) {
+          answerDeadline = window.performance.now() + answerTime;
+          updateCountdown();
+        }
+        resetAnswer();
+      });
     }
 
-    function resetAnswer(message) {
+    function resetAnswer() {
       answer = [];
       phase = 'answer';
       selected = 0;
-      prompt.textContent = message;
       render();
     }
 
@@ -195,19 +229,23 @@ cells.soundMemory = {
       retry = false;
       replayUsed = false;
       question = buildQuestion();
-      playQuestion('仔细听');
+      playQuestion();
     }
 
-    pads.forEach(pad => pad.addEventListener('click', async () => {
-      const id = Number(pad.dataset.sound);
+    async function chooseSound(id) {
       if (phase === 'ready') {
         try {
-          if (await unlockAudio() && phase === 'ready') {
-            playSound(id, audio.currentTime + 0.02);
-            prompt.textContent = '点乐器听一听，再开始。';
+          if (await prepareSound() && phase === 'ready' && audio.currentTime >= readyUntil) {
+            const time = audio.currentTime + 0.02;
+            playDigit(id, time);
+            readyUntil = time + digitBuffers[id].duration;
+            audioError.hidden = true;
           }
         } catch {
-          if (!root.host.hidden && phase === 'ready') prompt.textContent = '声音没能播放，请再点一次。';
+          if (!root.host.hidden && phase === 'ready') {
+            audioError.hidden = false;
+            audioError.textContent = '声音没能播放，请再点一次。';
+          }
         }
         return;
       }
@@ -216,77 +254,93 @@ cells.soundMemory = {
       answer[selected] = id;
       selected = answer.length < question.length ? answer.length : -1;
       render();
-    }));
+    }
+
+    const pads = digits.map((digit, id) => {
+      const button = root.ownerDocument.createElement('button');
+      button.className = 'btn sound-button';
+      button.type = 'button';
+      button.dataset.sound = id;
+      button.textContent = digit;
+      button.addEventListener('click', () => chooseSound(id));
+      padGroup.append(button);
+      return button;
+    });
 
     start.addEventListener('click', async () => {
+      audioError.hidden = true;
       phase = 'starting';
       render();
       try {
-        if (await unlockAudio() && phase === 'starting') nextRound();
+        if (await prepareSound() && phase === 'starting') {
+          const wait = (readyUntil - audio.currentTime) * 1000;
+          if (wait > 0) timer = window.setTimeout(nextRound, wait);
+          else nextRound();
+        }
       } catch {
         if (phase !== 'starting') return;
         phase = 'ready';
-        prompt.textContent = '声音没能播放，请再点开始。';
+        audioError.hidden = false;
+        audioError.textContent = '声音没能播放，请再点开始。';
         render();
       }
     });
 
     replay.addEventListener('click', () => {
-      if (phase !== 'answer' || replayUsed) return;
+      if (phase !== 'answer' || replayUsed || timed.checked) return;
       replayUsed = true;
       retry = true;
       streak = 0;
       phase = 'replay';
-      prompt.textContent = '仔细听';
       render();
       playSequence(question, false, () => {
         phase = 'answer';
-        prompt.textContent = answer.length === question.length
-          ? '可以确认，也可以点格子修改'
-          : '按听到的顺序点乐器';
         render();
       });
     });
 
     preview.addEventListener('click', () => {
+      if (phase !== 'answer' || answer.length !== question.length || timed.checked) return;
       phase = 'preview';
-      prompt.textContent = '听听你排的声音';
       playSequence(answer, true, () => {
         phase = 'answer';
-        prompt.textContent = '可以确认，也可以点格子修改';
         render();
       });
     });
 
     confirm.addEventListener('click', () => {
+      if (phase !== 'answer' || answer.length !== question.length) return;
+      if (answerDeadline && window.performance.now() >= answerDeadline) {
+        expireAnswer();
+        return;
+      }
       if (answer.some((id, index) => id !== question[index])) {
         retry = true;
         streak = 0;
-        if (replayUsed) {
-          resetAnswer('再试一次');
+        if (timed.checked || replayUsed) {
+          resetAnswer();
         } else {
           replayUsed = true;
-          playQuestion('再听一遍');
+          playQuestion();
         }
         return;
       }
 
       if (!retry && ++streak === 3) {
-        level = Math.min(level + 1, 4);
+        questionLength++;
         streak = 0;
       }
-      phase = 'correct';
-      prompt.textContent = '✓ 排对啦';
-      render();
-      timer = window.setTimeout(nextRound, 850);
+      finishRound('correct');
     });
 
     // 页卡切走时由导航隐藏，停止播放和自动换题。
     new window.MutationObserver(() => {
       if (!root.host.hidden) return;
       window.clearTimeout(timer);
+      stopCountdown();
       if (audio) audio.close().catch(() => {});
       audio = undefined;
+      readyUntil = 0;
       if (previousAudioSessionType !== undefined) {
         try {
           window.navigator.audioSession.type = previousAudioSessionType;
@@ -299,8 +353,10 @@ cells.soundMemory = {
       answer = [];
       question = [];
       playing = -1;
-      prompt.textContent = '点乐器听一听，再开始。';
+      audioError.hidden = true;
       render();
     }).observe(root.host, { attributes: true, attributeFilter: ['hidden'] });
+
+    render();
   }
 };
