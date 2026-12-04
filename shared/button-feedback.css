@@ -1,4 +1,4 @@
-button {
+button, button.btn {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: transform 100ms ease-out, filter 100ms ease-out,
@@ -10,28 +10,38 @@ button:enabled:is(:active, .is-touch-pressed) {
   filter: brightness(.9);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  button { transition: none; }
-  button:enabled:is(:active, .is-touch-pressed) { transform: none; }
-}
 
 /* Shared action buttons. Keypads and selectors keep their own layout. */
-.ui-button {
+.btn.ui-button {
+  --study-button-bg: #fff;
+  --study-button-border: #78998d;
+  --study-button-color: #17392e;
+  --bs-btn-padding-y: 8px;
+  --bs-btn-padding-x: 16px;
+  --bs-btn-border-width: 2px;
+  --bs-btn-border-radius: 12px;
+  --bs-btn-font-size: 1em;
+  --bs-btn-font-weight: 700;
+  --bs-btn-bg: var(--study-button-bg);
+  --bs-btn-border-color: var(--study-button-border);
+  --bs-btn-color: var(--study-button-color);
+  --bs-btn-hover-bg: var(--study-button-bg);
+  --bs-btn-hover-border-color: var(--study-button-border);
+  --bs-btn-hover-color: var(--study-button-color);
+  --bs-btn-active-bg: var(--study-button-bg);
+  --bs-btn-active-border-color: var(--study-button-border);
+  --bs-btn-active-color: var(--study-button-color);
+  --bs-btn-disabled-bg: var(--study-button-bg);
+  --bs-btn-disabled-border-color: var(--study-button-border);
+  --bs-btn-disabled-color: var(--study-button-color);
+  --bs-btn-disabled-opacity: .55;
   min-height: 44px;
-  padding: 8px 16px;
-  border: 2px solid #78998d;
-  border-radius: 12px;
-  background: #fff;
-  color: #17392e;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 
-.ui-button--primary {
-  border-color: #205f4a;
-  background: #205f4a;
-  color: #fff;
+.btn.ui-button--primary {
+  --study-button-bg: #205f4a;
+  --study-button-border: #205f4a;
+  --study-button-color: #fff;
 }
 
 .exercise-buttons {
@@ -40,51 +50,35 @@ button:enabled:is(:active, .is-touch-pressed) {
   --exercise-ink: #58311d;
 }
 
-.exercise-buttons .ui-button {
-  border-color: #dfad8c;
-  background: var(--exercise-pale);
-  color: var(--exercise-ink);
+.exercise-buttons .btn.ui-button {
+  --study-button-bg: var(--exercise-pale);
+  --study-button-border: #dfad8c;
+  --study-button-color: var(--exercise-ink);
 }
 
-.exercise-buttons .ui-button--primary {
-  border-color: var(--exercise-orange);
-  background: var(--exercise-orange);
+.exercise-buttons .btn.ui-button--primary {
+  --study-button-bg: var(--exercise-orange);
+  --study-button-border: var(--exercise-orange);
 }
 
-.exercise-buttons :is(.ui-button--new, .key-clear) {
-  color: #ff5a6a;
-  border-color: currentColor;
-  background: #fff;
+.exercise-buttons .btn.ui-button--new {
+  --study-button-bg: #fff;
+  --study-button-border: #ff5a6a;
+  --study-button-color: #ff5a6a;
 }
 
-.exercise-buttons .ui-button--submit {
-  color: #fff;
-  border-color: #66cc00;
-  background: #66cc00;
-}
-
-.exercise-buttons :is(.key:not(.key-clear), .op-key) {
-  border-color: #f4bc92;
-  background: var(--exercise-pale);
-  color: var(--exercise-ink);
+.exercise-buttons .btn.ui-button--submit {
+  --study-button-bg: #66cc00;
+  --study-button-border: #66cc00;
+  --study-button-color: #fff;
 }
 
 @media (hover: hover) {
-  .exercise-buttons :is(.ui-button--new, .key-clear):hover {
-    background: #ffe9ec;
-  }
-
-  .exercise-buttons :is(.key:not(.key-clear), .op-key):hover {
-    background: #f7ddc3;
-  }
+  .exercise-buttons .btn.ui-button--new:hover { background: #ffe9ec; }
 }
 
-button:focus-visible {
+button:focus-visible, .btn:focus-visible {
   outline: 3px solid #285dba;
   outline-offset: 2px;
-}
-
-.ui-button:disabled {
-  opacity: .55;
-  cursor: default;
+  box-shadow: none;
 }

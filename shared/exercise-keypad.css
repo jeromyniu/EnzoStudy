@@ -1,0 +1,90 @@
+.keypad {
+  background: #f0f2ff;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: 0 6px 24px rgba(60, 60, 90, .16);
+}
+
+.keypad-title {
+  margin-bottom: 10px;
+  text-align: center;
+  color: #6a6a86;
+  font-size: 13px;
+}
+
+.keypad-foot {
+  margin-top: 10px;
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+}
+
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.keypad .key {
+  margin: 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 0;
+  border: 2px solid;
+  border-radius: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  font-family: var(--font-fun, "ZCOOL KuaiLe", "Microsoft YaHei", "PingFang SC", sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.keypad .key-clear {
+  grid-column: 1 / -1;
+  min-height: 42px;
+  font-size: 16px;
+  color: #ff5a6a;
+  border-color: currentColor;
+  background: #fff;
+}
+
+.keypad :is(.key:not(.key-clear), .op-key) {
+  border-color: #f4bc92;
+  background: var(--exercise-pale, #fff1e5);
+  color: var(--exercise-ink, #58311d);
+}
+
+.op-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.keypad .op-key {
+  box-sizing: border-box;
+  width: min(54px, 100%);
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #f4bc92;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.keypad > .key.key-clear {
+  width: 100%;
+  margin-top: 14px;
+}
+
+@media (hover: hover) {
+  .keypad .key-clear:hover { background: #ffe9ec; }
+  .keypad :is(.key:not(.key-clear), .op-key):hover { background: #f7ddc3; }
+}

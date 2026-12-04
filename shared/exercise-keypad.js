@@ -1,0 +1,61 @@
+// Renders keys and reports actions. The page owns the active field and answer rules.
+function mountExerciseKeypad(root, {
+  maxNumber,
+  symbols = [],
+  title = '',
+  hint = '',
+  clearLabel = '清除',
+  onNumber,
+  onSymbol,
+  onClear
+}) {
+  const document = root.ownerDocument;
+  const heading = document.createElement('div');
+  heading.className = 'keypad-title';
+
+  function setTitle(value) {
+    heading.textContent = value;
+    heading.hidden = !value;
+  }
+
+  function makeButton(label, classes, accessibleLabel, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = classes;
+    button.textContent = label;
+    button.setAttribute('aria-label', accessibleLabel);
+    button.onclick = action;
+    return button;
+  }
+
+  const numbers = document.createElement('div');
+  numbers.className = 'keypad-grid';
+  for (let number = 0; number <= maxNumber; number++) {
+    numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
+      () => onNumber(number)));
+  }
+
+  setTitle(title);
+  root.textContent = '';
+  root.append(heading, numbers);
+  if (symbols.length) {
+    const operators = document.createElement('div');
+    operators.className = 'op-keypad';
+    for (const symbol of symbols) {
+      operators.appendChild(makeButton(symbol, 'btn op-key', '输入符号 ' + symbol,
+        () => onSymbol(symbol)));
+    }
+    root.appendChild(operators);
+  }
+  if (onClear) {
+    const clear = makeButton(clearLabel, 'btn key key-clear', '清除', onClear);
+    (symbols.length ? root : numbers).appendChild(clear);
+  }
+  if (hint) {
+    const footer = document.createElement('div');
+    footer.className = 'keypad-foot';
+    footer.textContent = hint;
+    root.appendChild(footer);
+  }
+  return {setTitle};
+}

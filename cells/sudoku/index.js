@@ -409,16 +409,16 @@ cells.sudoku = {
 
     /* ---------------- 初始化 UI ---------------- */
     function pgS_syncSegs(){
-      document.querySelectorAll('#sizeSeg .btn').forEach(b=>
+      document.querySelectorAll('#sizeSeg [data-size]').forEach(b=>
         b.classList.toggle('on', Number(b.dataset.size) === state.size));
-      document.querySelectorAll('#levelSeg .btn').forEach(b=>
+      document.querySelectorAll('#levelSeg [data-level]').forEach(b=>
         b.classList.toggle('on', b.dataset.level === state.level));
       soundBtn.innerHTML = state.sound
         ? '<svg viewBox="0 0 24 24" fill="none" stroke="#5C6780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#5C6780" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
         : '<svg viewBox="0 0 24 24" fill="none" stroke="#A6B0C6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#C3CBDC" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
     }
 
-    document.querySelectorAll('#sizeSeg .btn').forEach(b=>{
+    document.querySelectorAll('#sizeSeg [data-size]').forEach(b=>{
       b.addEventListener('click', ()=>{
         const s = Number(b.dataset.size);
         if(s === state.size) return;
@@ -427,7 +427,7 @@ cells.sudoku = {
         pgS_beep(620,0.06);
       });
     });
-    document.querySelectorAll('#levelSeg .btn').forEach(b=>{
+    document.querySelectorAll('#levelSeg [data-level]').forEach(b=>{
       b.addEventListener('click', ()=>{
         if(b.dataset.level === state.level) return;
         state.level = b.dataset.level; state.index = 0;

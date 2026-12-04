@@ -1,7 +1,7 @@
 cellTemplates.comprehensive = `
 <div class="layout exercise-buttons">
     <div class="main">
-    <div class="container">
+    <div class="exercise-panel card">
         <h1>🎯 10以内综合练习</h1>
         <p class="subtitle">口算 · 分与合 · 找规律 · 看图列式 ｜ 点选空格 → 点右侧数字填写（不弹键盘）</p>
 
@@ -26,8 +26,8 @@ cellTemplates.comprehensive = `
         </div>
 
         <div class="controls">
-            <button class="ui-button ui-button--submit" onclick="pgC_checkAnswers()">⬆️ 提交</button>
-            <button class="ui-button ui-button--new" onclick="pgC_resetAll()">🔄 换一批题</button>
+            <button class="btn ui-button ui-button--submit" onclick="pgC_checkAnswers()">⬆️ 提交</button>
+            <button class="btn ui-button ui-button--new" onclick="pgC_resetAll()">🔄 换一批题</button>
         </div>
         <div class="score" id="score"></div>
 
@@ -35,11 +35,7 @@ cellTemplates.comprehensive = `
     </div>
 
     <div class="side">
-        <div class="keypad">
-            <div class="keypad-title">👇 点空格后填数字 / 符号</div>
-            <div class="keypad-grid" id="keypad"></div>
-            <div class="op-keypad" id="opKeypad"></div>
-        </div>
+        <div class="keypad" id="exercise-keypad"></div>
     </div>
     </div>
 `;

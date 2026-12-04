@@ -10,35 +10,34 @@ function makeTenCell(document, color) {
   return cell;
 }
 
-async function moveTenDot(dot, destination, reduceMotion, duration = 850) {
-  if (reduceMotion) {
-    destination.appendChild(dot);
-    return;
-  }
+async function moveTenDot(dot, destination, duration = 850) {
+  const window = dot.ownerDocument.defaultView;
   const start = dot.getBoundingClientRect();
-  destination.appendChild(dot);
-  const end = dot.getBoundingClientRect();
-  const dx = start.left - end.left;
-  const dy = start.top - end.top;
+  const end = destination.getBoundingClientRect();
+  const dx = end.left + end.width / 2 - (start.left + start.width / 2);
+  const dy = end.top + end.height / 2 - (start.top + start.height / 2);
 
-  // Keep the first frame at the source position after moving the dot in the DOM.
-  dot.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-  await new Promise(resolve => {
-    let startedAt;
-
-    function frame(now) {
-      startedAt ??= now;
-      const progress = Math.min((now - startedAt) / duration, 1);
-      if (progress === 1) {
-        dot.style.removeProperty('transform');
-        resolve();
-        return;
+  // Leave the dot in its source cell until the animation has finished.
+  dot.classList.add('ten-dot-moving');
+  try {
+    await new Promise(resolve => {
+      let startedAt;
+      function frame(now) {
+        if (startedAt === undefined) startedAt = now;
+        const progress = Math.min((now - startedAt) / duration, 1);
+        if (progress === 1) {
+          resolve();
+          return;
+        }
+        const eased = progress * progress * (3 - 2 * progress);
+        dot.style.transform = `translate(${dx * eased}px, ${dy * eased}px)`;
+        window.requestAnimationFrame(frame);
       }
-      const remaining = 1 - progress * progress * (3 - 2 * progress);
-      dot.style.transform = `translate3d(${dx * remaining}px, ${dy * remaining}px, 0)`;
-      requestAnimationFrame(frame);
-    }
-
-    requestAnimationFrame(frame);
-  });
+      window.requestAnimationFrame(frame);
+    });
+    destination.appendChild(dot);
+  } finally {
+    dot.classList.remove('ten-dot-moving');
+    dot.style.removeProperty('transform');
+  }
 }

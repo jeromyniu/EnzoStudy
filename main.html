@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta content="width=device-width, initial-scale=1" name="viewport">
 <title>学习中心 · 练习目录（合并版）</title>
+<link rel="stylesheet" href="shared/vendor/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="shared/app.css">
 <link rel="stylesheet" href="shared/button-feedback.css">
 </head>
@@ -11,12 +12,12 @@
 <div class="app" id="app">
   <aside class="sidebar">
     <div class="side-top">
-      <button class="side-toggle" id="btnToggle" title="收起 / 展开目录">
+      <button class="btn side-toggle" id="btnToggle" aria-controls="nav" aria-expanded="true" title="收起 / 展开目录">
         <span class="tg-ico">◀</span><span class="tg-txt">收起目录</span>
       </button>
     </div>
     <div class="brand"><h1>学习中心</h1></div>
-    <nav class="nav" id="nav"></nav>
+    <nav class="study-nav overflow-y-auto" id="nav"></nav>
   </aside>
   <section class="stage">
     <div class="stage-body" id="stageBody"></div>
@@ -26,6 +27,7 @@
 <script src="config/cells.js"></script>
 <script src="config/sections.js"></script>
 <script src="shared/cells.js"></script>
+<script src="shared/exercise-keypad.js"></script>
 <script src="shared/lecture-template.js"></script>
 <script src="shared/ten-frame.js"></script>
 <script src="cells/makeTen/template.js"></script>

@@ -54,12 +54,11 @@ cells.placeValue = {
     move.onclick = async () => {
       if (move.disabled || move.hidden) return;
       move.disabled = reset.disabled = next.disabled = true;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const target = frame.children[filled / 10];
       const end = filled + 10;
       try {
         while (filled < end) {
-          await moveTenDot(outside.children[filled].firstElementChild, target.children[filled % 10], reduce, 420);
+          await moveTenDot(outside.children[filled].firstElementChild, target.children[filled % 10], 420);
           filled++;
           updateCounts();
         }

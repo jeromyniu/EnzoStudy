@@ -1,5 +1,6 @@
 * { box-sizing: border-box; }
 .lecture-page {
+  border: 0;
   width: calc(100% - 24px);
   max-width: 1100px;
   margin: 12px auto;
@@ -19,6 +20,7 @@
 .ten-frame { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; }
 .ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid #578272; border-radius:7px; background:white; }
 .ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:#146b37; }
+.ten-dot-moving { position: relative; z-index: 1; }
 .ten-dot.blue { background:#8bd5ff; }
 .ten-tray { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; margin:14px 0; }
 .ten-tray .ten-cell { border-color:transparent; }
