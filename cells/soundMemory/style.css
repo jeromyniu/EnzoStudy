@@ -3,9 +3,9 @@
 
 .sound-game {
   border: 0;
-  max-width: 640px;
+  max-width: 760px;
   margin: 16px auto;
-  padding: clamp(12px, 4vw, 36px);
+  padding: clamp(10px, 3vw, 28px);
   text-align: center;
   color: #3a3f52;
   background: linear-gradient(165deg, #fff7e8, #eaf5ff 46%, #f3ecff);
@@ -61,9 +61,40 @@ button:disabled { cursor: default; }
   --sound-text: #fff;
 }
 
-.settings { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
-.settings label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 8px; cursor: pointer; }
-.settings input { margin: 0; }
+.settings { display: grid; justify-items: center; gap: 8px; margin: 0 0 16px; }
+.difficulty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 82px), 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.difficulty-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px clamp(3px, .8vw, 8px);
+  border: 2px solid #c4cfdf;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.difficulty-option.easy { --level-color: #226350; --level-fill: #e1f6f1; }
+.difficulty-option.medium { --level-color: #354f86; --level-fill: #e8efff; }
+.difficulty-option.hard { --level-color: #6a3d93; --level-fill: #f1e9ff; }
+.difficulty-option:has(input:checked) {
+  background: var(--level-fill);
+  border-color: var(--level-color);
+}
+.difficulty-option input { grid-area: 1 / 2; margin: 0; }
+.difficulty-option input:checked {
+  background-color: var(--level-color);
+  border-color: var(--level-color);
+}
+.difficulty-option strong { grid-area: 1 / 1; font-size: 1.125rem; line-height: 1.2; color: var(--level-color); }
+.difficulty-option small { grid-column: 1 / -1; font-size: .75rem; line-height: 1.25; color: #5d616b; }
 #countdown { min-height: 1.5em; color: #243450; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sound-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 64px)); justify-content: center; gap: 8px; }
 .sound-pad button { font-size: 23px; }
@@ -83,9 +114,36 @@ button:disabled { cursor: default; }
   --sound-text: #624187;
 }
 
-.slots.is-correct .sound-button:disabled {
+.slots .sound-button.skipped {
+  opacity: 1;
+  background: #f4f6fa;
+  border-color: #c4cfdf;
+  color: #64748b;
+}
+.slots.is-correct .sound-button:disabled:not(.skipped) {
   opacity: 1;
   background: #eaf9ee;
   border-color: #59a770;
   color: #174e2d;
+}
+
+.scoreboard {
+  margin: 0 0 10px;
+  color: #46506b;
+  font-size: .9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.scoreboard.settled {
+  margin-bottom: 0;
+  color: #3a275a;
+  font-size: 1.125rem;
+}
+
+.difficulty-record {
+  grid-column: 1 / -1;
+  color: var(--level-color);
+  font-size: .75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

@@ -2,14 +2,22 @@ cells.soundMemory = {
   styles: ['cells/soundMemory/style.css'],
   template: cellTemplates.soundMemory,
   mount(root, window) {
-    const answerTime = 10000;
+    const baseAnswerSeconds = 5;
+    const modes = {
+      easy: { timed: false, partial: false },
+      medium: { timed: true, partial: false },
+      hard: { timed: true, partial: true }
+    };
+    const recordKey = 'enzostudy.soundMemory.best.';
+    const bestScores = Object.fromEntries(Object.keys(modes).map(key => [key, readBestScore(key)]));
     const startingLength = 3;
     const digitInterval = 735;
     const digits = soundMemoryDigitAudio.map((_, index) => String(index + 1));
     const ids = digits.map((_, index) => index);
 
     const settings = root.getElementById('settings');
-    const timed = root.getElementById('timed');
+    const scoreboard = root.getElementById('scoreboard');
+    const recordLabels = [...settings.querySelectorAll('[data-record]')];
     const countdown = root.getElementById('countdown');
     const padGroup = root.getElementById('pads');
     const audioError = root.getElementById('audio-error');
@@ -19,7 +27,9 @@ cells.soundMemory = {
     const preview = root.getElementById('preview');
     const confirm = root.getElementById('confirm');
 
+    const activeVoices = new Set();
     let audio;
+    let pageRevision = 0;
     let previousAudioSessionType;
     let timer;
     let countdownTimer;
@@ -27,21 +37,57 @@ cells.soundMemory = {
     let digitBuffers;
     let readyUntil = 0;
     let phase = 'ready';
+    let difficulty = 'easy';
+    let score = 0;
+    let newRecord = false;
     let questionLength = startingLength;
     let streak = 0;
     let question = [];
+    let given = [];
     let answer = [];
     let selected = -1;
     let playing = -1;
-    let retry = false;
     let replayUsed = false;
+
+    function readBestScore(key) {
+      try {
+        const value = Number(window.localStorage.getItem(recordKey + key));
+        return Number.isSafeInteger(value) && value > 0 ? value : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function settleGame() {
+      stopCountdown();
+      const best = Math.max(bestScores[difficulty], readBestScore(difficulty));
+      newRecord = score > best;
+      bestScores[difficulty] = Math.max(score, best);
+      if (newRecord) {
+        try {
+          window.localStorage.setItem(recordKey + difficulty, String(score));
+        } catch {
+          // Keep the record in memory when browser storage is unavailable.
+        }
+      }
+      phase = 'finished';
+      question = [];
+      given = [];
+      answer = [];
+      selected = -1;
+      render();
+    }
 
     function playDigit(id, time) {
       const voice = audio.createBufferSource();
       voice.buffer = digitBuffers[id];
       voice.connect(audio.destination);
-      voice.onended = () => voice.disconnect();
+      voice.onended = () => {
+        activeVoices.delete(voice);
+        voice.disconnect();
+      };
       voice.start(time);
+      activeVoices.add(voice);
     }
 
     async function unlockAudio() {
@@ -79,12 +125,12 @@ cells.soundMemory = {
         context.close().catch(() => {});
         throw new Error('Audio context is not running');
       }
-      return true;
+      return context;
     }
 
     async function prepareSound() {
-      if (!await unlockAudio()) return false;
-      const context = audio;
+      const context = await unlockAudio();
+      if (!context || audio !== context || root.host.hidden) return false;
       if (!digitBuffers) {
         const buffers = await Promise.all(soundMemoryDigitAudio.map(clip => {
           const bytes = Uint8Array.from(window.atob(clip), char => char.charCodeAt(0));
@@ -97,22 +143,41 @@ cells.soundMemory = {
 
     function render() {
       const ready = phase === 'ready';
+      const finished = phase === 'finished';
+      const mode = modes[difficulty];
+      if (ready || finished) {
+        for (const label of recordLabels) {
+          const key = label.dataset.record;
+          bestScores[key] = Math.max(bestScores[key], readBestScore(key));
+          const text = '最高 ' + bestScores[key] + ' 分';
+          if (label.textContent !== text) label.textContent = text;
+        }
+      }
+      const bestText = '最高 ' + bestScores[difficulty] + ' 分';
+      const scoreText = (finished ? '本局得分 ' : '本局 ') + score + ' 分 · ' + bestText +
+        (newRecord ? ' · 新纪录！' : '');
+      scoreboard.hidden = ready;
+      if (scoreboard.textContent !== scoreText) scoreboard.textContent = scoreText;
+      scoreboard.classList.toggle('settled', finished);
+
       const correct = phase === 'correct';
       slots.classList.toggle('is-correct', correct);
       const filling = phase === 'answer';
-      const full = answer.length === question.length;
+      const full = !answer.includes(undefined);
       const inRound = question.length > 0;
-      const showDigits = filling || phase === 'preview' || correct;
+      const showDigits = filling || phase === 'preview' || correct || phase === 'timeout';
       slots.hidden = !inRound;
-      settings.hidden = !ready;
-      start.hidden = !ready;
-      countdown.hidden = !timed.checked || !inRound;
+      settings.hidden = !(ready || finished);
+      start.hidden = !(ready || finished);
+      start.textContent = finished ? '再玩一次' : '开始';
+      padGroup.hidden = finished;
+      countdown.hidden = !mode.timed || !inRound;
       countdown.classList.toggle('quiet', !answerDeadline);
-      replay.hidden = timed.checked || !inRound;
+      replay.hidden = mode.timed || !inRound;
       replay.disabled = !filling || replayUsed;
       replay.textContent = replayUsed ? '已重听' : '重听题目';
       pads.forEach(pad => { pad.disabled = !(ready || (filling && selected >= 0)); });
-      preview.hidden = timed.checked || !inRound;
+      preview.hidden = mode.timed || !inRound;
       preview.disabled = !filling || !full;
       confirm.hidden = !inRound;
       confirm.disabled = !filling || !full;
@@ -131,19 +196,23 @@ cells.soundMemory = {
       }
 
       [...slots.children].forEach((button, index) => {
-        const digit = showDigits ? digits[answer[index]] : undefined;
-        button.textContent = digit || '·';
-        button.setAttribute('aria-label', `第 ${index + 1} 格，${digit || '空'}`);
+        const skipped = showDigits && given[index] !== undefined;
+        const digit = showDigits && !skipped ? digits[answer[index]] : undefined;
+        button.textContent = skipped ? '–' : digit || '·';
+        button.setAttribute('aria-label', `第 ${index + 1} 格，${skipped ? '无需填写' : digit || '空'}`);
         button.setAttribute('aria-pressed', String(filling && selected === index));
         button.disabled = !filling || !digit;
+        button.classList.toggle('skipped', skipped);
         button.classList.toggle('selected', filling && selected === index);
         button.classList.toggle('playing', playing === index);
       });
     }
 
     function playSequence(sequence, showPosition, done) {
+      const context = audio;
       let index = 0;
       function next() {
+        if (root.host.hidden || !context || audio !== context) return;
         if (index === sequence.length) {
           playing = -1;
           done();
@@ -180,28 +249,35 @@ cells.soundMemory = {
       countdown.textContent = '';
     }
 
-    function finishRound(phaseName) {
+    function finishRound(phaseName, delay, advance = nextRound) {
       stopCountdown();
       phase = phaseName;
       render();
-      timer = window.setTimeout(nextRound, phaseName === 'correct' ? 1600 : 850);
-    }
-
-    function expireAnswer() {
-      streak = 0;
-      finishRound('timeout');
+      timer = window.setTimeout(advance, delay);
     }
 
     function updateCountdown() {
       if (!answerDeadline) return;
       const remaining = answerDeadline - window.performance.now();
       if (remaining <= 0) {
-        expireAnswer();
+        submitAnswer();
         return;
       }
       const seconds = Math.ceil(remaining / 1000);
       countdown.textContent = '剩余 ' + seconds + ' 秒';
       countdownTimer = window.setTimeout(updateCountdown, remaining - (seconds - 1) * 1000);
+    }
+
+    function buildGiven() {
+      if (!modes[difficulty].partial) return Array(question.length).fill(undefined);
+
+      // Each position has an equal chance to be blank, with at least one
+      // position to fill and one to skip in every hard question.
+      let values;
+      do {
+        values = question.map(id => Math.random() < 0.5 ? undefined : id);
+      } while (!values.includes(undefined) || values.every(id => id === undefined));
+      return values;
     }
 
     function playQuestion() {
@@ -210,8 +286,9 @@ cells.soundMemory = {
       phase = 'listen';
       render();
       playSequence(question, false, () => {
-        if (timed.checked) {
-          answerDeadline = window.performance.now() + answerTime;
+        if (modes[difficulty].timed) {
+          const seconds = baseAnswerSeconds + question.length - startingLength;
+          answerDeadline = window.performance.now() + seconds * 1000;
           updateCountdown();
         }
         resetAnswer();
@@ -219,30 +296,31 @@ cells.soundMemory = {
     }
 
     function resetAnswer() {
-      answer = [];
+      answer = [...given];
       phase = 'answer';
-      selected = 0;
+      selected = answer.indexOf(undefined);
       render();
     }
 
     function nextRound() {
-      retry = false;
       replayUsed = false;
       question = buildQuestion();
+      given = buildGiven();
       playQuestion();
     }
 
     async function chooseSound(id) {
       if (phase === 'ready') {
+        const revision = pageRevision;
         try {
-          if (await prepareSound() && phase === 'ready' && audio.currentTime >= readyUntil) {
+          if (await prepareSound() && revision === pageRevision && phase === 'ready' && audio.currentTime >= readyUntil) {
             const time = audio.currentTime + 0.02;
             playDigit(id, time);
             readyUntil = time + digitBuffers[id].duration;
             audioError.hidden = true;
           }
         } catch {
-          if (!root.host.hidden && phase === 'ready') {
+          if (revision === pageRevision && !root.host.hidden && phase === 'ready') {
             audioError.hidden = false;
             audioError.textContent = '声音没能播放，请再点一次。';
           }
@@ -251,8 +329,12 @@ cells.soundMemory = {
       }
 
       if (phase !== 'answer' || selected < 0) return;
+      if (answerDeadline && window.performance.now() >= answerDeadline) {
+        submitAnswer();
+        return;
+      }
       answer[selected] = id;
-      selected = answer.length < question.length ? answer.length : -1;
+      selected = answer.indexOf(undefined);
       render();
     }
 
@@ -267,18 +349,31 @@ cells.soundMemory = {
       return button;
     });
 
+    settings.addEventListener('change', event => {
+      if (event.target.name !== 'sound-difficulty') return;
+      difficulty = event.target.value;
+      phase = 'ready';
+      render();
+    });
+
     start.addEventListener('click', async () => {
+      if (phase !== 'ready' && phase !== 'finished') return;
+      const revision = pageRevision;
+      questionLength = startingLength;
+      streak = 0;
+      score = 0;
+      newRecord = false;
       audioError.hidden = true;
       phase = 'starting';
       render();
       try {
-        if (await prepareSound() && phase === 'starting') {
+        if (await prepareSound() && revision === pageRevision && phase === 'starting') {
           const wait = (readyUntil - audio.currentTime) * 1000;
           if (wait > 0) timer = window.setTimeout(nextRound, wait);
           else nextRound();
         }
       } catch {
-        if (phase !== 'starting') return;
+        if (revision !== pageRevision || phase !== 'starting') return;
         phase = 'ready';
         audioError.hidden = false;
         audioError.textContent = '声音没能播放，请再点开始。';
@@ -287,9 +382,8 @@ cells.soundMemory = {
     });
 
     replay.addEventListener('click', () => {
-      if (phase !== 'answer' || replayUsed || timed.checked) return;
+      if (phase !== 'answer' || replayUsed || modes[difficulty].timed) return;
       replayUsed = true;
-      retry = true;
       streak = 0;
       phase = 'replay';
       render();
@@ -300,7 +394,7 @@ cells.soundMemory = {
     });
 
     preview.addEventListener('click', () => {
-      if (phase !== 'answer' || answer.length !== question.length || timed.checked) return;
+      if (phase !== 'answer' || answer.includes(undefined) || modes[difficulty].timed) return;
       phase = 'preview';
       playSequence(answer, true, () => {
         phase = 'answer';
@@ -308,38 +402,41 @@ cells.soundMemory = {
       });
     });
 
-    confirm.addEventListener('click', () => {
-      if (phase !== 'answer' || answer.length !== question.length) return;
-      if (answerDeadline && window.performance.now() >= answerDeadline) {
-        expireAnswer();
-        return;
-      }
-      if (answer.some((id, index) => id !== question[index])) {
-        retry = true;
-        streak = 0;
-        if (timed.checked || replayUsed) {
-          resetAnswer();
-        } else {
-          replayUsed = true;
-          playQuestion();
+    function submitAnswer() {
+      if (phase !== 'answer') return;
+      const timedOut = answerDeadline > 0 && window.performance.now() >= answerDeadline;
+      const complete = !answer.includes(undefined);
+      if (!complete && !timedOut) return;
+
+      if (complete && answer.every((id, index) => id === question[index])) {
+        score++;
+        if (!replayUsed && ++streak === 3) {
+          questionLength++;
+          streak = 0;
         }
+        finishRound('correct', timedOut ? 1000 : 1600);
         return;
       }
 
-      if (!retry && ++streak === 3) {
-        questionLength++;
-        streak = 0;
-      }
-      finishRound('correct');
-    });
+      if (timedOut) finishRound('timeout', 1000, settleGame);
+      else settleGame();
+    }
 
-    // 页卡切走时由导航隐藏，停止播放和自动换题。
-    new window.MutationObserver(() => {
-      if (!root.host.hidden) return;
+    confirm.addEventListener('click', submitAnswer);
+
+    root.host.addEventListener('study-cell-hide', () => {
+      pageRevision++;
       window.clearTimeout(timer);
       stopCountdown();
-      if (audio) audio.close().catch(() => {});
+      for (const voice of activeVoices) {
+        voice.onended = null;
+        voice.disconnect();
+        voice.stop();
+      }
+      activeVoices.clear();
+      const context = audio;
       audio = undefined;
+      if (context) context.close().catch(() => {});
       readyUntil = 0;
       if (previousAudioSessionType !== undefined) {
         try {
@@ -350,12 +447,21 @@ cells.soundMemory = {
         previousAudioSessionType = undefined;
       }
       phase = 'ready';
+      settings.querySelector('input[checked]').checked = true;
+      difficulty = 'easy';
+      score = 0;
+      newRecord = false;
+      questionLength = startingLength;
+      streak = 0;
       answer = [];
+      given = [];
       question = [];
+      selected = -1;
       playing = -1;
+      replayUsed = false;
       audioError.hidden = true;
       render();
-    }).observe(root.host, { attributes: true, attributeFilter: ['hidden'] });
+    });
 
     render();
   }

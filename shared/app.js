@@ -89,7 +89,12 @@ function mountPage(id){
 function openItem(item){
   currentId = item.id;
   mountPage(item.id);
-  Object.keys(mounted).forEach(k => { mounted[k].hidden = (k !== item.id); });
+  Object.entries(mounted).forEach(([id, host]) => {
+    const hidden = id !== item.id;
+    if (host.hidden === hidden) return;
+    host.hidden = hidden;
+    if (hidden) host.dispatchEvent(new Event('study-cell-hide'));
+  });
   try{ localStorage.setItem('study-center-current', item.id); }catch(e){}
   renderNav();
 }
