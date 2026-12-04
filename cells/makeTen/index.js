@@ -37,10 +37,9 @@ cells.makeTen = {
       move.disabled = true;
       ten('new').disabled = true;
       ten('reset').disabled = true;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (let i = 0; i < needed; i++) {
         const dot = tray.children[i].firstElementChild;
-        await moveTenDot(dot, frame.children[first + i], reduce);
+        await moveTenDot(dot, frame.children[first + i]);
       }
       ten('step').textContent = `从 ${second} 个蓝点里搬了 ${needed} 个，${first} + ${needed} = 10。下面还剩 ${rest} 个，10 加 ${rest} 等于几？`;
       ten('total').innerHTML = `${first} + ${second} = 10 + ${rest} = <span class="ten-unknown">？</span>`;

@@ -18,8 +18,8 @@ cellTemplates.placeValue = lectureTemplate('认识十位和个位', {
   </div>
   `,
   actions: `
-    <button class="ui-button ui-button--primary" id="place-move" type="button">把 10 个装进框</button>
-    <button class="ui-button" id="place-reset" type="button">重置</button>
-    <button class="ui-button" id="place-new" type="button">换一题</button>
+    <button class="btn ui-button ui-button--primary" id="place-move" type="button">把 10 个装进框</button>
+    <button class="btn ui-button" id="place-reset" type="button">重置</button>
+    <button class="btn ui-button" id="place-new" type="button">换一题</button>
   `
 });

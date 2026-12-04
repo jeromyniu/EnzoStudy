@@ -43,7 +43,7 @@ img { max-width: 100%; height: auto; }
   padding: 14px 16px calc(32px + env(safe-area-inset-bottom));
 }
 .main { flex: 1 1 380px; min-width: 0; }
-.container {
+.exercise-panel {
   background: var(--panel);
   border-radius: var(--radius);
   padding: 18px 18px 24px;
@@ -78,6 +78,8 @@ button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s,
   color: var(--text); background: #fff; outline: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.form-control.ans-input { padding-inline: 2px; }
+.ans-input:focus { background: #fff; border-color: var(--blue); color: #3a3a4a; box-shadow: none; }
 .ans-input.selected { background: #fff0f0; border-color: var(--red); box-shadow: 0 0 0 3px rgba(255,90,106,.22); }
 .ans-input.correct { background: #d9f8e8; border-color: var(--green); color: #14663f; }
 .ans-input.wrong { background: #ffe3e6; border-color: var(--red); color: #8a1620; }
@@ -87,29 +89,10 @@ button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s,
 
 /* 右侧键盘栏：普通列 + sticky 常驻；不读取窗口尺寸 */
 .side { flex: 0 1 240px; min-width: 200px; position: sticky; top: 12px; }
-.keypad {
-  background: #f0f2ff; border-radius: var(--radius); padding: 12px;
-  box-shadow: 0 6px 24px rgba(60,60,90,.16); border: 2px solid #fff;
-}
-.keypad-title { text-align: center; color: #6a6a86; font-size: 13px; font-family: var(--font-fun); margin-bottom: 10px; }
-.keypad-grid { display: flex; flex-wrap: wrap; gap: 7px; }
-.key {
-  flex: 1 1 27%; min-width: 0; min-height: 46px;
-  background: #fff; border: 2px solid var(--accent); color: var(--accent-deep);
-  border-radius: 10px; padding: 10px 0; font-size: 20px; font-weight: bold; font-family: var(--font-fun);
-  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-}
-.key:hover { background: var(--accent); color: #fff; }
-
-.key-clear { flex-basis: 100%; border-color: var(--red); color: var(--red); font-size: 16px; min-height: 42px; }
-
-.keypad-foot { text-align: center; color: #999; font-size: 12px; margin-top: 10px; }
-
 @media (max-width: 640px) {
   .layout { padding: 12px 12px calc(28px + env(safe-area-inset-bottom)); }
   .side { position: static; width: 100%; flex-basis: 100%; }
   .calc-grid { grid-template-columns: 1fr; }
-  .key { flex-basis: 28%; }
 }
 
 
@@ -127,8 +110,3 @@ button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s,
 .ans-input.correct{background:#d9f8e8;border-color:#29bf7b;color:#14663f}
 .ans-input.wrong{background:#ffe3e6;border-color:#ff5a6a;color:#8a1620}
 .calc-item .ans-input{width:52px;height:48px;font-size:24px}
-.keypad{background:#f0f2ff;border-radius:20px;padding:12px;box-shadow:0 6px 24px rgba(60,60,90,.16);border:2px solid #fff}
-.keypad-title{text-align:center;color:#6a6a86;font-size:13px;margin-bottom:10px}
-.key{background:#fff;border:2px solid #ff8a3d;color:#f4620f}
-.key:hover{background:#ff8a3d;color:#fff}
-.key-clear{border-color:#ff5a6a;color:#ff5a6a;font-size:16px}

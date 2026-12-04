@@ -1,5 +1,5 @@
 cells.addsub = {
-  styles: ['cells/addsub/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css'],
   template: cellTemplates.addsub,
   mount(shadowRoot, window) {
     (function(document, window){
@@ -41,7 +41,7 @@ cells.addsub = {
       answerMap[id] = ans;
       var inp = window.document.createElement('input');
       inp.type = 'text';
-      inp.className = 'ans-input';
+      inp.className = 'form-control ans-input';
       inp.id = id;
       inp.readOnly = true;
       inp.setAttribute('inputmode', 'none');
@@ -146,24 +146,12 @@ cells.addsub = {
     }
 
     function pgA_buildKeypad() {
-      var keypad = document.getElementById('keypad');
-      keypad.textContent = '';
-      for (var n = 0; n <= 20; n++) {
-        var btn = window.document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'key';
-        btn.textContent = String(n);
-        btn.setAttribute('aria-label', '输入 ' + n);
-        (function (val) { btn.onclick = function () { pgA_fillValue(val); }; })(n);
-        keypad.appendChild(btn);
-      }
-      var clearBtn = window.document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'key key-clear';
-      clearBtn.textContent = '清除这个空格';
-      clearBtn.setAttribute('aria-label', '清除');
-      clearBtn.onclick = pgA_clearDigit;
-      keypad.appendChild(clearBtn);
+      mountExerciseKeypad(document.getElementById('exercise-keypad'), {
+        maxNumber: 20,
+        hint: '答案在 0～20 之间，直接点对应数字',
+        onNumber: pgA_fillValue,
+        onClear: pgA_clearDigit
+      });
     }
 
     window.addEventListener('keydown', function (e) {

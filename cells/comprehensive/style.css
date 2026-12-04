@@ -1,5 +1,5 @@
 :host { --answer-border: #4aa8ff; }
-*{font-family:'Arial','Microsoft YaHei',sans-serif!important}button{font-family:inherit!important;cursor:pointer}.container h1,.subtitle{display:none!important}
+:not(.key){font-family:'Arial','Microsoft YaHei',sans-serif!important}button:not(.key){font-family:inherit!important;cursor:pointer}.exercise-panel h1,.subtitle{display:none!important}
 
         * { box-sizing: border-box; }
         html, body {
@@ -25,7 +25,8 @@
             flex: 1 1 380px;
             min-width: 0;
         }
-        .container {
+        .exercise-panel {
+          border: 0;
             background: #fff;
             border-radius: 16px;
             padding: 16px 16px 120px;
@@ -83,6 +84,8 @@
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
         }
+        .form-control.ans-input { padding-inline: 2px; }
+        .ans-input:focus { background: #fff; border-color: var(--answer-border); color: #3a3a4a; box-shadow: none; }
         .ans-input.selected {
             background: #fff0f0;
             border-color: #dc3545;
@@ -92,7 +95,7 @@
         .ans-input.wrong  { background: #f8d7da; border-color: #dc3545; color: #721c24; }
 
         /* 一、口算 */
-        .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 14px; }
         .calc-item {
             display: flex; align-items: center; justify-content: center; gap: 8px;
             background: #f8f9ff; border: 2px solid #e0e4ff; border-radius: 10px;
@@ -102,7 +105,7 @@
         .calc-item .ans-input { width: 50px; height: 46px; font-size: 23px; }
 
         /* 二、分与合 */
-        .split-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 14px; }
+        .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 24px 14px; }
         .ftree { text-align: center; }
         .ftop { display: flex; justify-content: center; }
         .ftree .num {
@@ -117,10 +120,10 @@
         .fchildren { display: flex; justify-content: space-between; padding: 0 20%; margin-top: 0; }
 
         /* 四、找规律 */
-        .pattern-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 14px; }
+        .pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px 14px; }
         .pattern-row { display: flex; gap: 0; }
         .pattern-row .cell {
-            flex: 1; height: 46px; border: 2px solid #ccc;
+            flex: 1; min-width: 0; height: 46px; border: 2px solid #ccc;
             display: flex; align-items: center; justify-content: center;
             font-size: 24px; font-weight: bold; color: #444; background: #fafafa;
         }
@@ -128,7 +131,7 @@
         .pattern-row .cell:last-child  { border-radius: 0 6px 6px 0; }
         .pattern-row .cell + .cell { border-left: none; }
         .pattern-row .cell .ans-input {
-            width: 100%; height: 100%; border: none; border-radius: 0;
+            width: 100%; height: 100%; padding-inline: 0; border: none; border-radius: 0;
             background: #fff8e1; font-size: 24px;
         }
         .pattern-row .cell .ans-input.selected {
@@ -139,7 +142,7 @@
         .visual-section { container-type: inline-size; }
         .visual-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
             gap: 18px;
         }
         .visual-q {
@@ -196,40 +199,15 @@
 
         /* 右侧键盘栏：作为普通列存在，sticky 让它在题目滚动时常驻可见；不依赖任何窗口尺寸 */
         .side {
-            flex: 0 1 220px;
-            min-width: 190px;
+            flex: 0 1 240px;
+            min-width: 200px;
             position: sticky;
             top: 10px;
         }
-        .keypad {
-            background: #f0f2ff;
-            border-radius: 14px;
-            padding: 12px;
-            box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+        @media (max-width: 640px) {
+            .layout { padding-inline: 12px; }
+            .side { position: static; width: 100%; flex-basis: 100%; }
         }
-        .keypad-title { text-align: center; color: #777; font-size: 13px; margin-bottom: 10px; }
-        .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .key {
-            background: #fff; border: 2px solid #667eea; color: #667eea;
-            border-radius: 10px; padding: 15px 0; font-size: 22px; font-weight: bold;
-            cursor: pointer; transition: all 0.12s; user-select: none;
-            -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-        }
-        .key:hover { background: #667eea; color: #fff; }
-
-        .key-clear { border-color: #dc3545; color: #dc3545; font-size: 16px; }
-
-        .op-keypad {
-            display: flex; justify-content: center; gap: 14px; margin-top: 14px;
-        }
-        .op-key {
-            background: #fff5fb; border: 2px solid #f093fb; color: #d63a8a;
-            border-radius: 50%; width: 54px; height: 54px; font-size: 26px; font-weight: bold;
-            cursor: pointer; transition: all 0.12s; user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .op-key:hover { background: #f093fb; color: #fff; }
-
         .hint { text-align: center; color: #aaa; font-size: 12px; margin-top: 8px; }
         .score { text-align: center; font-size: 18px; font-weight: bold; color: #667eea; margin-top: 6px; min-height: 22px; }
     
@@ -248,8 +226,3 @@
 .ans-input.correct{background:#d9f8e8;border-color:#29bf7b;color:#14663f}
 .ans-input.wrong{background:#ffe3e6;border-color:#ff5a6a;color:#8a1620}
 .calc-item .ans-input{width:52px;height:48px;font-size:24px}
-.keypad{background:#f0f2ff;border-radius:20px;padding:12px;box-shadow:0 6px 24px rgba(60,60,90,.16);border:2px solid #fff}
-.keypad-title{text-align:center;color:#6a6a86;font-size:13px;margin-bottom:10px}
-.key{background:#fff;border:2px solid #ff8a3d;color:#f4620f}
-.key:hover{background:#ff8a3d;color:#fff}
-.key-clear{border-color:#ff5a6a;color:#ff5a6a;font-size:16px}

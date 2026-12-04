@@ -1,5 +1,5 @@
 cells.timedAddsub = {
-  styles: ['cells/addsub/style.css', 'cells/timedAddsub/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css', 'cells/timedAddsub/style.css'],
   template: cellTemplates.timedAddsub,
 
   mount(shadowRoot, window) {
@@ -11,7 +11,6 @@ cells.timedAddsub = {
     const round = get('round');
     const side = get('side');
     const results = get('results');
-    const keys = get('keys');
     const document = window.document;
     const questionCount = 10;
     let questions, records, startedAt, duration, answeredAt, savedAnswer, timer;
@@ -127,28 +126,27 @@ cells.timedAddsub = {
     seconds.onfocus = () => seconds.select();
 
     get('question').onclick = () => answer.focus({preventScroll: true});
-    for (const number of [...Array.from({length: 11}, (_, i) => String(i)), '']) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = number === '' ? 'key key-clear' : 'key';
-      button.textContent = number === '' ? '清除这个空格' : number;
-      button.onclick = () => {
-        if (running) {
-          saveAnswer(number);
-          answer.focus({preventScroll: true});
-        } else if (!setup.hidden) {
-          const start = replaceSeconds ? 0 : seconds.selectionStart;
-          const end = replaceSeconds ? seconds.value.length : seconds.selectionEnd;
-          const value = number === '' ? '' : seconds.value.slice(0, start) + number + seconds.value.slice(end);
-          seconds.focus({preventScroll: true});
-          seconds.value = value.slice(0, 3);
-          seconds.oninput();
-          const caret = Math.min(start + number.length, seconds.value.length);
-          seconds.setSelectionRange(caret, caret);
-        }
-      };
-      keys.appendChild(button);
+    function inputFromKeypad(number) {
+      if (running) {
+        saveAnswer(number);
+        answer.focus({preventScroll: true});
+      } else if (!setup.hidden) {
+        const start = replaceSeconds ? 0 : seconds.selectionStart;
+        const end = replaceSeconds ? seconds.value.length : seconds.selectionEnd;
+        const value = number === '' ? '' : seconds.value.slice(0, start) + number + seconds.value.slice(end);
+        seconds.focus({preventScroll: true});
+        seconds.value = value.slice(0, 3);
+        seconds.oninput();
+        const caret = Math.min(start + number.length, seconds.value.length);
+        seconds.setSelectionRange(caret, caret);
+      }
     }
+    const keypad = mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
+      maxNumber: 10,
+      title: '输入每题秒数',
+      onNumber: number => inputFromKeypad(String(number)),
+      onClear: () => inputFromKeypad('')
+    });
 
     setup.onsubmit = event => {
       event.preventDefault();
@@ -167,7 +165,7 @@ cells.timedAddsub = {
       running = true;
       setup.hidden = true;
       round.hidden = false;
-      get('key-title').textContent = '点数字或用键盘输入';
+      keypad.setTitle('点数字或用键盘输入');
       showQuestion();
     };
 
@@ -181,7 +179,7 @@ cells.timedAddsub = {
       results.hidden = true;
       setup.hidden = false;
       side.hidden = false;
-      get('key-title').textContent = '输入每题秒数';
+      keypad.setTitle('输入每题秒数');
       replaceSeconds = true;
       seconds.focus();
     }

@@ -1,5 +1,5 @@
 cells.comprehensive = {
-  styles: ['cells/comprehensive/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/comprehensive/style.css'],
   template: cellTemplates.comprehensive,
   mount(shadowRoot, window) {
     (function(document, window){
@@ -16,7 +16,7 @@ cells.comprehensive = {
                 const id = 'box-' + (boxCounter++);
                 answerMap[id] = ans;
                 const cls = type === 'op' ? 'ans-input op-input' : 'ans-input';
-                return `<input type="text" class="${cls}" id="${id}" data-id="${id}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
+                return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
             }
             function pgC_numBox(n) { return `<span class="num">${n}</span>`; }
 
@@ -196,33 +196,13 @@ cells.comprehensive = {
             function pgC_resetAll() { pgC_renderAll(); }
 
             function pgC_buildKeypad() {
-                const keypad = document.getElementById('keypad');
-                keypad.innerHTML = '';
-                for (let n = 0; n <= 10; n++) {
-                    const btn = window.document.createElement('button');
-                    btn.className = 'key';
-                    btn.textContent = n;
-                    btn.setAttribute('aria-label', `输入 ${n}`);
-                    btn.onclick = () => pgC_inputDigit(n);
-                    keypad.appendChild(btn);
-                }
-                const clearBtn = window.document.createElement('button');
-                clearBtn.className = 'key key-clear';
-                clearBtn.textContent = '清除';
-                clearBtn.setAttribute('aria-label', '清除');
-                clearBtn.onclick = pgC_clearDigit;
-                keypad.appendChild(clearBtn);
-
-                // 符号面板：+  −  =
-                const opKeypad = document.getElementById('opKeypad');
-                opKeypad.innerHTML = '';
-                ['+', '−', '='].forEach(sym => {
-                    const btn = window.document.createElement('button');
-                    btn.className = 'op-key';
-                    btn.textContent = sym;
-                    btn.setAttribute('aria-label', `输入符号 ${sym}`);
-                    btn.onclick = () => pgC_inputSymbol(sym);
-                    opKeypad.appendChild(btn);
+                mountExerciseKeypad(document.getElementById('exercise-keypad'), {
+                    maxNumber: 10,
+                    symbols: ['+', '−', '='],
+                    title: '👇 点空格后填数字 / 符号',
+                    onNumber: pgC_inputDigit,
+                    onSymbol: pgC_inputSymbol,
+                    onClear: pgC_clearDigit
                 });
             }
 

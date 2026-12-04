@@ -22,9 +22,9 @@ function registerSlides(id, {title, slides: initialSlides = [], questions}) {
       <p class="ten-total" id="lesson-math"></p>
       `,
       actions: `
-        <button type="button" class="ui-button ui-button--primary" id="lesson-next"></button>
-        <button class="ui-button" type="button" id="lesson-replay" hidden>从头再看</button>
-        ${questions ? '<button class="ui-button" type="button" id="lesson-new">换一题</button>' : ''}
+        <button type="button" class="btn ui-button ui-button--primary" id="lesson-next"></button>
+        <button class="btn ui-button" type="button" id="lesson-replay" hidden>从头再看</button>
+        ${questions ? '<button class="btn ui-button" type="button" id="lesson-new">换一题</button>' : ''}
       `
     }),
     mount(shadowRoot, window) {
@@ -42,7 +42,7 @@ function registerSlides(id, {title, slides: initialSlides = [], questions}) {
         next.textContent = action || '';
         next.hidden = !action;
         replay.hidden = !!action;
-        if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (animate && typeof visual.animate === 'function') {
           visual.animate([{opacity:.35, transform:'translateY(5px)'},{opacity:1, transform:'translateY(0)'}],
             {duration:650, easing:'ease-out'});
         }

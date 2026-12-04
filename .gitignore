@@ -16,3 +16,6 @@ Icon[[:cntrl:]]
 .Trashes
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
+
+# Versioned static release output
+/dist/

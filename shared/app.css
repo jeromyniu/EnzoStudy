@@ -27,31 +27,37 @@ body{
 }
 .side-top{flex:0 0 auto;padding:12px 12px 4px}
 .side-toggle{
+  --bs-btn-active-bg:#fff; --bs-btn-active-color:var(--brand); --bs-btn-active-border-color:var(--brand);
+  --bs-btn-hover-bg:#fff; --bs-btn-hover-color:var(--ink-soft); --bs-btn-hover-border-color:var(--line);
   display:flex; align-items:center; justify-content:flex-start; gap:9px; width:100%;
   border:1px solid var(--line); background:#fff; color:var(--ink-soft);
   border-radius:10px; padding:9px 12px; font-size:13px; font-weight:700;
   cursor:pointer; font-family:inherit; transition:.16s;
 }
 .side-toggle .tg-ico{width:16px;text-align:center;font-size:12px}
-.side-toggle:hover{color:var(--brand);border-color:var(--brand);background:#f5f6ff}
+@media (hover: hover) {
+  .side-toggle:hover{color:var(--brand);border-color:var(--brand);background:#f5f6ff}
+  .item:hover{background:#f5f6fd;transform:translateX(2px)}
+}
 .brand{flex:0 0 auto;padding:14px 18px 12px;border-bottom:1px solid var(--line)}
 .brand h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.5px}
-.nav{
-  flex:1 1 0px; min-height:0; overflow-x:hidden; overflow-y:auto;
+.study-nav{
+  flex:1 1 0px; min-height:0; overflow-x:hidden;
   overscroll-behavior-y:contain; scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
   padding:12px 12px 20px;
 }
-.nav::-webkit-scrollbar{display:none}
+.study-nav::-webkit-scrollbar{display:none}
 .group{margin-bottom:16px}
 .group-title{font-size:11px;letter-spacing:1.5px;color:var(--ink-soft);padding:0 10px 8px;text-transform:uppercase}
 .item{
+  --bs-list-group-action-hover-color:var(--ink);
+  --bs-list-group-action-hover-bg:#f5f6fd;
   display:flex; align-items:center; gap:11px; width:100%; border:none; background:transparent;
   text-align:left; padding:11px 12px; border-radius:12px; cursor:pointer;
   transition:background .16s,transform .16s; color:var(--ink); font-family:inherit;
 }
-.item:hover{background:#f5f6fd;transform:translateX(2px)}
-.item.active{background:var(--active);box-shadow:inset 3px 0 0 var(--brand)}
+.item.list-group-item.active{margin-top:0;color:var(--ink);background:var(--active);box-shadow:inset 3px 0 0 var(--brand)}
 .item .ico{width:38px;height:38px;flex:0 0 auto;border-radius:11px;display:grid;place-items:center;font-size:19px;background:#f0f2ff}
 .item.active .ico{background:linear-gradient(135deg,var(--brand),var(--brand-2))}
 .item .txt{min-width:0}
@@ -62,7 +68,7 @@ body{
 .app.collapsed .side-toggle .tg-txt{display:none}
 .app.collapsed .brand{display:none}
 .app.collapsed .group-title,.app.collapsed .item .txt{display:none}
-.app.collapsed .nav{padding:12px 8px}
+.app.collapsed .study-nav{padding:12px 8px}
 .app.collapsed .item{justify-content:center;padding:11px 0}
 .app.collapsed .item:hover{transform:none}
 .stage{
@@ -71,23 +77,26 @@ body{
 }
 .page-host{
   position:absolute; inset:0; width:100%; height:100%;
-  overflow:auto; overscroll-behavior-y:contain;
+  scrollbar-width:none;
+  overscroll-behavior-y:contain;
   -webkit-overflow-scrolling:touch;
   background:#fff;
 }
+.page-host::-webkit-scrollbar{display:none}
 .page-host[hidden]{display:none}
 .stage-body{flex:1 1 0px;min-height:0;position:relative;background:#fff}
-@media(max-width:820px){
+@media(max-width:820px), (max-height:480px){
+  html,body{scrollbar-width:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
   body{overflow:auto}
   .app,.app.collapsed{grid-template-columns:minmax(0, 1fr);grid-template-rows:auto;height:auto;min-height:100vh}
+  .app.collapsed .study-nav{display:none}
   .app.collapsed .brand{display:block;padding:14px 18px 12px}
-  .app.collapsed .group-title,.app.collapsed .item .txt{display:block}
-  .app.collapsed .nav{padding:12px}
-  .app.collapsed .item{justify-content:flex-start;padding:11px 12px}
   .app.collapsed .side-top{padding:12px 12px 0}
   .app.collapsed .side-toggle{justify-content:flex-start;padding:9px 12px}
   .app.collapsed .side-toggle .tg-txt{display:inline}
   .sidebar{max-height:none}
-  .nav{flex:0 1 auto;max-height:230px;max-height:min(230px, 40dvh)}
-  .stage{height:78vh;height:78dvh}
+  .study-nav{flex:0 1 auto;max-height:230px;max-height:min(230px, 40dvh)}
+  .stage-body{flex:1 0 auto}
+  .page-host.overflow-auto{position:relative;height:auto;overflow:visible!important}
 }

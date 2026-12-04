@@ -2,6 +2,7 @@
 [hidden] { display: none !important; }
 
 .sound-game {
+  border: 0;
   max-width: 640px;
   margin: 16px auto;
   padding: clamp(12px, 4vw, 36px);
@@ -17,7 +18,7 @@ h1 { margin: 0; font-size: clamp(26px, 6vw, 38px); }
 .slots { margin-bottom: 22px; }
 .actions { margin-top: 18px; flex-wrap: wrap; }
 
-button {
+.btn.sound-button {
   padding: 8px;
   min-height: 44px;
   border: 2px solid #a8b9d2;
@@ -29,7 +30,8 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible { outline: 3px solid #182e55; outline-offset: 2px; }
+.sound-button:is(:hover, :focus-visible, :active) { background: white; color: inherit; border-color: #a8b9d2; }
+.sound-button:focus-visible { outline: 3px solid #182e55; outline-offset: 2px; }
 button:disabled { cursor: default; }
 #replay:disabled { color: #64748b; }
 .instruments button { flex: 1; max-width: 110px; min-width: 0; }
@@ -39,4 +41,5 @@ button:disabled { cursor: default; }
 .slots .selected, .slots .playing { border-color: #235ed1; background: #dceaff; }
 .slots .selected { box-shadow: inset 0 -4px #235ed1; }
 .actions button { padding-inline: 13px; }
+#start { min-width: 128px; }
 #start, #confirm { background: #255ac2; border-color: #255ac2; color: white; }

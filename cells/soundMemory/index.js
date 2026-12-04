@@ -17,6 +17,7 @@ cells.soundMemory = {
     const pads = [...root.querySelectorAll('[data-sound]')];
 
     let audio;
+    let previousAudioSessionType;
     let timer;
     let phase = 'ready';
     let level = 0;
@@ -65,10 +66,40 @@ cells.soundMemory = {
 
     async function unlockAudio() {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const session = window.navigator.audioSession;
+      // On iPadOS, the default ambient session can be muted by Silent Mode.
+      if (session && previousAudioSessionType === undefined) {
+        try {
+          const previousType = session.type;
+          session.type = 'playback';
+          previousAudioSessionType = previousType;
+        } catch {
+          // The Web Audio path still works on browsers without this setting.
+        }
+      }
+
       audio ??= new AudioContext();
       const context = audio;
-      await context.resume();
-      return audio === context && !root.host.hidden;
+      if (context.state !== 'running') {
+        // Call resume during the click; an interrupted context may never settle.
+        const resume = context.resume();
+        let deadline;
+        try {
+          await Promise.race([
+            resume,
+            new Promise(resolve => { deadline = window.setTimeout(resolve, 1500); })
+          ]);
+        } finally {
+          window.clearTimeout(deadline);
+        }
+      }
+      if (audio !== context || root.host.hidden) return false;
+      if (context.state !== 'running') {
+        audio = undefined;
+        context.close().catch(() => {});
+        throw new Error('Audio context is not running');
+      }
+      return true;
     }
 
     function render() {
@@ -91,6 +122,7 @@ cells.soundMemory = {
         const index = slots.children.length;
         const button = root.ownerDocument.createElement('button');
         button.type = 'button';
+        button.className = 'btn sound-button';
         button.addEventListener('click', () => {
           selected = index;
           render();
@@ -117,7 +149,7 @@ cells.soundMemory = {
           done();
           return;
         }
-        playSound(sequence[index], audio.currentTime);
+        playSound(sequence[index], audio.currentTime + 0.02);
         if (showPosition) {
           playing = index;
           render();
@@ -170,9 +202,12 @@ cells.soundMemory = {
       const id = Number(pad.dataset.sound);
       if (phase === 'ready') {
         try {
-          if (await unlockAudio() && phase === 'ready') playSound(id, audio.currentTime);
+          if (await unlockAudio() && phase === 'ready') {
+            playSound(id, audio.currentTime + 0.02);
+            prompt.textContent = '点乐器听一听，再开始。';
+          }
         } catch {
-          if (!root.host.hidden) prompt.textContent = '声音没能播放，请再点一次。';
+          if (!root.host.hidden && phase === 'ready') prompt.textContent = '声音没能播放，请再点一次。';
         }
         return;
       }
@@ -252,6 +287,14 @@ cells.soundMemory = {
       window.clearTimeout(timer);
       if (audio) audio.close().catch(() => {});
       audio = undefined;
+      if (previousAudioSessionType !== undefined) {
+        try {
+          window.navigator.audioSession.type = previousAudioSessionType;
+        } catch {
+          // The session may no longer be available when the page is hidden.
+        }
+        previousAudioSessionType = undefined;
+      }
       phase = 'ready';
       answer = [];
       question = [];

@@ -15,8 +15,8 @@ cellTemplates.subtractTen = lectureTemplate('跨十减法', {
   </div>
   `,
   actions: `
-    <button class="ui-button ui-button--primary" id="subtract-move" type="button"></button>
-    <button class="ui-button" id="subtract-reset" type="button">重置</button>
-    <button class="ui-button" id="subtract-new" type="button">换一题</button>
+    <button class="btn ui-button ui-button--primary" id="subtract-move" type="button"></button>
+    <button class="btn ui-button" id="subtract-reset" type="button">重置</button>
+    <button class="btn ui-button" id="subtract-new" type="button">换一题</button>
   `
 });

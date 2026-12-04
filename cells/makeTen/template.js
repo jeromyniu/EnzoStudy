@@ -12,9 +12,9 @@ cellTemplates.makeTen = lectureTemplate('凑十法', {
     </div>
   `,
   actions: `
-      <button type="button" id="ten-move" class="ui-button ui-button--primary">搬进空格</button>
-      <button type="button" id="ten-result" class="ui-button ui-button--primary" hidden>看答案</button>
-      <button class="ui-button" type="button" id="ten-reset">重置</button>
-      <button class="ui-button" type="button" id="ten-new">换一题</button>
+      <button type="button" id="ten-move" class="btn ui-button ui-button--primary">搬进空格</button>
+      <button type="button" id="ten-result" class="btn ui-button ui-button--primary" hidden>看答案</button>
+      <button class="btn ui-button" type="button" id="ten-reset">重置</button>
+      <button class="btn ui-button" type="button" id="ten-new">换一题</button>
   `
 });

@@ -4,6 +4,7 @@ const app = document.getElementById('app');
 const btnToggle = document.getElementById('btnToggle');
 let currentId = null;
 const mounted = {};
+const bootstrapStylesheet = 'shared/vendor/bootstrap/bootstrap.min.css';
 
 function esc(s){
   return String(s == null ? '' : s)
@@ -17,13 +18,14 @@ function renderNav(){
   SECTIONS.forEach(group => {
     const items = group.cellIds.map(getCellItem).filter(Boolean);
     if (!items.length) return;
-    const g = document.createElement('div'); g.className = 'group';
+    const g = document.createElement('div'); g.className = 'group list-group';
     const gt = document.createElement('div'); gt.className = 'group-title';
     gt.textContent = group.title; g.appendChild(gt);
     items.forEach(item => {
       const btn = document.createElement('button');
-      btn.className = 'item' + (item.id === currentId ? ' active' : '');
+      btn.className = 'item list-group-item list-group-item-action' + (item.id === currentId ? ' active' : '');
       btn.type = 'button'; btn.dataset.id = item.id;
+      if (item.id === currentId) btn.setAttribute('aria-current', 'page');
       btn.title = item.title + (item.desc ? ' · ' + item.desc : '');
       btn.innerHTML = '<span class="ico">' + (item.icon || '📄') + '</span>' +
         '<span class="txt"><b>' + esc(item.title) + '</b><small>' + esc(item.desc || '') + '</small></span>';
@@ -36,7 +38,7 @@ function renderNav(){
 }
 
 function getCellItem(id){
-  return Object.hasOwn(CELL_CONFIG, id) && cells[id] ? {...CELL_CONFIG[id], id} : null;
+  return Object.prototype.hasOwnProperty.call(CELL_CONFIG, id) && cells[id] ? {...CELL_CONFIG[id], id} : null;
 }
 
 function findItem(id){
@@ -48,16 +50,35 @@ function mountPage(id){
   const cell = cells[id];
   if(!cell || mounted[id]) return;
   const host = document.createElement('div');
-  host.className = 'page-host'; host.dataset.page = id;
+  host.className = 'page-host overflow-auto'; host.dataset.page = id;
   stageBody.appendChild(host);
   const sr = host.attachShadow({mode:'open'});
-  for (const href of [...cell.styles, 'shared/button-feedback.css']) {
+  const wrap = document.createElement('div');
+  wrap.className = 'study-cell';
+  wrap.style.visibility = 'hidden';
+  const styles = [bootstrapStylesheet, ...cell.styles, 'shared/button-feedback.css'];
+  let pendingStyles = styles.length;
+  const revealPage = () => wrap.style.removeProperty('visibility');
+  // Keep the page usable when the browser delays a stylesheet event.
+  const revealDeadline = setTimeout(revealPage, 1200);
+  const finishStyle = () => {
+    pendingStyles -= 1;
+    if (!pendingStyles) {
+      clearTimeout(revealDeadline);
+      revealPage();
+    }
+  };
+  for (const href of styles) {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = href;
+    stylesheet.addEventListener('load', finishStyle, { once: true });
+    stylesheet.addEventListener('error', () => {
+      console.warn('Page stylesheet could not load:', href);
+      finishStyle();
+    }, { once: true });
     sr.appendChild(stylesheet);
   }
-  const wrap = document.createElement('div');
   wrap.innerHTML = cell.template;
   sr.appendChild(wrap);
   try{ cell.mount(sr, window); }
@@ -79,6 +100,7 @@ function setCollapsed(collapsed){
   const txt = btnToggle.querySelector('.tg-txt');
   if(ico) ico.textContent = collapsed ? '▶' : '◀';
   if(txt) txt.textContent = collapsed ? '展开目录' : '收起目录';
+  btnToggle.setAttribute('aria-expanded', String(!collapsed));
   btnToggle.title = collapsed ? '展开目录' : '收起目录';
   try{ localStorage.setItem('study-center-collapsed', collapsed ? '1' : '0'); }catch(e){}
 }
