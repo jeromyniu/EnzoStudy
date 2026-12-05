@@ -7,23 +7,16 @@ cells.addsub = {
     var answerMap = {};
     var boxCounter = 0;
     var selectedBox = null;
-    var questions = [];
 
     function pgA_rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
-    function pgA_makeQuestion() {
+    function pgA_makeQuestion(isAdd = Math.random() < 0.5) {
       var a, b, ans, op;
-      var r = Math.random();
-      if (r < 0.40) {
-        // 进位加法（约占 40%）：两个一位数相加，和大于 10
-        a = pgA_rand(2, 9);
-        b = pgA_rand(11 - a, 9);
-        ans = a + b;
-        op = '+';
-      } else if (r < 0.50) {
-        // 不进位加法（约占 10%）：和不超过 10
-        a = pgA_rand(1, 9);
-        b = pgA_rand(1, 10 - a);
+      if (isAdd) {
+        // 加法中约八成为进位加法，延续原有的难度分布。
+        var isCarry = Math.random() < 0.8;
+        a = pgA_rand(isCarry ? 2 : 1, 9);
+        b = isCarry ? pgA_rand(11 - a, 9) : pgA_rand(1, 10 - a);
         ans = a + b;
         op = '+';
       } else {
@@ -36,7 +29,22 @@ cells.addsub = {
       return { a: a, b: b, op: op, ans: ans };
     }
 
-    function pgA_makeInput(ans) {
+    function pgA_makeBatchTypes() {
+      const types = [
+        { isAdd: true, missingOperand: false },
+        { isAdd: false, missingOperand: false },
+        { isAdd: true, missingOperand: true },
+        { isAdd: false, missingOperand: true }
+      ];
+      const batch = [...types, ...types, ...types];
+      for (let i = batch.length - 1; i > 0; i--) {
+        const j = pgA_rand(0, i);
+        [batch[i], batch[j]] = [batch[j], batch[i]];
+      }
+      return batch;
+    }
+
+    function pgA_makeInput(ans, label = '答案输入框') {
       var id = 'box-' + (boxCounter++);
       answerMap[id] = ans;
       var inp = window.document.createElement('input');
@@ -45,7 +53,7 @@ cells.addsub = {
       inp.id = id;
       inp.readOnly = true;
       inp.setAttribute('inputmode', 'none');
-      inp.setAttribute('aria-label', '答案输入框');
+      inp.setAttribute('aria-label', label);
       return inp;
     }
 
@@ -53,30 +61,31 @@ cells.addsub = {
       answerMap = {};
       boxCounter = 0;
       selectedBox = null;
-      questions = [];
-      var grid = document.getElementById('calcGrid');
+      const grid = document.getElementById('calcGrid');
       grid.textContent = '';
-      for (var i = 0; i < 12; i++) {
-        var q = pgA_makeQuestion();
-        questions.push(q);
-        var item = window.document.createElement('div');
+      for (const { isAdd, missingOperand } of pgA_makeBatchTypes()) {
+        const q = pgA_makeQuestion(isAdd);
+        const item = window.document.createElement('div');
         item.className = 'calc-item';
-        var na = window.document.createElement('span'); na.textContent = String(q.a);
-        var nop = window.document.createElement('span'); nop.className = 'op'; nop.textContent = q.op;
-        var nb = window.document.createElement('span'); nb.textContent = String(q.b);
-        var eq = window.document.createElement('span'); eq.className = 'op'; eq.textContent = '=';
-        item.appendChild(na);
-        item.appendChild(nop);
-        item.appendChild(nb);
-        item.appendChild(eq);
-        var input = pgA_makeInput(q.ans);
-        item.onclick = (function (answerInput) {
-          return function () {
-            answerInput.focus();
-            pgA_selectBox(answerInput.id);
-          };
-        })(input);
-        item.appendChild(input);
+        const fixed = window.document.createElement('span');
+        fixed.textContent = String(missingOperand ? q.ans : q.a);
+        const op = window.document.createElement('span');
+        op.className = 'op';
+        op.textContent = q.op;
+        const second = window.document.createElement('span');
+        second.textContent = String(q.b);
+        const equals = window.document.createElement('span');
+        equals.className = 'op';
+        equals.textContent = '=';
+        const operatorName = isAdd ? '加' : '减';
+        const input = missingOperand
+          ? pgA_makeInput(q.a, `空格${operatorName} ${q.b} 等于 ${q.ans}`)
+          : pgA_makeInput(q.ans);
+        item.append(missingOperand ? input : fixed, op, second, equals, missingOperand ? fixed : input);
+        item.onclick = () => {
+          input.focus();
+          pgA_selectBox(input.id);
+        };
         grid.appendChild(item);
       }
       document.getElementById('score').textContent = '';
