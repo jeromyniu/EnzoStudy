@@ -1,34 +1,10 @@
 *{font-family:'Arial','Microsoft YaHei',sans-serif!important}button{font-family:inherit!important;cursor:pointer}
 
 :host {
-  --bg1: #fff7e6;
-  --bg2: #e8f6ff;
-  --panel: #ffffff;
-  --text: #3a3a4a;
-  --text-soft: #8a8aa0;
-  --accent: #ff8a3d;
-  --accent-deep: #f4620f;
-  --blue: #4aa8ff;
-  --green: #29bf7b;
-  --red: #ff5a6a;
-  --yellow: #ffc93c;
-  --line: #ffe2c2;
   --radius: 20px;
   --font-fun: "ZCOOL KuaiLe", "Microsoft YaHei", "PingFang SC", sans-serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-body {
-  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
-  color: var(--text);
-  background:
-    radial-gradient(circle at 12% 16%, rgba(255,201,60,.28) 0, transparent 20%),
-    radial-gradient(circle at 88% 10%, rgba(74,168,255,.24) 0, transparent 18%),
-    radial-gradient(circle at 78% 90%, rgba(41,191,123,.18) 0, transparent 22%),
-    linear-gradient(160deg, var(--bg1), var(--bg2));
-  background-attachment: fixed;
-  min-height: 100vh;
-}
 img { max-width: 100%; height: auto; }
 
 
@@ -44,48 +20,41 @@ img { max-width: 100%; height: auto; }
 }
 .main { flex: 1 1 380px; min-width: 0; }
 .exercise-panel {
-  background: var(--panel);
+  background: var(--study-surface);
   border-radius: var(--radius);
   padding: 18px 18px 24px;
-  box-shadow: 0 10px 30px rgba(60,60,90,.10);
-  border: 2px solid #fff;
+  box-shadow: 0 10px 30px var(--exercise-panel-shadow);
+  border: 2px solid var(--study-surface);
 }
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top:28px; }
 button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s, transform .16s, background .16s; -webkit-tap-highlight-color: transparent; }
 
-
-
-
-
-
-
-
-.section-title { font-family: var(--font-fun); font-size: 19px; color: var(--accent-deep); border-left: 4px solid var(--accent); padding-left: 10px; margin: 0 0 12px; }
+.section-title { font-family: var(--font-fun); font-size: 19px; font-weight: bold; color: var(--exercise-title); border-left: 4px solid var(--exercise-blue); padding-left: 10px; margin: 0 0 12px; }
 .calc-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .calc-item {
   display: flex; align-items: center; justify-content: center; gap: 7px;
-  background: #f8f9ff; border: 2px solid #e6e9ff; border-radius: 12px;
-  padding: 14px 6px; font-size: clamp(20px, 3.4vw, 27px); font-weight: bold; color: var(--text);
+  background: var(--exercise-card); border: 2px solid var(--exercise-card-border); border-radius: 12px;
+  padding: 14px 6px; font-size: clamp(20px, 3.4vw, 27px); font-weight: bold; color: var(--exercise-text);
   font-family: var(--font-fun); white-space: nowrap;
 }
-.calc-item .op { color: var(--blue); }
+.calc-item .op { color: var(--exercise-blue); }
 
 .ans-input {
   width: 52px; height: 48px; flex: 0 0 auto;
-  border: 2px solid var(--blue); border-radius: 8px;
+  border: 2px solid var(--exercise-blue); border-radius: 8px;
   text-align: center; font-size: 24px; font-weight: bold; font-family: var(--font-fun);
-  color: var(--text); background: #fff; outline: none; cursor: pointer;
+  color: var(--exercise-text); background: var(--study-surface); outline: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .form-control.ans-input { padding-inline: 2px; }
-.ans-input:focus { background: #fff; border-color: var(--blue); color: #3a3a4a; box-shadow: none; }
-.ans-input.selected { background: #fff0f0; border-color: var(--red); box-shadow: 0 0 0 3px rgba(255,90,106,.22); }
-.ans-input.correct { background: #d9f8e8; border-color: var(--green); color: #14663f; }
-.ans-input.wrong { background: #ffe3e6; border-color: var(--red); color: #8a1620; }
+.ans-input:focus { background: var(--study-surface); border-color: var(--exercise-blue); color: var(--exercise-text); box-shadow: none; }
+.ans-input.selected { background: var(--exercise-selected-surface); border-color: var(--exercise-selected-border); box-shadow: 0 0 0 3px var(--exercise-selected-ring); }
+.ans-input.correct { background: var(--exercise-correct-surface); border-color: var(--exercise-correct-border); color: var(--exercise-correct-text); }
+.ans-input.wrong { background: var(--exercise-wrong-surface); border-color: var(--exercise-wrong-border); color: var(--exercise-wrong-text); }
 
-.score { text-align: center; font-family: var(--font-fun); font-size: clamp(18px, 3vw, 22px); color: var(--accent-deep); margin-top: 16px; min-height: 26px; }
-.hint { text-align: center; color: #aaa; font-size: 12px; margin: 12px 0 0; }
+.score { text-align: center; font-family: var(--font-fun); font-size: clamp(18px, 3vw, 22px); font-weight: bold; color: var(--exercise-title); margin-top: 16px; min-height: 26px; }
+.hint { text-align: center; color: var(--exercise-hint); font-size: 12px; margin: 12px 0 0; }
 
 /* 右侧键盘栏：普通列 + sticky 常驻；不读取窗口尺寸 */
 .side { flex: 0 1 240px; min-width: 200px; position: sticky; top: 12px; }
@@ -94,19 +63,3 @@ button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s,
   .side { position: static; width: 100%; flex-basis: 100%; }
   .calc-grid { grid-template-columns: 1fr; }
 }
-
-
-/* ===== 共享 UI：按钮 / 分区标题 / 得分 / 填空框 / 键盘（两页同一套） ===== */
-.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
-
-
-
-
-
-.section-title{font-size:19px;font-weight:bold;color:#f4620f;border-left:4px solid #4aa8ff;padding-left:10px;margin:0 0 12px}
-.score{text-align:center;font-size:clamp(18px,3vw,22px);font-weight:bold;color:#f4620f;margin-top:16px;min-height:26px}
-.ans-input{width:52px;height:48px;border:2px solid #4aa8ff;border-radius:8px;text-align:center;font-size:24px;font-weight:bold;color:#3a3a4a;background:#fff;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ans-input.selected{background:#fff0f0;border-color:#ff5a6a;box-shadow:0 0 0 3px rgba(255,90,106,.22)}
-.ans-input.correct{background:#d9f8e8;border-color:#29bf7b;color:#14663f}
-.ans-input.wrong{background:#ffe3e6;border-color:#ff5a6a;color:#8a1620}
-.calc-item .ans-input{width:52px;height:48px;font-size:24px}

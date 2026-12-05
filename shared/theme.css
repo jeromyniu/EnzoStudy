@@ -1,0 +1,96 @@
+:root {
+  /* 学习页共用 */
+  --study-surface: #fff;
+  --study-focus-ring: #285dba;
+
+  /* 讲台 */
+  --lecture-surface: #eff8f4;
+  --lecture-text: #17392e;
+  --lecture-primary: #205f4a;
+  --lecture-on-primary: #fff;
+  --lecture-secondary-border: #78998d;
+  --lecture-equation-border: #8cbba4;
+  --lecture-equation-text: #123e2e;
+  --lecture-equation-placeholder: #b42335;
+  --lecture-frame-border: #578272;
+  --lecture-dot: #146b37;
+  --lecture-dot-extra: #8bd5ff;
+  --lecture-operator: #000;
+  --lecture-tens-surface: #d9f0e1;
+  --lecture-ones-surface: #e4edff;
+  --lecture-removed-surface: #e2f0e8;
+  --lecture-removed-border: #719887;
+
+  /* 口算练习 */
+  --exercise-text: #3a3a4a;
+  --exercise-hint: #aaa;
+  --exercise-title: #f4620f;
+  --exercise-blue: #4aa8ff;
+  --exercise-card: #f8f9ff;
+  --exercise-card-border: #e6e9ff;
+  --exercise-panel-shadow: rgba(60, 60, 90, .10);
+  --exercise-start: #ff8a3d;
+  --exercise-control-surface: #fff1e5;
+  --exercise-control-text: #58311d;
+  --exercise-action-border: #dfad8c;
+  --exercise-submit: #66cc00;
+  --exercise-on-submit: #fff;
+  --exercise-secondary-border: #ff5a6a;
+  --exercise-secondary-text: #ff5a6a;
+  --exercise-secondary-hover: #ffe9ec;
+
+  /* 答案输入状态 */
+  --exercise-selected-surface: #fff0f0;
+  --exercise-selected-border: #ff5a6a;
+  --exercise-selected-ring: rgba(255, 90, 106, .22);
+  --exercise-correct-surface: #d9f8e8;
+  --exercise-correct-border: #29bf7b;
+  --exercise-correct-text: #14663f;
+  --exercise-wrong-surface: #ffe3e6;
+  --exercise-wrong-border: #ff5a6a;
+  --exercise-wrong-text: #8a1620;
+
+  /* 数字键盘 */
+  --keypad-surface: #f0f2ff;
+  --keypad-shadow: rgba(60, 60, 90, .16);
+  --keypad-title: #6a6a86;
+  --keypad-hint: #999;
+  --keypad-key-border: #f4bc92;
+  --keypad-key-hover: #f7ddc3;
+
+  /* 计时练习 */
+  --timed-setting-focus-ring: #d9e5ff;
+  --timed-table-divider: #e7eaf4;
+  --timed-incorrect-row: #ffcccc;
+  --timed-error-text: #a92640;
+
+  /* 综合练习 */
+  --comprehensive-text: #333;
+  --comprehensive-subtitle: #888;
+  --comprehensive-panel-shadow: rgba(0, 0, 0, .2);
+  --comprehensive-button: #667eea;
+  --comprehensive-button-hover: #5568d3;
+  --comprehensive-card-border: #e0e4ff;
+  --comprehensive-diagram-surface: #fafafa;
+  --comprehensive-diagram-border: #999;
+  --comprehensive-diagram-line: #7a7a7a;
+  --comprehensive-pattern-border: #ccc;
+  --comprehensive-pattern-text: #444;
+  --comprehensive-pattern-answer: #fff8e1;
+  --comprehensive-selected-surface: #ffe0e0;
+  --comprehensive-pattern-selected-ring: rgba(220, 53, 69, .4);
+  --comprehensive-visual-border: #e5e9f7;
+  --comprehensive-dot: #ffd166;
+  --comprehensive-dot-border: #e0a800;
+  --comprehensive-removed-dot: #f0f0f0;
+  --comprehensive-removed-dot-border: #bbb;
+  --comprehensive-removed-dot-mark: #e74c3c;
+  --comprehensive-diagram-placeholder: #e74c3c;
+  --comprehensive-operator-border: #f093fb;
+  --comprehensive-operator-surface: #fff5fb;
+  --comprehensive-operator-selected-border: #dc3545;
+  --comprehensive-operator-selected-ring: rgba(220, 53, 69, .2);
+  --comprehensive-score-full: #28a745;
+  --comprehensive-score-passing: #ffc107;
+  --comprehensive-score-low: #dc3545;
+}

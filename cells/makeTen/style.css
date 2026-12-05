@@ -15,7 +15,7 @@
 
 .make-ten-plus > div {
   position: absolute;
-  background: #000;
+  background: var(--lecture-operator);
 }
 
 .make-ten-plus-horizontal {

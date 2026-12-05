@@ -44,41 +44,51 @@ button:enabled:is(:active, .is-touch-pressed) {
   --study-button-color: #fff;
 }
 
-.exercise-buttons {
-  --exercise-orange: #ff8a3d;
-  --exercise-pale: #fff1e5;
-  --exercise-ink: #58311d;
+.lecture-page .btn.ui-button {
+  --study-button-bg: var(--study-surface);
+  --study-button-border: var(--lecture-secondary-border);
+  --study-button-color: var(--lecture-text);
+}
+
+.lecture-page .btn.ui-button--primary {
+  --study-button-bg: var(--lecture-primary);
+  --study-button-border: var(--lecture-primary);
+  --study-button-color: var(--lecture-on-primary);
+}
+
+:where(.lecture-page, .exercise-buttons) {
+  --study-button-focus-color: var(--study-focus-ring);
 }
 
 .exercise-buttons .btn.ui-button {
-  --study-button-bg: var(--exercise-pale);
-  --study-button-border: #dfad8c;
-  --study-button-color: var(--exercise-ink);
+  --study-button-bg: var(--exercise-control-surface);
+  --study-button-border: var(--exercise-action-border);
+  --study-button-color: var(--exercise-control-text);
 }
 
 .exercise-buttons .btn.ui-button--primary {
-  --study-button-bg: var(--exercise-orange);
-  --study-button-border: var(--exercise-orange);
+  --study-button-bg: var(--exercise-start);
+  --study-button-border: var(--exercise-start);
 }
 
 .exercise-buttons .btn.ui-button--new {
-  --study-button-bg: #fff;
-  --study-button-border: #ff5a6a;
-  --study-button-color: #ff5a6a;
+  --study-button-bg: var(--study-surface);
+  --study-button-border: var(--exercise-secondary-border);
+  --study-button-color: var(--exercise-secondary-text);
 }
 
 .exercise-buttons .btn.ui-button--submit {
-  --study-button-bg: #66cc00;
-  --study-button-border: #66cc00;
-  --study-button-color: #fff;
+  --study-button-bg: var(--exercise-submit);
+  --study-button-border: var(--exercise-submit);
+  --study-button-color: var(--exercise-on-submit);
 }
 
 @media (hover: hover) {
-  .exercise-buttons .btn.ui-button--new:hover { background: #ffe9ec; }
+  .exercise-buttons .btn.ui-button--new:hover { background: var(--exercise-secondary-hover); }
 }
 
 button:focus-visible, .btn:focus-visible {
-  outline: 3px solid #285dba;
+  outline: 3px solid var(--study-button-focus-color, #285dba);
   outline-offset: 2px;
   box-shadow: none;
 }

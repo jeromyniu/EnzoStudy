@@ -182,7 +182,8 @@ cells.comprehensive = {
                 });
                 const score = document.getElementById('score');
                 score.textContent = `得分：${correct} / ${total}`;
-                score.style.color = correct === total ? '#28a745' : correct >= total*0.7 ? '#ffc107' : '#dc3545';
+                score.style.color = correct === total ? 'var(--comprehensive-score-full)'
+                    : correct >= total*0.7 ? 'var(--comprehensive-score-passing)' : 'var(--comprehensive-score-low)';
             }
 
             function pgC_showAnswers() {

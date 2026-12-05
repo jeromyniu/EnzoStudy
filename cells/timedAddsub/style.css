@@ -9,7 +9,7 @@
 }
 
 #timed-seconds { width: 4ch; }
-#timed-seconds:focus { box-shadow: 0 0 0 3px #d9e5ff; }
+#timed-seconds:focus { box-shadow: 0 0 0 3px var(--timed-setting-focus-ring); }
 
 .timed-setting-hint,
 .timed-setting-error { text-align: center; }
@@ -43,14 +43,14 @@
 .timed-table th,
 .timed-table td {
   padding: 8px 6px;
-  border-bottom: 1px solid #e7eaf4;
+  border-bottom: 1px solid var(--timed-table-divider);
 }
 
 .timed-incorrect-row {
-  --bs-table-bg: #ffcccc;
+  --bs-table-bg: var(--timed-incorrect-row);
 }
 
-.timed-wrong { color: #a92640; }
+.timed-wrong { color: var(--timed-error-text); }
 
 .timed-round-controls {
   margin: 16px 0 0;

@@ -12,9 +12,9 @@
   justify-items: center;
   padding: 8px;
   border-radius: 12px;
-  background: #d9f0e1;
+  background: var(--lecture-tens-surface);
 }
-.place-digits > div + div { background: #e4edff; }
+.place-digits > div + div { background: var(--lecture-ones-surface); }
 .place-digits strong { font-size: 32px; line-height: 1.2; }
 
 .place-frames { display: grid; gap: 8px; }

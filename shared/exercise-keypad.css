@@ -1,22 +1,22 @@
 .keypad {
-  background: #f0f2ff;
-  border: 2px solid #fff;
+  background: var(--keypad-surface);
+  border: 2px solid var(--study-surface);
   border-radius: 20px;
   padding: 12px;
-  box-shadow: 0 6px 24px rgba(60, 60, 90, .16);
+  box-shadow: 0 6px 24px var(--keypad-shadow);
 }
 
 .keypad-title {
   margin-bottom: 10px;
   text-align: center;
-  color: #6a6a86;
+  color: var(--keypad-title);
   font-size: 13px;
 }
 
 .keypad-foot {
   margin-top: 10px;
   text-align: center;
-  color: #999;
+  color: var(--keypad-hint);
   font-size: 12px;
 }
 
@@ -44,15 +44,15 @@
   grid-column: 1 / -1;
   min-height: 42px;
   font-size: 16px;
-  color: #ff5a6a;
-  border-color: currentColor;
-  background: #fff;
+  color: var(--exercise-secondary-text);
+  border-color: var(--exercise-secondary-border);
+  background: var(--study-surface);
 }
 
 .keypad :is(.key:not(.key-clear), .op-key) {
-  border-color: #f4bc92;
-  background: var(--exercise-pale, #fff1e5);
-  color: var(--exercise-ink, #58311d);
+  border-color: var(--keypad-key-border);
+  background: var(--exercise-control-surface);
+  color: var(--exercise-control-text);
 }
 
 .op-keypad {
@@ -69,7 +69,7 @@
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
-  border: 2px solid #f4bc92;
+  border: 2px solid var(--keypad-key-border);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -85,6 +85,6 @@
 }
 
 @media (hover: hover) {
-  .keypad .key-clear:hover { background: #ffe9ec; }
-  .keypad :is(.key:not(.key-clear), .op-key):hover { background: #f7ddc3; }
+  .keypad .key-clear:hover { background: var(--exercise-secondary-hover); }
+  .keypad :is(.key:not(.key-clear), .op-key):hover { background: var(--keypad-key-hover); }
 }

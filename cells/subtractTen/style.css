@@ -4,13 +4,13 @@
 }
 
 .subtract-removed {
-  background: #e2f0e8;
+  background: var(--lecture-removed-surface);
   border-radius: 8px;
 }
 
 .ten-tray.subtract-removed .ten-cell {
   background: transparent;
-  border: 2px dashed #719887;
+  border: 2px dashed var(--lecture-removed-border);
 }
 
 .subtract-removed .ten-dot {
