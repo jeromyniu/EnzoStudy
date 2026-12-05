@@ -3,10 +3,10 @@ cellTemplates.comprehensive = `
     <div class="main">
     <div class="exercise-panel card">
         <h1>🎯 10以内综合练习</h1>
-        <p class="subtitle">口算 · 分与合 · 找规律 · 看图列式 ｜ 点选空格 → 点右侧数字填写（不弹键盘）</p>
+        <p class="subtitle">口算与算式填空 · 分与合 · 找规律 · 看图列式 ｜ 点选空格 → 点右侧数字填写（不弹键盘）</p>
 
         <div class="section">
-            <div class="section-title">一、直接写出得数（口算）</div>
+            <div class="section-title">一、口算与算式填空</div>
             <div class="calc-grid" id="calcGrid"></div>
         </div>
 
@@ -16,12 +16,12 @@ cellTemplates.comprehensive = `
         </div>
 
         <div class="section">
-            <div class="section-title">四、找规律填数字</div>
+            <div class="section-title">三、找规律填数字</div>
             <div class="pattern-grid" id="patternGrid"></div>
         </div>
 
         <div class="section visual-section">
-            <div class="section-title">五、看图列算式</div>
+            <div class="section-title">四、看图列算式</div>
             <div class="visual-grid" id="visualGrid"></div>
         </div>
 

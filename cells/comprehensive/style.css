@@ -70,7 +70,7 @@
         }
         .form-control.ans-input { padding-inline: 2px; }
 
-        /* 一、口算 */
+        /* 一、口算与算式填空 */
         .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 14px; }
         .calc-item {
             display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -94,7 +94,7 @@
         .fconn line { stroke: var(--border-strong); stroke-width: 2; }
         .fchildren { display: flex; justify-content: space-between; padding: 0 20%; margin-top: 0; }
 
-        /* 四、找规律 */
+        /* 三、找规律 */
         .pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px 14px; }
         .pattern-row { display: flex; gap: 0; }
         .pattern-row .cell {
@@ -129,7 +129,7 @@
             outline-color: var(--selection-border);
         }
 
-        /* 五、看图列式 */
+        /* 四、看图列式 */
         .visual-section { container-type: inline-size; }
         .visual-grid {
             display: grid;

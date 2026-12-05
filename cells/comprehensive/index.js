@@ -12,17 +12,16 @@ cells.comprehensive = {
             const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
             const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-            function pgC_makeInput(ans, type) {
+            function pgC_makeInput(ans, type, label = '答案') {
                 const id = 'box-' + (boxCounter++);
                 answerMap[id] = ans;
                 const cls = type === 'op' ? 'ans-input op-input' : 'ans-input';
-                return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
+                return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" aria-label="${label}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
             }
             function pgC_numBox(n) { return `<span class="num">${n}</span>`; }
 
-            // 一、口算：10以内加减法
-            function pgC_buildCalc() {
-                const isAdd = Math.random() > 0.5;
+            // 两类加减法算式分别留空得数和左边的数。
+            function pgC_buildCalc({ isAdd = Math.random() > 0.5, missingOperand = false } = {}) {
                 let a, b, ans, op;
                 if (isAdd) {
                     a = rand(1, 9);
@@ -35,10 +34,28 @@ cells.comprehensive = {
                     ans = a - b;
                     op = '−';
                 }
+                const operatorName = isAdd ? '加' : '减';
+                const first = missingOperand ? pgC_makeInput(a, undefined, `空格${operatorName} ${b} 等于 ${ans}`) : a;
+                const result = missingOperand ? ans : pgC_makeInput(ans);
                 return `<div class="calc-item">
-                    ${a} <span class="op">${op}</span> ${b}
-                    <span class="op">=</span> ${pgC_makeInput(ans)}
+                    ${first} <span class="op">${op}</span> ${b}
+                    <span class="op">=</span> ${result}
                 </div>`;
+            }
+
+            function pgC_buildCalcBatch() {
+                const questionTypes = [
+                    { isAdd: true },
+                    { isAdd: false },
+                    { isAdd: true, missingOperand: true },
+                    { isAdd: false, missingOperand: true }
+                ];
+                const batch = [...questionTypes, ...questionTypes, ...questionTypes];
+                for (let i = batch.length - 1; i > 0; i--) {
+                    const j = rand(0, i);
+                    [batch[i], batch[j]] = [batch[j], batch[i]];
+                }
+                return batch.map(pgC_buildCalc).join('');
             }
 
             // 二、分与合：总数 = 左 + 右，随机挖空一个
@@ -63,7 +80,7 @@ cells.comprehensive = {
                 </div>`;
             }
 
-            // 四、找规律：5项等差数列，随机挖2空
+            // 三、找规律：5项等差数列，随机挖2空
             function pgC_buildPattern() {
                 const d = Math.random() < 0.5 ? 1 : 2;
                 const start = rand(0, 10 - 4 * d);
@@ -81,7 +98,7 @@ cells.comprehensive = {
                 return `<div class="pattern-row">${cells}</div>`;
             }
 
-            // 五、看图列式：加法或减法，算式符号与数字全部留空由孩子自己写出
+            // 四、看图列式：加法或减法，算式符号与数字全部留空由孩子自己写出
             function pgC_buildVisual() {
                 const isAdd = Math.random() > 0.5;
                 let first, second, ans, op;
@@ -119,15 +136,7 @@ cells.comprehensive = {
                 answerMap = {};
                 boxCounter = 0;
                 selectedBox = null;
-                const calcGrid = document.getElementById('calcGrid');
-                calcGrid.innerHTML = Array.from({length:6}, pgC_buildCalc).join('');
-                calcGrid.onclick = event => {
-                    const item = event.target.closest('.calc-item');
-                    if (!item || event.target.matches('.ans-input')) return;
-                    const input = item.querySelector('.ans-input');
-                    input.focus();
-                    pgC_selectBox(input.id);
-                };
+                document.getElementById('calcGrid').innerHTML = pgC_buildCalcBatch();
                 document.getElementById('splitGrid').innerHTML = Array.from({length:6}, pgC_buildSplit).join('');
                 document.getElementById('patternGrid').innerHTML = Array.from({length:6}, pgC_buildPattern).join('');
                 document.getElementById('visualGrid').innerHTML = Array.from({length:6}, pgC_buildVisual).join('');
@@ -209,6 +218,14 @@ cells.comprehensive = {
 
             window.addEventListener('keydown', function(e) {
                 if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) pgC_resetAll();
+            });
+
+            document.addEventListener('click', event => {
+                const item = event.target.closest('.calc-item');
+                if (!item || event.target.matches('.ans-input')) return;
+                const input = item.querySelector('.ans-input');
+                input.focus();
+                pgC_selectBox(input.id);
             });
 
             pgC_buildKeypad();
