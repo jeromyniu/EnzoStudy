@@ -20,41 +20,35 @@ img { max-width: 100%; height: auto; }
 }
 .main { flex: 1 1 380px; min-width: 0; }
 .exercise-panel {
-  background: var(--study-surface);
+  background: var(--surface-card);
   border-radius: var(--radius);
   padding: 18px 18px 24px;
-  box-shadow: 0 10px 30px var(--exercise-panel-shadow);
-  border: 2px solid var(--study-surface);
+  border: 2px solid var(--surface-card);
 }
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top:28px; }
 button { font-family: var(--font-fun); cursor: pointer; transition: filter .16s, transform .16s, background .16s; -webkit-tap-highlight-color: transparent; }
 
-.section-title { font-family: var(--font-fun); font-size: 19px; font-weight: bold; color: var(--exercise-title); border-left: 4px solid var(--exercise-blue); padding-left: 10px; margin: 0 0 12px; }
+.section-title { font-family: var(--font-fun); font-size: 19px; font-weight: bold; color: var(--section-text); border-left: 4px solid var(--section-text); padding-left: 10px; margin: 0 0 12px; }
 .calc-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .calc-item {
   display: flex; align-items: center; justify-content: center; gap: 7px;
-  background: var(--exercise-card); border: 2px solid var(--exercise-card-border); border-radius: 12px;
-  padding: 14px 6px; font-size: clamp(20px, 3.4vw, 27px); font-weight: bold; color: var(--exercise-text);
+  background: var(--section-surface); border: 2px solid var(--border-subtle); border-radius: 12px;
+  padding: 14px 6px; font-size: clamp(20px, 3.4vw, 27px); font-weight: bold; color: var(--text-body);
   font-family: var(--font-fun); white-space: nowrap;
 }
-.calc-item .op { color: var(--exercise-blue); }
 
 .ans-input {
   width: 52px; height: 48px; flex: 0 0 auto;
-  border: 2px solid var(--exercise-blue); border-radius: 8px;
+  border: 2px solid; border-radius: 8px;
   text-align: center; font-size: 24px; font-weight: bold; font-family: var(--font-fun);
-  color: var(--exercise-text); background: var(--study-surface); outline: none; cursor: pointer;
+  outline: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .form-control.ans-input { padding-inline: 2px; }
-.ans-input:focus { background: var(--study-surface); border-color: var(--exercise-blue); color: var(--exercise-text); box-shadow: none; }
-.ans-input.selected { background: var(--exercise-selected-surface); border-color: var(--exercise-selected-border); box-shadow: 0 0 0 3px var(--exercise-selected-ring); }
-.ans-input.correct { background: var(--exercise-correct-surface); border-color: var(--exercise-correct-border); color: var(--exercise-correct-text); }
-.ans-input.wrong { background: var(--exercise-wrong-surface); border-color: var(--exercise-wrong-border); color: var(--exercise-wrong-text); }
 
-.score { text-align: center; font-family: var(--font-fun); font-size: clamp(18px, 3vw, 22px); font-weight: bold; color: var(--exercise-title); margin-top: 16px; min-height: 26px; }
-.hint { text-align: center; color: var(--exercise-hint); font-size: 12px; margin: 12px 0 0; }
+.score { text-align: center; font-family: var(--font-fun); font-size: clamp(18px, 3vw, 22px); font-weight: bold; color: var(--section-text); margin-top: 16px; min-height: 26px; }
+.hint { text-align: center; color: var(--text-muted); font-size: 12px; margin: 12px 0 0; }
 
 /* 右侧键盘栏：普通列 + sticky 常驻；不读取窗口尺寸 */
 .side { flex: 0 1 240px; min-width: 200px; position: sticky; top: 12px; }

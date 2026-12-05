@@ -17,27 +17,24 @@
         }
         .exercise-panel {
           border: 0;
-            background: var(--study-surface);
+            background: var(--surface-card);
             border-radius: 16px;
             padding: 16px 16px 120px;
-            box-shadow: 0 10px 30px var(--comprehensive-panel-shadow);
         }
         h1 {
             text-align: center;
-            color: var(--comprehensive-text);
+            color: var(--text-body);
             font-size: 28px;
             margin: 0 0 8px 0;
         }
         .subtitle {
             text-align: center;
-            color: var(--comprehensive-subtitle);
+            color: var(--text-muted);
             font-size: 13px;
             margin: 0 0 14px 0;
         }
         .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; text-align: center; margin: 28px 0 16px; }
         button {
-            background: var(--comprehensive-button);
-            color: var(--study-surface);
             border: none;
             padding: 9px 20px;
             margin: 0 4px;
@@ -46,15 +43,14 @@
             font-size: 15px;
             transition: background 0.2s, transform 0.2s;
         }
-        button:not(.ui-button):hover { background: var(--comprehensive-button-hover); }
 
         .section { margin-bottom: 20px; }
         .section:last-of-type { margin-bottom: 4px; }
         .section-title {
             font-size: 19px;
             font-weight: bold;
-            color: var(--exercise-title);
-            border-left: 4px solid var(--exercise-blue);
+            color: var(--section-text);
+            border-left: 4px solid var(--section-text);
             padding-left: 10px;
             margin: 0 0 12px 0;
         }
@@ -63,35 +59,24 @@
         .ans-input {
             width: 52px;
             height: 48px;
-            border: 2px solid var(--exercise-blue);
+            border: 2px solid;
             border-radius: 8px;
             text-align: center;
             font-size: 24px;
             font-weight: bold;
-            color: var(--exercise-text);
-            background: var(--study-surface);
             outline: none;
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
         }
         .form-control.ans-input { padding-inline: 2px; }
-        .ans-input:focus { background: var(--study-surface); border-color: var(--exercise-blue); color: var(--exercise-text); box-shadow: none; }
-        .ans-input.selected {
-            background: var(--exercise-selected-surface);
-            border-color: var(--exercise-selected-border);
-            box-shadow: 0 0 0 3px var(--exercise-selected-ring);
-        }
-        .ans-input.correct { background: var(--exercise-correct-surface); border-color: var(--exercise-correct-border); color: var(--exercise-correct-text); }
-        .ans-input.wrong  { background: var(--exercise-wrong-surface); border-color: var(--exercise-wrong-border); color: var(--exercise-wrong-text); }
 
         /* 一、口算 */
         .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 14px; }
         .calc-item {
             display: flex; align-items: center; justify-content: center; gap: 8px;
-            background: var(--exercise-card); border: 2px solid var(--comprehensive-card-border); border-radius: 10px;
-            padding: 16px 8px; font-size: 26px; font-weight: bold; color: var(--comprehensive-text);
+            background: var(--section-surface); border: 2px solid var(--border-subtle); border-radius: 10px;
+            padding: 16px 8px; font-size: 26px; font-weight: bold; color: var(--text-body);
         }
-        .calc-item .op { color: var(--exercise-blue); }
         .calc-item .ans-input { width: 52px; height: 48px; font-size: 24px; }
 
         /* 二、分与合 */
@@ -100,32 +85,48 @@
         .ftop { display: flex; justify-content: center; }
         .ftree .num {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 50px; height: 46px; border: 2px solid var(--comprehensive-diagram-border);
-            border-radius: 6px; font-size: 23px; font-weight: bold; color: var(--comprehensive-text);
-            background: var(--comprehensive-diagram-surface);
+            width: 50px; height: 46px; border: 2px solid var(--border-strong);
+            border-radius: 6px; font-size: 23px; font-weight: bold; color: var(--text-body);
+            background: var(--surface-inset);
         }
         .fconn { height: 14px; position: relative; width: 100%; }
         .fconn svg { width: 100%; height: 100%; display: block; overflow: visible; }
-        .fconn line { stroke: var(--comprehensive-diagram-line); stroke-width: 2; }
+        .fconn line { stroke: var(--border-strong); stroke-width: 2; }
         .fchildren { display: flex; justify-content: space-between; padding: 0 20%; margin-top: 0; }
 
         /* 四、找规律 */
         .pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px 14px; }
         .pattern-row { display: flex; gap: 0; }
         .pattern-row .cell {
-            flex: 1; min-width: 0; height: 46px; border: 2px solid var(--comprehensive-pattern-border);
+            flex: 1; min-width: 0; height: 46px; border: 2px solid var(--border-strong);
             display: flex; align-items: center; justify-content: center;
-            font-size: 24px; font-weight: bold; color: var(--comprehensive-pattern-text); background: var(--comprehensive-diagram-surface);
+            font-size: 24px; font-weight: bold; color: var(--text-body); background: var(--surface-inset);
         }
         .pattern-row .cell:first-child { border-radius: 6px 0 0 6px; }
         .pattern-row .cell:last-child  { border-radius: 0 6px 6px 0; }
         .pattern-row .cell + .cell { border-left: none; }
         .pattern-row .cell .ans-input {
             width: 100%; height: 100%; padding-inline: 0; border: none; border-radius: 0;
-            background: var(--comprehensive-pattern-answer); font-size: 24px;
+            font-size: 24px;
         }
-        .pattern-row .cell .ans-input.selected {
-            background: var(--comprehensive-selected-surface); box-shadow: inset 0 0 0 3px var(--comprehensive-pattern-selected-ring);
+        .pattern-row .cell .ans-input:not(:focus-visible, .selected, .correct, .wrong) {
+            background: var(--section-soft);
+            outline: 1px solid var(--border-control);
+            outline-offset: -1px;
+        }
+        .pattern-row .cell .ans-input:is(:focus-visible, .selected) {
+            outline-offset: -3px;
+        }
+        .pattern-row .cell .ans-input.correct {
+            outline: 3px double var(--success);
+            outline-offset: -3px;
+        }
+        .pattern-row .cell .ans-input.wrong {
+            outline: 2px dashed var(--danger);
+            outline-offset: -2px;
+        }
+        .pattern-row .cell .ans-input:focus-visible {
+            outline-color: var(--selection-border);
         }
 
         /* 五、看图列式 */
@@ -138,9 +139,9 @@
         .visual-q {
             min-width: 0;
             padding: 14px 8px;
-            border: 1px solid var(--comprehensive-visual-border);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
-            background: var(--exercise-card);
+            background: var(--section-surface);
             text-align: center;
         }
         @container (max-width: 450px) {
@@ -152,14 +153,14 @@
         }
         .objects .dot {
             width: 19px; aspect-ratio: 1; min-width: 0; border-radius: 50%;
-            background: var(--comprehensive-dot); border: 2px solid var(--comprehensive-dot-border); display: inline-block;
+            background: var(--diagram-accent); border: 2px solid var(--diagram-accent-border); display: inline-block;
         }
         .objects .dot.removed {
-            background: var(--comprehensive-removed-dot); border-color: var(--comprehensive-removed-dot-border); position: relative;
+            background: var(--surface-inset); border-color: var(--border-control); position: relative;
         }
         .objects .dot.removed::after {
             content: ''; position: absolute; top: 50%; left: -3px; right: -3px;
-            height: 2px; background: var(--comprehensive-removed-dot-mark); transform: rotate(-45deg);
+            height: 2px; background: var(--text-muted); transform: rotate(-45deg);
         }
         .objects .gap { display: inline-block; width: 12px; }
         .brace-line {
@@ -167,24 +168,19 @@
         }
         .brace-line::before {
             content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px;
-            border-bottom: 2px solid var(--comprehensive-diagram-border); border-radius: 0 0 50% 50%;
+            border-bottom: 2px solid var(--border-strong); border-radius: 0 0 50% 50%;
         }
         .brace-line span {
             position: absolute; left: 50%; top: 24px; transform: translateX(-50%);
-            color: var(--comprehensive-diagram-placeholder); font-size: 16px; font-weight: bold; line-height: 1;
+            color: var(--diagram-placeholder); font-size: 16px; font-weight: bold; line-height: 1;
         }
         .equation {
             display: flex; align-items: center; justify-content: center; gap: 5px;
-            font-size: 24px; font-weight: bold; color: var(--comprehensive-text);
+            font-size: 24px; font-weight: bold; color: var(--text-body);
         }
         .equation .ans-input { width: 40px; height: 40px; font-size: 20px; }
         .equation .op-input {
             width: 36px; height: 36px; border-radius: 50%; font-size: 20px;
-            border-color: var(--comprehensive-operator-border); background: var(--comprehensive-operator-surface);
-        }
-        .equation .op-input.selected {
-            background: var(--comprehensive-selected-surface); border-color: var(--comprehensive-operator-selected-border);
-            box-shadow: 0 0 0 3px var(--comprehensive-operator-selected-ring);
         }
 
         /* 右侧键盘栏：作为普通列存在，sticky 让它在题目滚动时常驻可见；不依赖任何窗口尺寸 */
@@ -198,5 +194,5 @@
             .layout { padding-inline: 12px; }
             .side { position: static; width: 100%; flex-basis: 100%; }
         }
-        .hint { text-align: center; color: var(--exercise-hint); font-size: 12px; margin-top: 8px; }
-        .score { text-align: center; font-size: clamp(18px, 3vw, 22px); font-weight: bold; color: var(--exercise-title); margin-top: 16px; min-height: 26px; }
+        .hint { text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+        .score { text-align: center; font-size: clamp(18px, 3vw, 22px); font-weight: bold; color: var(--section-text); margin-top: 16px; min-height: 26px; }

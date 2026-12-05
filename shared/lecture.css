@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
 .lecture-page {
-  border: 0;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
   width: calc(100% - 24px);
   max-width: 1100px;
   margin: 12px auto;
@@ -8,29 +9,41 @@
   padding: 16px;
   padding: clamp(16px, 3vw, 36px);
   border-radius: 24px;
-  background: var(--lecture-surface);
-  color: var(--lecture-text);
+  background: var(--surface-card);
+  color: var(--text-body);
   font-family: system-ui, sans-serif;
 }
-.lecture-page h2 { margin: 0; font-size: 24px; }
+.lecture-page h2 { margin: 0; font-size: 24px; color: var(--section-text); }
+.lecture-content > [role="status"] { color: var(--text-muted); }
 .lecture-diagram { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; gap: clamp(12px, 2vw, 24px); }
 .lecture-diagram > div { flex: 1 1 210px; min-width: 0; }
 .lecture-diagram .ten-tray { margin: 0; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .ten-frame { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; }
-.ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid var(--lecture-frame-border); border-radius:7px; background:var(--study-surface); }
-.ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:var(--lecture-dot); }
+.ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid var(--border-strong); border-radius:7px; background:var(--surface-card); }
+.ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:var(--section-mark); }
 .ten-dot-moving { position: relative; z-index: 1; }
-.ten-dot.blue { background:var(--lecture-dot-extra); }
+.ten-dot.blue {
+  display: grid;
+  place-items: center;
+  background: var(--diagram-secondary);
+}
+.ten-dot.blue::after {
+  content: "";
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-card);
+}
 .ten-tray { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; max-width:260px; margin:14px 0; }
 .ten-tray .ten-cell { border-color:transparent; }
 .ten-total {
   margin: 0 0 18px;
   padding: 12px 8px;
-  border: 2px solid var(--lecture-equation-border);
+  border: 2px solid var(--section-text);
   border-radius: 14px;
-  background: var(--study-surface);
-  color: var(--lecture-equation-text);
+  background: var(--surface-card);
+  color: var(--section-text);
   font-size: clamp(22px, 5vw, 34px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -39,4 +52,4 @@
   overflow-wrap: anywhere;
 }
 
-.ten-unknown { color: var(--lecture-equation-placeholder); }
+.ten-unknown { color: var(--diagram-placeholder); }

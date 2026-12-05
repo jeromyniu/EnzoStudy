@@ -1,5 +1,5 @@
 cells.addsub = {
-  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css', 'shared/exercise-answer.css'],
   template: cellTemplates.addsub,
   mount(shadowRoot, window) {
     (function(document, window){

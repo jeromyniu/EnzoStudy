@@ -1,5 +1,5 @@
 cells.comprehensive = {
-  styles: ['shared/exercise-keypad.css', 'cells/comprehensive/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/comprehensive/style.css', 'shared/exercise-answer.css'],
   template: cellTemplates.comprehensive,
   mount(shadowRoot, window) {
     (function(document, window){
@@ -182,8 +182,8 @@ cells.comprehensive = {
                 });
                 const score = document.getElementById('score');
                 score.textContent = `得分：${correct} / ${total}`;
-                score.style.color = correct === total ? 'var(--comprehensive-score-full)'
-                    : correct >= total*0.7 ? 'var(--comprehensive-score-passing)' : 'var(--comprehensive-score-low)';
+                score.style.color = correct === total ? 'var(--success)'
+                    : correct >= total*0.7 ? 'var(--warning-text)' : 'var(--text-muted)';
             }
 
             function pgC_showAnswers() {

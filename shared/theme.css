@@ -1,96 +1,173 @@
 :root {
-  /* 学习页共用 */
-  --study-surface: #fff;
-  --study-focus-ring: #285dba;
+  /* 配色原则 v1.1。页面使用角色令牌，色阶集中在这里。 */
+  /* 绿 · 主色 */
+  --green-50: #EFFBF6;
+  --green-100: #DEF7EE;
+  --green-200: #BDEFDD;
+  --green-300: #8DE2C3;
+  --green-400: #45D9A3;
+  --green-500: #18BF81;
+  --green-600: #119C69;
+  --green-700: #0F7B53;
+  --green-800: #0F5C40;
+  --green-900: #0E3F2D;
+  /* 蓝 · 辅助 */
+  --blue-50: #EDF7FC;
+  --blue-100: #DBEFFA;
+  --blue-200: #B7DEF5;
+  --blue-300: #7BC1EA;
+  --blue-400: #33A1E1;
+  --blue-500: #1582C1;
+  --blue-600: #0F6799;
+  --blue-700: #0D5077;
+  --blue-800: #0E3D58;
+  --blue-900: #0D2A3B;
+  /* 橙 · 强调 */
+  --orange-50: #FFF5EB;
+  --orange-100: #FEEBD7;
+  --orange-200: #FBD6B1;
+  --orange-300: #F5B87A;
+  --orange-400: #F49434;
+  --orange-500: #F07D0A;
+  --orange-600: #C7690A;
+  --orange-700: #9D540C;
+  --orange-800: #71400E;
+  --orange-900: #4A2B0D;
+  /* 黄 · 游戏高亮与图示，不承载文字 */
+  --yellow-50: #FEFAEC;
+  --yellow-100: #FCF1CF;
+  --yellow-200: #F8E3A0;
+  --yellow-300: #F4D671;
+  --yellow-500: #F4C734;
+  --yellow-700: #C39A13;
+  /* 灰 · 中性 */
+  --gray-0: #FFFFFF;
+  --gray-25: #F9FAFB;
+  --gray-50: #F3F5F7;
+  --gray-100: #EBEEF0;
+  --gray-200: #DADFE2;
+  --gray-300: #C4CACF;
+  --gray-400: #9AA5AC;
+  --gray-450: #86939C; /* 3.15:1，需要比 500 更轻的描边且非可交互控件时用 */
+  --gray-500: #74818B;
+  --gray-600: #58626A;
+  --gray-700: #40494F;
+  --gray-800: #2A3237;
+  --gray-900: #1B2227;
+  /* 语义 */
+  --red-50: #FEECEC;
+  --red-100: #FBD5D6;
+  --red-300: #EC8386;
+  --red-500: #CE272D;
+  --red-700: #901D21;
+  --amber-50: #FEF4E6;
+  --amber-100: #FDE4C4;
+  --amber-500: #DD830E;
+  --amber-700: #965B0D;
 
-  /* 讲台 */
-  --lecture-surface: #eff8f4;
-  --lecture-text: #17392e;
-  --lecture-primary: #205f4a;
-  --lecture-on-primary: #fff;
-  --lecture-secondary-border: #78998d;
-  --lecture-equation-border: #8cbba4;
-  --lecture-equation-text: #123e2e;
-  --lecture-equation-placeholder: #b42335;
-  --lecture-frame-border: #578272;
-  --lecture-dot: #146b37;
-  --lecture-dot-extra: #8bd5ff;
-  --lecture-operator: #000;
-  --lecture-tens-surface: #d9f0e1;
-  --lecture-ones-surface: #e4edff;
-  --lecture-removed-surface: #e2f0e8;
-  --lecture-removed-border: #719887;
+  --surface-canvas: var(--gray-50);
+  --surface-panel: var(--gray-0);
+  --surface-card: var(--gray-0);
+  --surface-inset: var(--gray-25);
+  --text-strong: var(--gray-900);
+  --text-body: var(--gray-800);
+  --text-muted: var(--gray-600);
+  --text-disabled: var(--gray-400);
+  --border-subtle: var(--gray-200);
+  --border-control: var(--gray-500);
+  --border-strong: var(--gray-600);
+  --border-disabled: var(--gray-300);
+  --border-light: var(--gray-450);
+  --focus-ring: var(--blue-700);
 
-  /* 口算练习 */
-  --exercise-text: #3a3a4a;
-  --exercise-hint: #aaa;
-  --exercise-title: #f4620f;
-  --exercise-blue: #4aa8ff;
-  --exercise-card: #f8f9ff;
-  --exercise-card-border: #e6e9ff;
-  --exercise-panel-shadow: rgba(60, 60, 90, .10);
-  --exercise-start: #ff8a3d;
-  --exercise-control-surface: #fff1e5;
-  --exercise-control-text: #58311d;
-  --exercise-action-border: #dfad8c;
-  --exercise-submit: #66cc00;
-  --exercise-on-submit: #fff;
-  --exercise-secondary-border: #ff5a6a;
-  --exercise-secondary-text: #ff5a6a;
-  --exercise-secondary-hover: #ffe9ec;
+  --brand-fill: var(--green-700);
+  --brand-fill-hover: var(--green-800);
+  --brand-fill-active: var(--green-900);
+  --brand-on-fill: var(--gray-0);
+  --brand-text: var(--green-700);
+  --brand-mark: var(--green-500);
+  --brand-soft: var(--green-100);
+  --action-secondary-fill: var(--surface-card);
+  --action-secondary-hover: var(--gray-100);
+  --action-secondary-active: var(--gray-200);
+  /* 确认类动作（提交/看答案）：默认跟随品牌绿，各栏可覆盖为本栏最深档 */
+  --section-submit: var(--brand-fill);
+  --section-submit-hover: var(--brand-fill-hover);
+  --section-submit-active: var(--brand-fill-active);
+  --section-on-submit: var(--brand-on-fill);
 
-  /* 答案输入状态 */
-  --exercise-selected-surface: #fff0f0;
-  --exercise-selected-border: #ff5a6a;
-  --exercise-selected-ring: rgba(255, 90, 106, .22);
-  --exercise-correct-surface: #d9f8e8;
-  --exercise-correct-border: #29bf7b;
-  --exercise-correct-text: #14663f;
-  --exercise-wrong-surface: #ffe3e6;
-  --exercise-wrong-border: #ff5a6a;
-  --exercise-wrong-text: #8a1620;
+  --success: var(--green-700);
+  --success-soft: var(--green-100);
+  --warning: var(--amber-500);
+  --warning-soft: var(--amber-50);
+  --danger: var(--red-500);
+  --danger-text: var(--red-700);
+  --danger-soft: var(--red-50);
+  --info: var(--blue-500);
+  --info-text: var(--blue-700);
+  --info-soft: var(--blue-50);
+  --warning-text: var(--amber-700);
+  /* 选中：本栏最深档实心，不用边框（填充自身对奶油底 3.58:1，够撑边界） */
+  --selection-fill: var(--orange-600);
+  --selection-border: var(--orange-600);   /* 选中态不画边框；保留以备“需要描边”的场景 */
+  --on-selection: var(--gray-0);
 
-  /* 数字键盘 */
-  --keypad-surface: #f0f2ff;
-  --keypad-shadow: rgba(60, 60, 90, .16);
-  --keypad-title: #6a6a86;
-  --keypad-hint: #999;
-  --keypad-key-border: #f4bc92;
-  --keypad-key-hover: #f7ddc3;
+  --diagram-accent: var(--orange-400);
+  --diagram-accent-border: var(--orange-800);
+  --diagram-placeholder: var(--orange-700);
+  --diagram-secondary: var(--blue-600);
+  --diagram-secondary-soft: var(--blue-100);
 
-  /* 计时练习 */
-  --timed-setting-focus-ring: #d9e5ff;
-  --timed-table-divider: #e7eaf4;
-  --timed-incorrect-row: #ffcccc;
-  --timed-error-text: #a92640;
+  --keypad-fill: var(--surface-inset);
+  --key-fill: var(--orange-100);
+  --key-fill-hover: var(--orange-200);
+  --key-border: var(--orange-700);
+  --highlight: var(--yellow-300);
+  --highlight-strong: var(--yellow-500);
+  --highlight-line: var(--orange-600);
 
-  /* 综合练习 */
-  --comprehensive-text: #333;
-  --comprehensive-subtitle: #888;
-  --comprehensive-panel-shadow: rgba(0, 0, 0, .2);
-  --comprehensive-button: #667eea;
-  --comprehensive-button-hover: #5568d3;
-  --comprehensive-card-border: #e0e4ff;
-  --comprehensive-diagram-surface: #fafafa;
-  --comprehensive-diagram-border: #999;
-  --comprehensive-diagram-line: #7a7a7a;
-  --comprehensive-pattern-border: #ccc;
-  --comprehensive-pattern-text: #444;
-  --comprehensive-pattern-answer: #fff8e1;
-  --comprehensive-selected-surface: #ffe0e0;
-  --comprehensive-pattern-selected-ring: rgba(220, 53, 69, .4);
-  --comprehensive-visual-border: #e5e9f7;
-  --comprehensive-dot: #ffd166;
-  --comprehensive-dot-border: #e0a800;
-  --comprehensive-removed-dot: #f0f0f0;
-  --comprehensive-removed-dot-border: #bbb;
-  --comprehensive-removed-dot-mark: #e74c3c;
-  --comprehensive-diagram-placeholder: #e74c3c;
-  --comprehensive-operator-border: #f093fb;
-  --comprehensive-operator-surface: #fff5fb;
-  --comprehensive-operator-selected-border: #dc3545;
-  --comprehensive-operator-selected-ring: rgba(220, 53, 69, .2);
-  --comprehensive-score-full: #28a745;
-  --comprehensive-score-passing: #ffc107;
-  --comprehensive-score-low: #dc3545;
+  --shadow-panel: 0 10px 34px rgba(30, 45, 40, .10);
+  --shadow-card: 0 8px 22px rgba(30, 45, 40, .10);
+  --scrim: rgba(255, 255, 255, .78);
+  --canvas-glow-1: rgba(24, 191, 129, .12);
+  --canvas-glow-2: rgba(244, 148, 52, .10);
+  --canvas-glow-3: rgba(21, 130, 193, .08);
+}
+
+:root[data-section="lectures"] {
+  --section-surface: var(--green-50);
+  --section-soft: var(--green-100);
+  --section-text: var(--green-700);
+  --section-mark: var(--green-600);
+  --section-fill: var(--green-700);
+  --section-fill-hover: var(--green-800);
+  --section-on-fill: var(--gray-0);
+  --section-action-border: var(--green-700);
+}
+
+:root[data-section="practice"] {
+  --section-surface: var(--orange-50);
+  --section-soft: var(--orange-100);
+  --section-text: var(--orange-700);
+  --section-fill: var(--orange-400);
+  --section-fill-hover: var(--orange-500);
+  --section-on-fill: var(--text-strong);
+  --section-action-border: var(--orange-700); /* 边框只为补"填充对卡底 2.14:1"的边界，700 档到 5.26:1 即可，800 过重 */
+  /* 提交＝本栏最深档：橙系没有能压白字的 500，用 700 才到 6.48:1 */
+  --section-submit: var(--orange-700);
+  --section-submit-hover: var(--orange-800);
+  --section-submit-active: var(--orange-900);
+  --section-on-submit: var(--gray-0);
+}
+
+/* 游戏页样式尚未迁移到令牌，先定义栏位；外壳切换与样式迁移一起打开 */
+:root[data-section="games"] {
+  --section-surface: var(--blue-50);
+  --section-soft: var(--blue-100);
+  --section-text: var(--blue-700);
+  --section-mark: var(--blue-500);
+  --section-fill: var(--blue-600);
+  --section-fill-hover: var(--blue-700);
+  --section-on-fill: var(--gray-0);
+  --section-action-border: var(--blue-600);
 }

@@ -1,22 +1,21 @@
 .keypad {
-  background: var(--keypad-surface);
-  border: 2px solid var(--study-surface);
+  background: var(--keypad-fill);
+  border: 2px solid var(--surface-card);
   border-radius: 20px;
   padding: 12px;
-  box-shadow: 0 6px 24px var(--keypad-shadow);
 }
 
 .keypad-title {
   margin-bottom: 10px;
   text-align: center;
-  color: var(--keypad-title);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 .keypad-foot {
   margin-top: 10px;
   text-align: center;
-  color: var(--keypad-hint);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -44,15 +43,15 @@
   grid-column: 1 / -1;
   min-height: 42px;
   font-size: 16px;
-  color: var(--exercise-secondary-text);
-  border-color: var(--exercise-secondary-border);
-  background: var(--study-surface);
+  color: var(--text-muted);
+  border-color: var(--border-control);
+  background: var(--surface-card);
 }
 
 .keypad :is(.key:not(.key-clear), .op-key) {
-  border-color: var(--keypad-key-border);
-  background: var(--exercise-control-surface);
-  color: var(--exercise-control-text);
+  border-color: var(--key-border);
+  background: var(--key-fill);
+  color: var(--text-body);
 }
 
 .op-keypad {
@@ -69,7 +68,7 @@
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
-  border: 2px solid var(--keypad-key-border);
+  border: 2px solid var(--key-border);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -85,6 +84,20 @@
 }
 
 @media (hover: hover) {
-  .keypad .key-clear:hover { background: var(--exercise-secondary-hover); }
-  .keypad :is(.key:not(.key-clear), .op-key):hover { background: var(--keypad-key-hover); }
+  .keypad .key-clear:enabled:hover {
+    background: var(--action-secondary-hover);
+    border-color: var(--border-strong);
+  }
+  .keypad :is(.key:not(.key-clear), .op-key):enabled:hover {
+    background: var(--key-fill-hover);
+  }
+}
+
+.keypad .key-clear:enabled:is(:active, .is-touch-pressed) {
+  background: var(--action-secondary-active);
+  border-color: var(--border-strong);
+}
+
+.keypad :is(.key:not(.key-clear), .op-key):enabled:is(:active, .is-touch-pressed) {
+  background: var(--key-fill-hover);
 }

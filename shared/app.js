@@ -88,6 +88,8 @@ function mountPage(id){
 
 function openItem(item){
   currentId = item.id;
+  const section = SECTIONS.find(group => group.cellIds.includes(item.id));
+  document.documentElement.dataset.section = section?.id ?? '';
   mountPage(item.id);
   Object.entries(mounted).forEach(([id, host]) => {
     const hidden = id !== item.id;

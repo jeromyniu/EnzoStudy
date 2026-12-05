@@ -1,5 +1,5 @@
 cells.timedAddsub = {
-  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css', 'cells/timedAddsub/style.css'],
+  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css', 'cells/timedAddsub/style.css', 'shared/exercise-answer.css'],
   template: cellTemplates.timedAddsub,
 
   mount(shadowRoot, window) {

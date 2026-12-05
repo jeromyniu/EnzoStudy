@@ -1,5 +1,5 @@
 .place-diagram { margin: 14px 0; }
-.place-label { margin: 0 0 4px; font-weight: 650; }
+.place-label { margin: 0 0 4px; font-weight: 650; color: var(--section-text); }
 .place-digits:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -12,9 +12,9 @@
   justify-items: center;
   padding: 8px;
   border-radius: 12px;
-  background: var(--lecture-tens-surface);
+  background: var(--section-soft);
 }
-.place-digits > div + div { background: var(--lecture-ones-surface); }
+.place-digits > div + div { background: var(--diagram-secondary-soft); }
 .place-digits strong { font-size: 32px; line-height: 1.2; }
 
 .place-frames { display: grid; gap: 8px; }

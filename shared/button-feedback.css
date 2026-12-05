@@ -7,7 +7,7 @@ button, button.btn {
 
 button:enabled:is(:active, .is-touch-pressed) {
   transform: scale(.96);
-  filter: brightness(.9);
+  filter: var(--button-pressed-filter, brightness(.9));
 }
 
 
@@ -44,47 +44,60 @@ button:enabled:is(:active, .is-touch-pressed) {
   --study-button-color: #fff;
 }
 
-.lecture-page .btn.ui-button {
-  --study-button-bg: var(--study-surface);
-  --study-button-border: var(--lecture-secondary-border);
-  --study-button-color: var(--lecture-text);
+:is(.lecture-page, .exercise-buttons) .btn.ui-button {
+  --study-button-bg: var(--action-secondary-fill);
+  --study-button-border: var(--border-control);
+  --study-button-color: var(--text-muted);
+  --bs-btn-hover-bg: var(--action-secondary-hover);
+  --bs-btn-hover-border-color: var(--border-strong);
+  --bs-btn-active-bg: var(--action-secondary-active);
+  --bs-btn-active-border-color: var(--border-strong);
+  --bs-btn-disabled-bg: var(--surface-canvas);
+  --bs-btn-disabled-border-color: var(--border-disabled);
+  --bs-btn-disabled-color: var(--text-disabled);
+  --bs-btn-disabled-opacity: 1;
 }
 
 .lecture-page .btn.ui-button--primary {
-  --study-button-bg: var(--lecture-primary);
-  --study-button-border: var(--lecture-primary);
-  --study-button-color: var(--lecture-on-primary);
+  --study-button-bg: var(--brand-fill);
+  --study-button-border: var(--brand-fill);
+  --study-button-color: var(--brand-on-fill);
+  --bs-btn-hover-bg: var(--brand-fill-hover);
+  --bs-btn-hover-border-color: var(--brand-fill-hover);
+  --bs-btn-active-bg: var(--brand-fill-active);
+  --bs-btn-active-border-color: var(--brand-fill-active);
+}
+
+/* 提交：用本栏最深档，与"开始"（本栏 fill）构成深浅两级 */
+.exercise-buttons .btn.ui-button--submit {
+  --study-button-bg: var(--section-submit);
+  --study-button-border: var(--section-submit);
+  --study-button-color: var(--section-on-submit);
+  --bs-btn-hover-bg: var(--section-submit-hover);
+  --bs-btn-hover-border-color: var(--section-submit-hover);
+  --bs-btn-active-bg: var(--section-submit-active);
+  --bs-btn-active-border-color: var(--section-submit-active);
 }
 
 :where(.lecture-page, .exercise-buttons) {
-  --study-button-focus-color: var(--study-focus-ring);
-}
-
-.exercise-buttons .btn.ui-button {
-  --study-button-bg: var(--exercise-control-surface);
-  --study-button-border: var(--exercise-action-border);
-  --study-button-color: var(--exercise-control-text);
+  --study-button-focus-color: var(--focus-ring);
+  --button-pressed-filter: none;
 }
 
 .exercise-buttons .btn.ui-button--primary {
-  --study-button-bg: var(--exercise-start);
-  --study-button-border: var(--exercise-start);
+  --study-button-bg: var(--section-fill);
+  --study-button-border: var(--section-action-border);
+  --study-button-color: var(--section-on-fill);
+  --bs-btn-hover-bg: var(--section-fill-hover);
+  --bs-btn-hover-border-color: var(--section-action-border);
+  --bs-btn-active-bg: var(--section-fill-hover);
+  --bs-btn-active-border-color: var(--section-action-border);
 }
 
-.exercise-buttons .btn.ui-button--new {
-  --study-button-bg: var(--study-surface);
-  --study-button-border: var(--exercise-secondary-border);
-  --study-button-color: var(--exercise-secondary-text);
-}
-
-.exercise-buttons .btn.ui-button--submit {
-  --study-button-bg: var(--exercise-submit);
-  --study-button-border: var(--exercise-submit);
-  --study-button-color: var(--exercise-on-submit);
-}
-
-@media (hover: hover) {
-  .exercise-buttons .btn.ui-button--new:hover { background: var(--exercise-secondary-hover); }
+:is(.lecture-page, .exercise-buttons) .btn.ui-button.is-touch-pressed:enabled {
+  background: var(--bs-btn-active-bg);
+  border-color: var(--bs-btn-active-border-color);
+  color: var(--bs-btn-active-color);
 }
 
 button:focus-visible, .btn:focus-visible {
