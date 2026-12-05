@@ -4,8 +4,10 @@ cells.timedAddsub = {
 
   mount(shadowRoot, window) {
     const get = id => shadowRoot.getElementById('timed-' + id);
+    const title = get('title');
     const setup = get('setup');
     const answer = get('answer');
+    const next = get('next');
     const seconds = get('seconds');
     const settingError = get('setting-error');
     const round = get('round');
@@ -44,6 +46,7 @@ cells.timedAddsub = {
         const normalized = value.replace(/\D/g, '').slice(0, 2);
         if (normalized !== savedAnswer) answeredAt = normalized ? elapsed : null;
         savedAnswer = normalized;
+        next.disabled = savedAnswer === '';
       }
       answer.value = savedAnswer;
     }
@@ -53,7 +56,8 @@ cells.timedAddsub = {
       get('left').textContent = left;
       get('right').textContent = right;
       get('op').textContent = op;
-      get('next').textContent = records.length === questionCount - 1 ? '查看结果' : '下一题';
+      next.textContent = records.length === questionCount - 1 ? '查看结果' : '下一题';
+      next.disabled = true;
       get('progress').textContent = '第 ' + (records.length + 1) + ' 题 / 共 ' + questionCount + ' 题';
       savedAnswer = '';
       answer.value = savedAnswer;
@@ -88,13 +92,17 @@ cells.timedAddsub = {
 
     function showResults() {
       running = false;
+      title.hidden = true;
       round.hidden = true;
       side.hidden = true;
       const rows = get('rows');
       rows.replaceChildren();
       for (const record of records) {
+        const [status, rowClass] = record.value === ''
+          ? ['未作答', 'table-secondary']
+          : record.isCorrect ? ['✅ 对', ''] : ['❌ 错', 'timed-incorrect-row'];
         const row = document.createElement('tr');
-        const status = record.value === '' ? '未作答' : record.isCorrect ? '✓ 对' : '✗ 错';
+        row.className = rowClass;
         const values = [
           [record.left, record.op, record.right].join(' '),
           record.value || '—', record.correct, (record.elapsed / 1000).toFixed(2) + ' 秒', status
@@ -104,7 +112,6 @@ cells.timedAddsub = {
           cell.textContent = value;
           row.appendChild(cell);
         }
-        row.lastElementChild.className = record.isCorrect ? 'timed-correct' : 'timed-wrong';
         rows.appendChild(row);
       }
       const score = get('score');
@@ -177,6 +184,7 @@ cells.timedAddsub = {
       answer.value = '';
       round.hidden = true;
       results.hidden = true;
+      title.hidden = false;
       setup.hidden = false;
       side.hidden = false;
       keypad.setTitle('输入每题秒数');
@@ -184,7 +192,7 @@ cells.timedAddsub = {
       seconds.focus();
     }
 
-    get('next').onclick = advanceQuestion;
+    next.onclick = advanceQuestion;
     get('restart').onclick = returnToSetup;
     get('again').onclick = returnToSetup;
   }

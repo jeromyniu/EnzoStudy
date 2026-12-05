@@ -24,6 +24,10 @@
   margin: 0 0 12px;
 }
 
+#timed-score {
+  margin-top: 0;
+}
+
 .timed-table-wrap {
   overflow-x: auto;
   margin-bottom: 16px;
@@ -42,7 +46,10 @@
   border-bottom: 1px solid #e7eaf4;
 }
 
-.timed-correct { color: #147747; }
+.timed-incorrect-row {
+  --bs-table-bg: #ffcccc;
+}
+
 .timed-wrong { color: #a92640; }
 
 .timed-round-controls {

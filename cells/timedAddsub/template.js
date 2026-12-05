@@ -2,7 +2,7 @@ cellTemplates.timedAddsub = `
 <div class="layout exercise-buttons timed-layout">
   <div class="main">
     <div class="exercise-panel card">
-      <h2 class="section-title">10 以内加减法 · 计时</h2>
+      <h2 class="section-title" id="timed-title">10 以内加减法 · 计时</h2>
       <form id="timed-setup">
         <label class="calc-item timed-setting">
           <span>每题</span>
@@ -25,12 +25,12 @@ cellTemplates.timedAddsub = `
             maxlength="2" autocomplete="off" aria-label="答案">
         </div>
         <div class="controls timed-round-controls">
-          <button class="btn ui-button ui-button--primary" id="timed-next" type="button">下一题</button>
+          <button class="btn ui-button ui-button--primary" id="timed-next" type="button" disabled>下一题</button>
           <button class="btn ui-button" id="timed-restart" type="button">从头再来</button>
         </div>
       </div>
       <section id="timed-results" hidden>
-        <h3 class="score" id="timed-score" tabindex="-1"></h3>
+        <h2 class="score" id="timed-score" tabindex="-1"></h2>
         <p class="hint">耗时按最后一次填写答案计算，未作答按停留时间计算。</p>
         <div class="table-responsive timed-table-wrap">
           <table class="table timed-table">
