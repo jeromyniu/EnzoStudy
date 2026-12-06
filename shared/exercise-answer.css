@@ -1,26 +1,32 @@
-.ans-input {
+.ans-input,
+.ans-input:focus {
   border-color: var(--border-control);
   background: var(--surface-card);
   color: var(--text-body);
 }
 
-/* 聚焦：只保留一个环，颜色与选中态同族，不再叠第二圈边框。
-   注意：单元格样式里的 border 简写会盖掉 border-color，状态只能靠宽度控制。 */
+.ans-input {
+  outline-offset: 2px;
+}
+
 .ans-input:focus {
-  background: var(--surface-card);
-  color: var(--text-body);
   box-shadow: none;
   outline: none;
 }
 
-.ans-input:focus-visible:not(.selected, :active) {
-  outline: 3px solid var(--selection-fill);
-  outline-offset: 2px;
+.calc-item:has(.ans-input.selected) {
+  background-color: var(--section-soft);
+  border-color: var(--section-text);
 }
 
-/* 键盘聚焦和选中态只显示一层提示，指针按住时沿用常态边框。 */
-.ans-input:is(:focus-visible:not(:active), .selected):not(.correct, .wrong) {
-  border-width: 0;
+/* 单空题用题卡提示选中，多空题在对应的答案格上提示。 */
+.ans-input.selected:not(.calc-item .ans-input, :focus-visible, .correct, .wrong) {
+  outline: 2px solid var(--section-text);
+}
+
+.ans-input:focus-visible:not(:active, .calc-item .selected, .correct, .wrong) {
+  border-color: transparent;
+  outline: 3px solid var(--focus-ring);
 }
 
 .ans-input:read-only:active {
@@ -28,19 +34,11 @@
 }
 
 .ans-input.selected {
-  background: var(--selection-fill);
-  color: var(--on-selection);
   animation: answer-select 180ms ease-out;
 }
 
 @keyframes answer-select {
   45% { transform: scale(1.08); }
-}
-
-.ans-input.selected:focus,
-.ans-input.selected:focus-visible {
-  outline: none;
-  box-shadow: none;
 }
 
 .ans-input.correct {

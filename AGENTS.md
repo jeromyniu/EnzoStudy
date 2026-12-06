@@ -40,7 +40,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 1. **这一部分做什么？** 将控件拆成底面、文字、边线、操作、状态和图形。大面积优先用浅色，外壳底用 `--surface-canvas`，卡片用 `--surface-card`，凹槽用 `--surface-inset`。正文用 `--text-body`，辅助说明用 `--text-muted`。分隔线用 `--border-subtle`，可点击、可输入或可放置的边界用 `--border-control`，棋盘格和教学图示外框用 `--border-strong`。较深的填充留给需要识别的图形和主操作。
 2. **它属于哪个栏目，还是在传达状态？** 栏目强调用 `--section-*`，讲台绿、口算橙、游戏蓝。跨栏主操作用 `--brand-*`，普通内容以灰阶分层。正确、警告、错误、信息优先用对应的语义角色。提示面配同族浅底和深字，例如 `--warning-soft` 配 `--warning-text`。黄色留给强调图形。一个界面同一时刻只突出一个主操作，优先用位置、字号、字重和留白表达重要性。每屏最多 3 个色相，需要区分更多项时用文字、图标或线型。
-3. **它处于什么状态？** 常态、悬停、按下、选中、键盘聚焦和禁用各有明确的反馈。悬停和按下沿用角色已有的深浅档，口算开始用 `--section-fill`，提交用更深的 `--section-submit`。选中用 `--section-soft` 浅底时，配至少 3:1 的描边或竖条。键盘聚焦保留共享焦点环，禁用沿用共享禁用角色。重要状态同时用文字、图标或形状传达。答对用双线框，答错用虚线框，两者都配文字。红色留给错误和危险操作。
+3. **它处于什么状态？** 常态、悬停、按下、选中、键盘聚焦和禁用各有明确的反馈。讲台和口算的主操作用栏目浅底与深色文字、描边，悬停和按下时加深文字和描边。选中用 `--section-soft` 浅底时，配至少 3:1 的描边或竖条。键盘聚焦保留共享焦点环，禁用沿用共享禁用角色。重要状态同时用文字、图标或形状传达。答对用双线框，答错用虚线框，两者都配文字。红色留给错误和危险操作。
 4. **上面有字吗，和哪一层相邻？** 普通文字对实际底色至少 4.5:1。大字（至少 24px，或至少 18.66px 且加粗）、承载信息的图形和控件边界至少 3:1。填充上有文字时先配对前景和底色，例如口算橙 400 / 500 底配深字。纯图形先比较填充与相邻底色。控件或图形边缘不足 3:1 时，加达标的描边或选更深的同族填充。逐一检查会变色的状态，描边要检查其两侧的实际颜色。
 
 **推导示例**
@@ -55,9 +55,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 ## 按钮规范
 
 - 使用原生 `<button>`。普通操作用 `btn ui-button`，开始和下一步加 `ui-button--primary`，提交加 `ui-button--submit`。按钮类型按表单语义使用 `button` 或 `submit`。
-- 讲台：主按钮用 `ui-button--primary`（`--brand-fill` 深绿 + 白字）；换一题与重播用 `ui-button`（白底 + `--border-control` 边 + `--text-muted` 字）。
-- 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`（`--section-fill`、`--section-on-fill`、`--section-action-border`）。提交用 `ui-button--submit`（`--section-submit`、`--section-on-submit`）。换题、再练一组和清除键用 `ui-button`。数字键与运算符键复用 `--key-fill`、`--key-border` 和 `--text-body`。
-- 填空框 `.ans-input` 复用 `shared/exercise-answer.css`。聚焦只留 3px `--selection-fill` 环，选中使用 `--selection-fill` 与 `--on-selection`。当前组合为 3.85:1，仅适用于大字。新增普通字号输入时，用经实测达到 4.5:1 的角色组合。答对、答错保留双线与虚线。
+- 讲台和口算练习的主操作共用 `--section-soft` 浅底及 `--section-text` 字和边。悬停和按下分别用 `--section-action-hover-text`、`--section-action-active-text` 加深字和边。换题和重播等次要操作用白底灰边。
+- 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`，提交用 `ui-button--submit`。数字键与运算符键复用 `--key-fill`（白底）、`--key-border`（灰边）和 `--text-body`，按下复用悬停的浅灰底。
+- 填空框 `.ans-input` 复用 `shared/exercise-answer.css` 的白底、灰边和深色数字。口算单空题的题卡选中时用 `--section-soft` 和 `--section-text` 描边，多空题用 `--section-text` 圈出当前空格。键盘聚焦沿用 `--focus-ring`，答对和答错分别用双线框和虚线框。
 - 普通 `ui-button--primary` 默认取品牌绿。新游戏页卡需要蓝色主按钮时，在 `shared/button-feedback.css` 为游戏容器接上 `--section-*` 的底色、文字、边框和交互状态。
 - 保留键盘焦点提示。
 
@@ -67,7 +67,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
-| 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。已迁移的操作按钮切换到 `active` 背景令牌，只有 `hover` 档时复用该档。新按钮使用令牌切换底色，禁用 `filter: brightness()`。 |
+| 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
 | 选中答案 | `shared/exercise-answer.css` 的 `.ans-input.selected` | `answer-select`，`180ms ease-out`。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |

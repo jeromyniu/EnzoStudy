@@ -94,7 +94,7 @@
 }
 
 .keypad .key-clear:enabled:is(:active, .is-touch-pressed) {
-  background: var(--action-secondary-active);
+  background: var(--action-secondary-hover);
   border-color: var(--border-strong);
 }
 

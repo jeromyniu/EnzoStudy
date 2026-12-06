@@ -90,11 +90,6 @@
   --action-secondary-fill: var(--surface-card);
   --action-secondary-hover: var(--gray-100);
   --action-secondary-active: var(--gray-200);
-  /* 确认类动作（提交/看答案）：默认跟随品牌绿，各栏可覆盖为本栏最深档 */
-  --section-submit: var(--brand-fill);
-  --section-submit-hover: var(--brand-fill-hover);
-  --section-submit-active: var(--brand-fill-active);
-  --section-on-submit: var(--brand-on-fill);
 
   --success: var(--green-700);
   --success-soft: var(--green-100);
@@ -107,10 +102,6 @@
   --info-text: var(--blue-700);
   --info-soft: var(--blue-50);
   --warning-text: var(--amber-700);
-  /* 选中：本栏最深档实心，不用边框（填充自身对奶油底 3.58:1，够撑边界） */
-  --selection-fill: var(--orange-600);
-  --selection-border: var(--orange-600);   /* 选中态不画边框；保留以备“需要描边”的场景 */
-  --on-selection: var(--gray-0);
 
   --diagram-accent: var(--orange-400);
   --diagram-accent-border: var(--orange-800);
@@ -119,9 +110,9 @@
   --diagram-secondary-soft: var(--blue-100);
 
   --keypad-fill: var(--surface-inset);
-  --key-fill: var(--orange-100);
-  --key-fill-hover: var(--orange-200);
-  --key-border: var(--orange-700);
+  --key-fill: var(--action-secondary-fill);
+  --key-fill-hover: var(--action-secondary-hover);
+  --key-border: var(--border-control);
   --highlight: var(--yellow-300);
   --highlight-strong: var(--yellow-500);
   --highlight-line: var(--orange-600);
@@ -143,6 +134,8 @@
   --section-fill-hover: var(--green-800);
   --section-on-fill: var(--gray-0);
   --section-action-border: var(--green-700);
+  --section-action-hover-text: var(--green-800);
+  --section-action-active-text: var(--green-900);
 }
 
 :root[data-section="practice"] {
@@ -152,12 +145,9 @@
   --section-fill: var(--orange-400);
   --section-fill-hover: var(--orange-500);
   --section-on-fill: var(--text-strong);
-  --section-action-border: var(--orange-700); /* 边框只为补"填充对卡底 2.14:1"的边界，700 档到 5.26:1 即可，800 过重 */
-  /* 提交＝本栏最深档：橙系没有能压白字的 500，用 700 才到 6.48:1 */
-  --section-submit: var(--orange-700);
-  --section-submit-hover: var(--orange-800);
-  --section-submit-active: var(--orange-900);
-  --section-on-submit: var(--gray-0);
+  --section-action-border: var(--orange-700);
+  --section-action-hover-text: var(--orange-800);
+  --section-action-active-text: var(--orange-900);
 }
 
 /* 游戏页样式尚未迁移到令牌，先定义栏位；外壳切换与样式迁移一起打开 */

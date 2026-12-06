@@ -58,40 +58,22 @@ button:enabled:is(:active, .is-touch-pressed) {
   --bs-btn-disabled-opacity: 1;
 }
 
-.lecture-page .btn.ui-button--primary {
-  --study-button-bg: var(--brand-fill);
-  --study-button-border: var(--brand-fill);
-  --study-button-color: var(--brand-on-fill);
-  --bs-btn-hover-bg: var(--brand-fill-hover);
-  --bs-btn-hover-border-color: var(--brand-fill-hover);
-  --bs-btn-active-bg: var(--brand-fill-active);
-  --bs-btn-active-border-color: var(--brand-fill-active);
-}
-
-/* 提交：用本栏最深档，与"开始"（本栏 fill）构成深浅两级 */
-.exercise-buttons .btn.ui-button--submit {
-  --study-button-bg: var(--section-submit);
-  --study-button-border: var(--section-submit);
-  --study-button-color: var(--section-on-submit);
-  --bs-btn-hover-bg: var(--section-submit-hover);
-  --bs-btn-hover-border-color: var(--section-submit-hover);
-  --bs-btn-active-bg: var(--section-submit-active);
-  --bs-btn-active-border-color: var(--section-submit-active);
+.lecture-page .btn.ui-button--primary,
+.exercise-buttons .btn:is(.ui-button--primary, .ui-button--submit) {
+  --bs-btn-bg: var(--section-soft);
+  --bs-btn-border-color: var(--section-text);
+  --bs-btn-color: var(--section-text);
+  --bs-btn-hover-bg: var(--bs-btn-bg);
+  --bs-btn-hover-border-color: var(--section-action-hover-text);
+  --bs-btn-hover-color: var(--bs-btn-hover-border-color);
+  --bs-btn-active-bg: var(--bs-btn-bg);
+  --bs-btn-active-border-color: var(--section-action-active-text);
+  --bs-btn-active-color: var(--bs-btn-active-border-color);
 }
 
 :where(.lecture-page, .exercise-buttons) {
   --study-button-focus-color: var(--focus-ring);
   --button-pressed-filter: none;
-}
-
-.exercise-buttons .btn.ui-button--primary {
-  --study-button-bg: var(--section-fill);
-  --study-button-border: var(--section-action-border);
-  --study-button-color: var(--section-on-fill);
-  --bs-btn-hover-bg: var(--section-fill-hover);
-  --bs-btn-hover-border-color: var(--section-action-border);
-  --bs-btn-active-bg: var(--section-fill-hover);
-  --bs-btn-active-border-color: var(--section-action-border);
 }
 
 :is(.lecture-page, .exercise-buttons) .btn.ui-button.is-touch-pressed:enabled {
