@@ -52,7 +52,7 @@
 | **面** Surface | `--surface-canvas` `-panel` `-card` `-inset` ＋ `--section-surface` | 0 / 25 / 50 / 100 | 是否承载别的内容 |
 | **字** Text | `--text-strong` `-body` `-muted` `-disabled` | 900 / 800 / 600 / 400 | 信息主次 |
 | **线** Line | `--border-subtle` `-light` `-control` `-strong` `--focus-ring` | 200 / 450 / 500 / 600 | 是"分割"还是"可交互边界" |
-| **动作** Action | `--section-soft` 与 `--section-text`、`--action-secondary-fill` | 底 100 / 0、文字与边 700 / 灰阶 | 有没有字压在上面 |
+| **动作** Action | `--section-soft`、`--section-text`、`--section-action-border`、`--action-secondary-fill` | 浅底、深字、达标描边 | 有没有字压在上面 |
 | **状态** State | `--success` `--warning` `--danger` `--info`（各带 `-soft` `-text`） | 语义族内 | 是结果 / 异常反馈 |
 | **图形** Graphic | `--brand-mark` `--section-mark` `--highlight` | 500 / 600 / 300 | 纯形状、图示、进度；不承载文字 |
 
@@ -111,7 +111,7 @@
 | 字·次 | `--text-muted`(600) | `--text-body` | — | `--section-text` | `--text-disabled` |
 | 线·分割 | `--border-subtle`(200) | — | — | — | — |
 | 线·控件 | `--border-control`(500) | `--border-strong`(600) | `--section-text` | `--section-text` | `--gray-300` |
-| 动作·主（讲台、口算） | `--section-soft` 底 + `--section-text` 字和边 | 字和边用 `--section-action-hover-text` | 字和边用 `--section-action-active-text` | — | `--gray-50` + `--gray-300` 边 + `--text-disabled` 字 |
+| 动作·主（讲台、口算） | `--section-soft` 底 + `--section-text` 字 + `--section-action-border` 边 | 字和边用 `--section-action-hover-text` | 字和边用 `--section-action-active-text` | — | `--gray-50` + `--gray-300` 边 + `--text-disabled` 字 |
 | 动作·次 | 白底 + `--border-control` | `--gray-100` | `--gray-200` | — | 同上 |
 | 图形·主 | `--section-mark`(500/600) | — | — | `--highlight` | `--gray-300` |
 | 状态 | 语义主值 + `-soft` 底 | — | — | — | — |
@@ -130,7 +130,7 @@
 
 取"最浅"而不是"最深"，是为了留住明快感；取不到更浅，就换文字颜色，不要硬扛。
 
-讲台的讲解按钮、口算的开始和提交统一用栏目 100 档浅底、700 档文字和描边。讲台薄荷绿组合为 4.69:1，口算浅橙组合为 4.88:1。
+讲台的讲解按钮、口算的开始和提交用栏目浅底、深色文字和独立描边。讲台薄荷绿文字组合为 4.69:1，口算暖杏色按钮的文字和描边对按钮底色分别为 4.83:1 和 3.17:1。
 
 **R3 · 面积越大越浅**
 全屏底 50 → 面板 0 → 卡内块和主按钮底色 100 → 图示块 500/600 → 按钮文字和描边 700。
@@ -185,11 +185,11 @@
 **S2 · 浅底高亮必须配边或条**
 浅底与白卡的对比普遍在 1.2–1.8:1。选中行用浅底加对比度 ≥3:1 的左侧 3px 竖条（`inset box-shadow`）或描边。
 实测：`--blue-100` 对白只有 1.18:1，加上 `--blue-700` 竖条即可识别。
-答案格用白底、灰边和深色数字。单空算式选中时，用 `--section-soft` 和 `--section-text` 提示整题。多空题用 `--section-text` 圈出当前答案格。
-**一个状态只画一层线**：键盘聚焦用 3px `--focus-ring`，当前题或答案格的选中提示用栏目色。红色留给答错状态。
+答案格用白底、灰边和深色数字。单空算式选中时，用 `--section-soft` 浅底和 `--section-action-border` 描边提示整题。按格提示的题型用 3px `--section-text` 内描边圈出当前答案格。
+**一个状态只画一层线**：未选中的答案格通过键盘聚焦时用 3px `--focus-ring`，选中后用栏目色提示当前题或答案格。红色留给答错状态。
 
 **S3 · 同类状态复用同一个角色**
-正确用 `--success` 与 `--success-soft`，错误用 `--danger` 与 `--danger-soft`。栏目导航与单空算式的选中底和描边都用 `--section-soft` 与 `--section-text`。
+正确用 `--success` 与 `--success-soft`，错误用 `--danger` 与 `--danger-soft`。栏目导航和单空算式的选中底都用 `--section-soft`。导航用 `--section-text` 描边，题卡用 `--section-action-border` 描边。
 
 ---
 
@@ -335,9 +335,9 @@
 | 讲台卡分界 | 1px `--border-subtle` + `--shadow-card`（白卡对页底仅 1.06:1，靠这两项才分得开） | R3、R5 |
 | 导航项激活 | `--section-soft` 底 + 3px `--section-text` 竖条；图标**保持原色**，白底 + 2px `--section-text` 描边 | S2、R2 |
 | 讲台十格 | 框 `--border-strong`、格白、圆点 `--green-600` / `--blue-600` | R5、R4 |
-| 讲台和口算主按钮 | `--section-soft` 底 + `--section-text` 字和 2px 描边 | R2、H7 |
+| 讲台和口算主按钮 | `--section-soft` 底 + `--section-text` 字 + 2px `--section-action-border` 描边 | R2、H7 |
 | 数字键盘 | `--key-fill` 底 + `--key-border` 边 + `--text-body` 字，按下沿用悬停的浅灰底 | Q4、R5 |
-| 输入态（聚焦 / 选中 / 对 / 错） | 白底 + 3px `--focus-ring` / 题卡或空格的 `--section-text` 描边 / `--success-soft`+`--success`（双线）/ `--danger-soft`+`--danger-text`（虚线） | S2、S3 |
+| 输入态（聚焦 / 选中 / 对 / 错） | 白底 + 3px `--focus-ring` / 题卡用 `--section-action-border` 描边，独立答案格用 `--section-text` 内描边 / `--success-soft`+`--success`（双线）/ `--danger-soft`+`--danger-text`（虚线） | S2、S3 |
 | 数独棋盘四层 | `--blue-100` 已给 / `--blue-50` 关联 / `--blue-200` 同值 / 黄底+橙环 选中 | §7⑦ 同理、R4 |
 | 数独键帽 | 白底 + 2px `--border-control` | R5（替掉原来只靠阴影） |
 | 通关弹层 | `--scrim` 白遮罩 + 白卡 | R3 |
@@ -410,14 +410,14 @@ WCAG 2.1 相对亮度公式实算，非目测。✅ 达标 ｜ ⚠️ 有意保�
 |---|---|---|---|---|
 | 正文 | `#2A3237` | `#FFFFFF` | 13.04:1 | ✅ |
 | 正文 / 讲台底 | `#2A3237` | `#EFFBF6` | 12.30:1 | ✅ |
-| 正文 / 口算底 | `#2A3237` | `#FFF5EB` | 12.12:1 | ✅ |
+| 正文 / 口算底 | `#2A3237` | `#FCF9F5` | 12.43:1 | ✅ |
 | 正文 / 游戏底 | `#2A3237` | `#EDF7FC` | 12.00:1 | ✅ |
 | 次要文字 | `#58626A` | `#FFFFFF` | 6.23:1 | ✅ |
-| 次要文字 / 口算底 | `#58626A` | `#FFF5EB` | 5.79:1 | ✅ |
+| 次要文字 / 口算底 | `#58626A` | `#FCF9F5` | 5.94:1 | ✅ |
 | 禁用文字 | `#9AA5AC` | `#FFFFFF` | 2.51:1 | ⚠️ 豁免 |
 | 占位符 | `#74818B` | `#FFFFFF` | 4.00:1 | ✅ |
 | 讲台主按钮文字 | `#0F7B53` | `#DEF7EE` | 4.69:1 | ✅ |
-| 口算主按钮文字 | `#9D540C` | `#FEEBD7` | 4.88:1 | ✅ |
+| 口算主按钮文字 | `#8A624B` | `#FBF2E8` | 4.83:1 | ✅ |
 | 激活图标白字 | `#FFFFFF` | `#119C69` | 3.51:1 | ✅ 图形 |
 | 链接 / 白 | `#0F7B53` | `#FFFFFF` | 5.28:1 | ✅ |
 | 链接 / 讲台底 | `#0F7B53` | `#EFFBF6` | 4.98:1 | ✅ |
@@ -425,13 +425,13 @@ WCAG 2.1 相对亮度公式实算，非目测。✅ 达标 ｜ ⚠️ 有意保�
 | 品牌展示色 | `#18BF81` | `#FFFFFF` | 2.38:1 | ⚠️ 禁止做文字 |
 | 游戏按钮文字 | `#FFFFFF` | `#0F6799` | 6.14:1 | ✅ |
 | 游戏标题 / 游戏底 | `#0D5077` | `#EDF7FC` | 7.94:1 | ✅ |
-| 口算标题 / 口算底 | `#9D540C` | `#FFF5EB` | 5.26:1 | ✅ |
-| 口算提示 / 提示块 | `#9D540C` | `#FEEBD7` | 4.88:1 | ✅ |
+| 口算标题 / 口算底 | `#8A624B` | `#FCF9F5` | 5.09:1 | ✅ |
+| 口算提示 / 提示块 | `#8A624B` | `#FBF2E8` | 4.83:1 | ✅ |
 | 数字键字 / 白底 | `#2A3237` | `#FFFFFF` | 13.04:1 | ✅ |
 | 数字键边 / 白底 | `#74818B` | `#FFFFFF` | 4.00:1 | ✅ |
 | 数独选中环 / 选中底 | `#9D540C` | `#F4D671` | 3.97:1 | ✅ 图形 |
 | 正确反馈 | `#0F7B53` | `#DEF7EE` | 4.69:1 | ✅ |
-| 当前题描边 / 题卡底 | `#9D540C` | `#FEEBD7` | 4.88:1 | ✅ |
+| 当前题描边 / 题卡底 | `#A7816A` | `#FBF2E8` | 3.17:1 | ✅ |
 | 错误底 + 白字 | `#FFFFFF` | `#CE272D` | 5.31:1 | ✅ |
 | 错误文字 / 错误底 | `#901D21` | `#FEECEC` | 7.73:1 | ✅ |
 | 警告文字 / 警告底 | `#965B0D` | `#FEF4E6` | 5.08:1 | ✅ |
@@ -441,7 +441,7 @@ WCAG 2.1 相对亮度公式实算，非目测。✅ 达标 ｜ ⚠️ 有意保�
 | 对照：浅 100 档选中底 / 白 | `#DBEFFA` | `#FFFFFF` | 1.18:1 | ⚠️ 太弱 |
 | 对照：红 300 选中底 / 奶油底 | `#EC8386` | `#FFF5EB` | 2.39:1 | ⚠️ 仍需外环 |
 | 焦点环 / 白 | `#0D5077` | `#FFFFFF` | 8.64:1 | ✅ |
-| 焦点环 / 口算主按钮 | `#0D5077` | `#FEEBD7` | 7.44:1 | ✅ |
+| 焦点环 / 口算主按钮 | `#0D5077` | `#FBF2E8` | 7.80:1 | ✅ |
 | Toast | `#FFFFFF` | `#2A3237` | 13.04:1 | ✅ |
 | 进度填充 绿600 / 轨道灰100 | `#119C69` | `#EBEEF0` | 3.01:1 | ✅ |
 | 进度填充 橙600 / 轨道灰100 | `#C7690A` | `#EBEEF0` | 3.30:1 | ✅ |

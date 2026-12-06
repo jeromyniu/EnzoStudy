@@ -139,15 +139,18 @@
 }
 
 :root[data-section="practice"] {
-  --section-surface: var(--orange-50);
-  --section-soft: var(--orange-100);
-  --section-text: var(--orange-700);
+  --section-surface: #FCF9F5;
+  --section-soft: #FBF2E8;
+  --section-text: #8A624B;
   --section-fill: var(--orange-400);
   --section-fill-hover: var(--orange-500);
   --section-on-fill: var(--text-strong);
-  --section-action-border: var(--orange-700);
-  --section-action-hover-text: var(--orange-800);
-  --section-action-active-text: var(--orange-900);
+  --section-action-border: #A7816A;
+  --section-action-hover-text: #744D37;
+  --section-action-active-text: #68432E;
+  --diagram-accent: #E9C3A6;
+  --diagram-accent-border: var(--section-action-hover-text);
+  --diagram-placeholder: var(--section-text);
 }
 
 /* 游戏页样式尚未迁移到令牌，先定义栏位；外壳切换与样式迁移一起打开 */

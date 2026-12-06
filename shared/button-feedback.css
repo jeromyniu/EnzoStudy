@@ -61,7 +61,7 @@ button:enabled:is(:active, .is-touch-pressed) {
 .lecture-page .btn.ui-button--primary,
 .exercise-buttons .btn:is(.ui-button--primary, .ui-button--submit) {
   --bs-btn-bg: var(--section-soft);
-  --bs-btn-border-color: var(--section-text);
+  --bs-btn-border-color: var(--section-action-border);
   --bs-btn-color: var(--section-text);
   --bs-btn-hover-bg: var(--bs-btn-bg);
   --bs-btn-hover-border-color: var(--section-action-hover-text);

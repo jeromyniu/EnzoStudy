@@ -55,9 +55,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 ## 按钮规范
 
 - 使用原生 `<button>`。普通操作用 `btn ui-button`，开始和下一步加 `ui-button--primary`，提交加 `ui-button--submit`。按钮类型按表单语义使用 `button` 或 `submit`。
-- 讲台和口算练习的主操作共用 `--section-soft` 浅底及 `--section-text` 字和边。悬停和按下分别用 `--section-action-hover-text`、`--section-action-active-text` 加深字和边。换题和重播等次要操作用白底灰边。
+- 讲台和口算练习的主操作共用 `--section-soft` 浅底、`--section-text` 文字和 `--section-action-border` 描边。悬停和按下分别用 `--section-action-hover-text`、`--section-action-active-text` 加深字和边。换题和重播等次要操作用白底灰边。
 - 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`，提交用 `ui-button--submit`。数字键与运算符键复用 `--key-fill`（白底）、`--key-border`（灰边）和 `--text-body`，按下复用悬停的浅灰底。
-- 填空框 `.ans-input` 复用 `shared/exercise-answer.css` 的白底、灰边和深色数字。口算单空题的题卡选中时用 `--section-soft` 和 `--section-text` 描边，多空题用 `--section-text` 圈出当前空格。键盘聚焦沿用 `--focus-ring`，答对和答错分别用双线框和虚线框。
+- 填空框 `.ans-input` 复用 `shared/exercise-answer.css` 的白底、灰边和深色数字。口算单空题的题卡选中时用 `--section-soft` 浅底和 `--section-action-border` 描边，按格提示的题型用 3px `--section-text` 内描边标出选中格。未选中的格子通过键盘聚焦时沿用 `--focus-ring`，答对和答错分别用双线框和虚线框。
 - 普通 `ui-button--primary` 默认取品牌绿。新游戏页卡需要蓝色主按钮时，在 `shared/button-feedback.css` 为游戏容器接上 `--section-*` 的底色、文字、边框和交互状态。
 - 保留键盘焦点提示。
 

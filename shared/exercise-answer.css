@@ -16,15 +16,17 @@
 
 .calc-item:has(.ans-input.selected) {
   background-color: var(--section-soft);
-  border-color: var(--section-text);
+  border-color: var(--section-action-border);
 }
 
 /* 单空题用题卡提示选中，多空题在对应的答案格上提示。 */
-.ans-input.selected:not(.calc-item .ans-input, :focus-visible, .correct, .wrong) {
-  outline: 2px solid var(--section-text);
+.ans-input.selected:not(.calc-item .ans-input, .correct, .wrong) {
+  border-color: transparent;
+  outline: 3px solid var(--section-text);
+  outline-offset: -3px;
 }
 
-.ans-input:focus-visible:not(:active, .calc-item .selected, .correct, .wrong) {
+.ans-input:focus-visible:not(:active, .selected, .correct, .wrong) {
   border-color: transparent;
   outline: 3px solid var(--focus-ring);
 }
