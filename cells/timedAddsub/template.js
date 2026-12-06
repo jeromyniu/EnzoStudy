@@ -18,10 +18,10 @@ cellTemplates.timedAddsub = `
       <div id="timed-round" hidden>
         <p class="hint" id="timed-progress"></p>
         <p class="score" id="timed-countdown" role="timer"></p>
-        <div class="calc-item" id="timed-question">
+        <div class="calc-item" data-exercise-question data-exercise-question-background id="timed-question">
           <span id="timed-left"></span><span class="op" id="timed-op"></span>
           <span id="timed-right"></span><span class="op">=</span>
-          <input class="form-control ans-input selected" id="timed-answer" type="text" inputmode="none"
+          <input class="form-control ans-input" id="timed-answer" type="text" inputmode="none"
             maxlength="2" autocomplete="off" aria-label="答案">
         </div>
         <div class="controls timed-round-controls">

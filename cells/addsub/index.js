@@ -6,7 +6,7 @@ cells.addsub = {
 
     var answerMap = {};
     var boxCounter = 0;
-    var selectedBox = null;
+    const selection = mountExerciseAnswers(document);
 
     function pgA_rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
@@ -60,13 +60,15 @@ cells.addsub = {
     function pgA_renderAll() {
       answerMap = {};
       boxCounter = 0;
-      selectedBox = null;
+      selection.select(null);
       const grid = document.getElementById('calcGrid');
       grid.textContent = '';
       for (const { isAdd, missingOperand } of pgA_makeBatchTypes()) {
         const q = pgA_makeQuestion(isAdd);
         const item = window.document.createElement('div');
         item.className = 'calc-item';
+        item.setAttribute('data-exercise-question', '');
+        item.setAttribute('data-exercise-question-background', '');
         const fixed = window.document.createElement('span');
         fixed.textContent = String(missingOperand ? q.ans : q.a);
         const op = window.document.createElement('span');
@@ -82,36 +84,21 @@ cells.addsub = {
           ? pgA_makeInput(q.a, `空格${operatorName} ${q.b} 等于 ${q.ans}`)
           : pgA_makeInput(q.ans);
         item.append(missingOperand ? input : fixed, op, second, equals, missingOperand ? fixed : input);
-        item.onclick = () => {
-          input.focus();
-          pgA_selectBox(input.id);
-        };
         grid.appendChild(item);
       }
       document.getElementById('score').textContent = '';
     }
 
     function pgA_selectBox(id) {
-      selectedBox = id;
-      var all = document.querySelectorAll('.ans-input');
-      for (var i = 0; i < all.length; i++) {
-        if (all[i].id === id) { all[i].classList.add('selected'); }
-        else { all[i].classList.remove('selected'); }
-      }
+      selection.select(document.getElementById(id));
     }
 
     function pgA_jumpNext(input) {
-      var all = document.querySelectorAll('.ans-input');
-      var idx = -1;
-      for (var i = 0; i < all.length; i++) { if (all[i] === input) { idx = i; break; } }
-      for (var j = idx + 1; j < all.length; j++) {
-        if (all[j].value === '') { pgA_selectBox(all[j].id); return; }
-      }
+      selection.selectNext(input);
     }
 
     function pgA_fillValue(value) {
-      if (!selectedBox) { return; }
-      var input = document.getElementById(selectedBox);
+      const input = selection.active;
       if (!input) { return; }
       input.value = String(value);
       input.classList.remove('correct', 'wrong');
@@ -119,8 +106,7 @@ cells.addsub = {
     }
 
     function pgA_clearDigit() {
-      if (!selectedBox) { return; }
-      var input = document.getElementById(selectedBox);
+      const input = selection.active;
       if (!input) { return; }
       input.value = '';
       input.classList.remove('correct', 'wrong');

@@ -22,7 +22,7 @@ cells.commutativePractice = {
       }
     }
     const answers = new Map();
-    let selected;
+    const selection = mountExerciseAnswers(grid);
 
     function randomIndex(items) {
       return Math.floor(Math.random() * items.length);
@@ -48,6 +48,8 @@ cells.commutativePractice = {
       const equationLabel = `${spoken[0]} 加 ${spoken[1]} 等于 ${spoken[2]} 加 ${spoken[3]} 等于 ${spoken[4]}`;
       const question = document.createElement('div');
       question.className = 'calc-item commutative-question';
+      question.setAttribute('data-exercise-question', 'multiple');
+      question.setAttribute('data-exercise-question-background', '');
       question.setAttribute('role', 'group');
       question.setAttribute('aria-label', `第 ${number} 题，${equationLabel}`);
 
@@ -72,13 +74,6 @@ cells.commutativePractice = {
       return question;
     }
 
-    function select(input) {
-      if (input === selected) return;
-      selected?.classList.remove('selected');
-      selected = input;
-      selected.classList.add('selected');
-    }
-
     function highlightChange(solved) {
       submit.classList.toggle('ui-button--submit', !solved);
       change.classList.toggle('ui-button--primary', solved);
@@ -99,17 +94,10 @@ cells.commutativePractice = {
       const questions = Array.from({ length: questionCount }, (_, index) =>
         makeQuestion(takeRandom(remainingPairs), takeRandom(blankCounts), index + 1));
       grid.replaceChildren(...questions);
-      select(answers.keys().next().value);
+      selection.select(answers.keys().next().value);
       score.textContent = '';
       highlightChange(false);
     }
-
-    function selectFromEvent(event) {
-      if (answers.has(event.target)) select(event.target);
-    }
-
-    grid.addEventListener('focusin', selectFromEvent);
-    grid.addEventListener('click', selectFromEvent);
 
     form.onsubmit = event => {
       event.preventDefault();
@@ -136,12 +124,10 @@ cells.commutativePractice = {
     mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
       maxNumber: 20,
       onNumber: number => {
-        setAnswer(selected, String(number));
-        const inputs = [...answers.keys()];
-        const next = inputs.slice(inputs.indexOf(selected) + 1).find(input => input.value === '');
-        if (next) select(next);
+        setAnswer(selection.active, String(number));
+        selection.selectNext();
       },
-      onClear: () => setAnswer(selected, '')
+      onClear: () => setAnswer(selection.active, '')
     });
     showBatch();
   }

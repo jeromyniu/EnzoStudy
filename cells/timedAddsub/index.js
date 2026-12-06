@@ -13,6 +13,7 @@ cells.timedAddsub = {
     const round = get('round');
     const side = get('side');
     const results = get('results');
+    const selection = mountExerciseAnswers(round);
     const document = window.document;
     const questionCount = 10;
     let questions, records, startedAt, duration, answeredAt, savedAnswer, timer;
@@ -65,6 +66,7 @@ cells.timedAddsub = {
       answer.value = savedAnswer;
       answeredAt = null;
       startedAt = window.performance.now();
+      selection.select(answer);
       if (!shadowRoot.host.hidden) answer.focus({preventScroll: true});
       tick();
     }
@@ -94,6 +96,7 @@ cells.timedAddsub = {
 
     function showResults() {
       running = false;
+      selection.select(null);
       title.hidden = true;
       round.hidden = true;
       side.hidden = true;
@@ -134,7 +137,6 @@ cells.timedAddsub = {
     };
     seconds.onfocus = () => seconds.select();
 
-    get('question').onclick = () => answer.focus({preventScroll: true});
     function inputFromKeypad(number) {
       if (running) {
         saveAnswer(number);
@@ -180,6 +182,7 @@ cells.timedAddsub = {
 
     function returnToSetup() {
       running = false;
+      selection.select(null);
       window.clearTimeout(timer);
       records = [];
       savedAnswer = '';

@@ -6,7 +6,7 @@ cells.comprehensive = {
 
             let answerMap = {};   // inputId -> 正确答案
             let boxCounter = 0;
-            let selectedBox = null;
+            const selection = mountExerciseAnswers(document);
             const EMOJIS = ['🍎','🍓','🍇','🍊','🍉','🥝'];
 
             const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -16,7 +16,7 @@ cells.comprehensive = {
                 const id = 'box-' + (boxCounter++);
                 answerMap[id] = ans;
                 const cls = type === 'op' ? 'ans-input op-input' : 'ans-input';
-                return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" aria-label="${label}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
+                return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" aria-label="${label}" readonly inputmode="none">`;
             }
 
             // 两类加减法算式分别留空得数和左边的数。
@@ -36,7 +36,7 @@ cells.comprehensive = {
                 const operatorName = isAdd ? '加' : '减';
                 const first = missingOperand ? pgC_makeInput(a, undefined, `空格${operatorName} ${b} 等于 ${ans}`) : a;
                 const result = missingOperand ? ans : pgC_makeInput(ans);
-                return `<div class="calc-item">
+                return `<div class="calc-item" data-exercise-question data-exercise-question-background>
                     ${first} <span class="op">${op}</span> ${b}
                     <span class="op">=</span> ${result}
                 </div>`;
@@ -63,8 +63,9 @@ cells.comprehensive = {
                 const a = rand(1, total - 1);
                 const b = total - a;
                 const hide = rand(0, 2); // 0 挖总数, 1 挖左, 2 挖右
-                return numberBondTemplate(...[total, a, b].map((value, index) =>
-                    index === hide ? pgC_makeInput(value) : numberBondNumber(value)));
+                const numbers = [total, a, b].map((value, index) =>
+                    index === hide ? pgC_makeInput(value) : numberBondNumber(value));
+                return `<div data-exercise-question>${numberBondTemplate(...numbers)}</div>`;
             }
 
             // 三、找规律：5项等差数列，随机挖2空
@@ -82,7 +83,7 @@ cells.comprehensive = {
                     const inner = holes.includes(i) ? pgC_makeInput(v) : v;
                     return `<div class="cell">${inner}</div>`;
                 }).join('');
-                return `<div class="pattern-row">${cells}</div>`;
+                return `<div class="pattern-row" data-exercise-question="multiple" data-exercise-static-selection>${cells}</div>`;
             }
 
             // 四、看图列式：加法或减法，算式符号与数字全部留空由孩子自己写出
@@ -109,7 +110,7 @@ cells.comprehensive = {
                     left = Array.from({length:ans}, () => '<span class="dot"></span>').join('');
                     right = Array.from({length:second}, () => '<span class="dot removed"></span>').join('');
                 }
-                return `<div class="visual-q">
+                return `<div class="visual-q" data-exercise-question="multiple" data-exercise-question-background>
                     <div class="objects">${left}<span class="gap"></span>${right}</div>
                     <div class="brace-line"><span>?</span></div>
                     <div class="equation">
@@ -122,7 +123,7 @@ cells.comprehensive = {
             function pgC_renderAll() {
                 answerMap = {};
                 boxCounter = 0;
-                selectedBox = null;
+                selection.select(null);
                 document.getElementById('calcGrid').innerHTML = pgC_buildCalcBatch();
                 document.getElementById('splitGrid').innerHTML = Array.from({length:6}, pgC_buildSplit).join('');
                 document.getElementById('patternGrid').innerHTML = Array.from({length:6}, pgC_buildPattern).join('');
@@ -131,24 +132,17 @@ cells.comprehensive = {
             }
 
             function pgC_selectBox(id) {
-                selectedBox = id;
-                document.querySelectorAll('.ans-input').forEach(el => {
-                    el.classList.toggle('selected', el.id === id);
-                });
+                selection.select(document.getElementById(id));
             }
 
             // 填入值后自动跳到下一个未填写的空格
             function pgC_jumpNext(input) {
-                const all = Array.from(document.querySelectorAll('.ans-input'));
-                const idx = all.indexOf(input);
-                for (let i = idx + 1; i < all.length; i++) {
-                    if (all[i].value === '') { pgC_selectBox(all[i].id); return; }
-                }
+                selection.selectNext(input);
             }
 
             function pgC_fillValue(value) {
-                if (!selectedBox) { alert('请先点选一个空格'); return; }
-                const input = document.getElementById(selectedBox);
+                const input = selection.active;
+                if (!input) { alert('请先点选一个空格'); return; }
                 input.value = value;
                 input.classList.remove('correct', 'wrong');
                 pgC_jumpNext(input);
@@ -158,8 +152,8 @@ cells.comprehensive = {
             function pgC_inputSymbol(sym) { pgC_fillValue(sym); }
 
             function pgC_clearDigit() {
-                if (!selectedBox) return;
-                const input = document.getElementById(selectedBox);
+                const input = selection.active;
+                if (!input) return;
                 input.value = '';
                 input.classList.remove('correct', 'wrong');
             }
@@ -205,14 +199,6 @@ cells.comprehensive = {
 
             window.addEventListener('keydown', function(e) {
                 if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) pgC_resetAll();
-            });
-
-            document.addEventListener('click', event => {
-                const item = event.target.closest('.calc-item');
-                if (!item || event.target.matches('.ans-input')) return;
-                const input = item.querySelector('.ans-input');
-                input.focus();
-                pgC_selectBox(input.id);
             });
 
             pgC_buildKeypad();

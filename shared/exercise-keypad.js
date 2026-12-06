@@ -30,7 +30,8 @@ function mountExerciseKeypad(root, {
 
   const numbers = document.createElement('div');
   numbers.className = 'keypad-grid';
-  for (let number = 0; number <= maxNumber; number++) {
+  const lastNumber = maxNumber > 10 ? 20 : maxNumber;
+  for (let number = 0; number <= lastNumber; number++) {
     numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
       () => onNumber(number)));
   }

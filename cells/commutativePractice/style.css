@@ -19,15 +19,6 @@
   font: inherit;
 }
 
-.commutative-question .ans-input:focus-visible {
-  outline: 3px solid var(--focus-ring);
-}
-
-.commutative-question .ans-input.selected:not(.correct, .wrong) {
-  outline: 3px solid var(--section-text);
-  outline-offset: -3px;
-}
-
 .commutative-practice .commutative-feedback {
   min-height: 3em;
   margin-bottom: 0;

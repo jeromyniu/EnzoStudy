@@ -14,16 +14,23 @@
   outline: none;
 }
 
-.calc-item:has(.ans-input.selected) {
+[data-exercise-question][data-exercise-question-background]:has(.ans-input.selected) {
   background-color: var(--section-soft);
-  border-color: var(--section-action-border);
+  outline: 2px solid var(--section-action-border);
+  outline-offset: -2px;
 }
 
-/* 单空题用题卡提示选中，多空题在对应的答案格上提示。 */
-.ans-input.selected:not(.calc-item .ans-input, .correct, .wrong) {
+/* Mark the active field when the question has no card highlight or has multiple blanks. */
+.ans-input.selected:not([data-exercise-question-background] .ans-input, .correct, .wrong),
+[data-exercise-question="multiple"] .ans-input.selected:not(.correct, .wrong) {
   border-color: transparent;
   outline: 3px solid var(--section-text);
   outline-offset: -3px;
+}
+
+[data-exercise-question]:not([data-exercise-question-background]) .ans-input.selected:is(.correct, .wrong),
+[data-exercise-question="multiple"] .ans-input.selected:is(.correct, .wrong) {
+  box-shadow: 0 0 0 2px var(--section-text);
 }
 
 .ans-input:focus-visible:not(:active, .selected, .correct, .wrong) {
@@ -35,8 +42,12 @@
   caret-color: transparent;
 }
 
-.ans-input.selected {
+.ans-input.selected:not([data-exercise-static-selection] .ans-input) {
   animation: answer-select 180ms ease-out;
+}
+
+[data-exercise-static-selection] .ans-input {
+  transition: none;
 }
 
 @keyframes answer-select {

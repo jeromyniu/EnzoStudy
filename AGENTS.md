@@ -21,10 +21,18 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - `config/sections.js` 管理左侧分组及页卡顺序。移动已有页卡时，在分组的 `cellIds` 数组间移动其 ID。
 - `config/cells.js` 管理页卡的名称、图标和描述。页卡 ID 对应 `cells/` 子目录和运行时注册键。
 - `cells/<id>/` 存放页卡独有的交互、模板、样式或题库。新增页卡时，在独立目录里实现并注册，再更新配置和 `main.html` 的脚本引用。
-- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键，回调处理当前输入目标与规则。组件返回 `setTitle` 供限时练习切换阶段。
+- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。组件返回 `setTitle` 供限时练习切换阶段。
 - `shared/` 存放导航、页卡挂载、公共样式和讲台共用的分步播放等逻辑。新增讲台页卡时复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`。图示组用 `lecture-diagram` 做响应式排版；使用分步播放的页卡可直接调用 `registerSlides`，它已接入同一模板。
 - 页卡挂载到各自的 Shadow DOM。页卡内查询以传入的 `shadowRoot` 为范围，沿用现有交互和样式约定。讲台页卡使用大按钮和分步呈现。
 - 讲台的课名显示在左侧目录，右侧直接呈现讲解内容。讲台模板使用课名作为区域的无障碍名称。
+
+## 练习题卡
+
+- 在整道题的容器上标记 `data-exercise-question`。多空题使用 `data-exercise-question="multiple"`，答案输入框使用 `.ans-input`。页卡加载 `shared/exercise-answer.css`，并在题目区域或页卡的 Shadow DOM 上调用一次 `mountExerciseAnswers(root)`。
+- 点题卡时按 DOM 顺序聚焦本题第一个未填写的空格。整题已填时回到第一格。点具体答案格或用 Tab 聚焦时，以该格为输入目标。背景点选使用 `preventScroll`，保持题卡位置稳定。
+- 题卡默认只标出当前答案格。原有整题底色的题卡加上 `data-exercise-question-background`，选中时切换整题底色并加描边。无整题底色的题目保留原有图形和数格底色。
+- 答案格紧贴相邻格边线时，在题目容器上标记 `data-exercise-static-selection`，用静态选中样式保持边线稳定。
+- 网页键盘通过组件的 `active` 读取当前答案格。批量练习用 `selectNext()` 跳到后续未填空格，换题时用 `select(null)` 清除选中或用 `select(input)` 指定起始格。只接受网页键盘的答题框使用 `readonly inputmode="none"`。出题、判分和计时由各页卡负责。
 
 ## 验证
 
@@ -32,6 +40,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 - 修改 JavaScript 后可用 `node --check 路径.js` 做语法检查，再打开 `main.html` 验证受影响的页卡与往返导航。
 - 修改导航配置后，检查分组、顺序和页卡入口。修改交互后，按改动验证换题、重置、重播或答题流程。
+- 修改练习题卡时，检查整题背景点选、直点答案格、Tab 切换、首个未填和全部已填的选格结果，以及网页键盘填答和换题后的选中态。
 - 修改资源路径或脚本加载顺序后，在浏览器中检查本地文件及静态站点子路径下的加载情况。
 - 新增页卡或改动配色、动效时，完成下方「新页卡验收」。
 
@@ -58,7 +67,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 使用原生 `<button>`。普通操作用 `btn ui-button`，开始和下一步加 `ui-button--primary`，提交加 `ui-button--submit`。按钮类型按表单语义使用 `button` 或 `submit`。
 - 讲台和口算练习的主操作共用 `--section-soft` 浅底、`--section-text` 文字和 `--section-action-border` 描边。悬停和按下分别用 `--section-action-hover-text`、`--section-action-active-text` 加深字和边。换题和重播等次要操作用白底灰边。
 - 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`，提交用 `ui-button--submit`。数字键与运算符键复用 `--key-fill`（白底）、`--key-border`（灰边）和 `--text-body`，按下复用悬停的浅灰底。
-- 填空框 `.ans-input` 复用 `shared/exercise-answer.css` 的白底、灰边和深色数字。口算单空题的题卡选中时用 `--section-soft` 浅底和 `--section-action-border` 描边，按格提示的题型用 3px `--section-text` 内描边标出选中格。未选中的格子通过键盘聚焦时沿用 `--focus-ring`，答对和答错分别用双线框和虚线框。
+- 填空框 `.ans-input` 复用 `shared/exercise-answer.css` 的白底、灰边和深色数字。标记了 `data-exercise-question-background` 的题卡选中时使用 `--section-action-border` 描边和 `--section-soft` 浅底。无整题底色或多空的题目用 `--section-text` 标出当前答案格。未选中的格子通过键盘聚焦时沿用 `--focus-ring`，答对和答错分别用双线框和虚线框。
 - 普通 `ui-button--primary` 默认取品牌绿。新游戏页卡需要蓝色主按钮时，在 `shared/button-feedback.css` 为游戏容器接上 `--section-*` 的底色、文字、边框和交互状态。
 - 保留键盘焦点提示。
 
@@ -69,7 +78,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
 | 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
-| 选中答案 | `shared/exercise-answer.css` 的 `.ans-input.selected` | `answer-select`，`180ms ease-out`。 |
+| 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |
 | 折叠外壳侧栏 | `shared/app.css` 的 `.app`、`shared/app.js` 的 `setCollapsed` | `280ms` 网格列过渡。 |
