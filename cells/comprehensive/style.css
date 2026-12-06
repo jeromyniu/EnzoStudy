@@ -81,19 +81,6 @@
 
         /* 二、分与合 */
         .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 24px 14px; }
-        .ftree { text-align: center; }
-        .ftop { display: flex; justify-content: center; }
-        .ftree .num {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 50px; height: 46px; border: 2px solid var(--border-strong);
-            border-radius: 6px; font-size: 23px; font-weight: bold; color: var(--text-body);
-            background: var(--surface-inset);
-        }
-        .ftop .num { background-color: var(--section-soft); }
-        .fconn { height: 14px; position: relative; width: 100%; }
-        .fconn svg { width: 100%; height: 100%; display: block; overflow: visible; }
-        .fconn line { stroke: var(--border-strong); stroke-width: 2; }
-        .fchildren { display: flex; justify-content: space-between; padding: 0 20%; margin-top: 0; }
 
         /* 三、找规律 */
         .pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px 14px; }

@@ -164,7 +164,7 @@ cells.commutativeAddition = {
       swapOrder = [second, first];
       showAddend(left, second);
       showAddend(right, first);
-      await emphasizeTenFrameTotal(swapEquation.totalField, signal);
+      await emphasizeTeachingNumber(swapEquation.totalField, signal);
     }
 
     async function play(button, animation) {

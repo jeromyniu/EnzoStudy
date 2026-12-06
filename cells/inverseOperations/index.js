@@ -1,207 +1,175 @@
 cells.inverseOperations = {
-  styles: ['shared/lecture.css', 'cells/inverseOperations/style.css'],
+  styles: ['shared/lecture.css', 'shared/number-bond.css', 'cells/inverseOperations/style.css'],
   template: cellTemplates.inverseOperations,
 
   mount(shadowRoot, window) {
-    const document = window.document;
-    const get = name => shadowRoot.getElementById('inverse-' + name);
-    const next = get('next');
-    const replay = get('replay');
-    const step = get('step');
-    const equation = get('equation');
+    const { ownerDocument: document } = shadowRoot;
+    const step = shadowRoot.getElementById('inverse-step');
+    const next = shadowRoot.getElementById('inverse-next');
+    const play = shadowRoot.getElementById('inverse-play');
+    const [whole, leftPart, rightPart] = shadowRoot.querySelectorAll('.number-bond-number');
+    const wholeDots = shadowRoot.getElementById('inverse-whole-dots');
+    const leftDots = shadowRoot.getElementById('inverse-left-dots');
+    const rightDots = shadowRoot.getElementById('inverse-right-dots');
+    const equations = shadowRoot.getElementById('inverse-equations');
 
-    function makeTray(name, label, count, columns) {
-      const slots = Array.from({ length: count }, () => makeTenCell(document));
-      const container = get(name);
-      container.style.setProperty('--inverse-columns', columns);
-      container.replaceChildren(...slots);
-      return { slots, label, heading: get(name + '-label') };
-    }
-
-    function makeGroup(color, label, count) {
-      const tray = makeTray(color, label, count, Math.min(count, 4));
-      const dots = Array.from({ length: count }, () => makeTenCell(document, color).firstElementChild);
-      return { tray, dots };
-    }
+    equations.innerHTML = ['+', '−', '+', '−'].map(operator => {
+      const slot = '<span class="inverse-slot"></span>';
+      return `<li class="inverse-equation">${slot}<span>${operator}</span>${slot}<span>=</span>${slot}</li>`;
+    }).join('');
+    const rows = Array.from(equations.children, row => Array.from(row.querySelectorAll('.inverse-slot')));
+    const [firstAddend, secondAddend, firstSum] = rows[0];
+    const [swappedFirst, swappedSecond, swappedSum] = rows[2];
+    const sources = [
+      [leftPart, rightPart, whole],
+      [firstSum, firstAddend, secondAddend],
+      [rightPart, leftPart, whole],
+      [swappedSum, swappedFirst, swappedSecond]
+    ];
+    const slots = [leftPart, rightPart, ...rows.flat()];
+    const stepCount = 1 + rows.length;
 
     const examples = [];
-    for (let first = 1; first < 6; first++) {
-      for (let second = first + 1; second <= 6 && first + second <= 10; second++) {
-        examples.push([first, second]);
+    for (let left = 1; left < 6; left++) {
+      for (let right = left + 1; right <= 6 && left + right <= 10; right++) {
+        examples.push([left, right]);
       }
     }
-    let example;
-    let remaining = [];
-    let whole, groups, steps;
-    let index = 0;
+    let example = examples.find(([left, right]) => left === 4 && right === 6);
+    let remaining = examples.filter(pair => pair !== example);
+    let board;
+    let completedSteps = 0;
     let playback;
 
-    function makeSteps(green, blue, facts) {
-      const first = green.dots.length;
-      const second = blue.dots.length;
-      const total = first + second;
-      return [
-        {
-          inside: [green, blue],
-          text: `框里一共有 ${total} 个圆点。我们把它们分成两组。`,
-          math: `一共 ${total} 个`,
-          action: `把 ${total} 个分开`,
-          frames: [
-            { text: `把 ${first} 个绿点和 ${second} 个蓝点放到框外。`, moves: [[green, green.tray], [blue, blue.tray]] }
-          ]
-        },
-        {
-          inside: [],
-          text: `${total} 个圆点分成了 ${first} 个和 ${second} 个。把两组合起来，会有几个？`,
-          math: `${total} 分成 ${first} 和 ${second}`,
-          action: `合起来看 ${first} 加 ${second}`,
-          question: `${first} + ${second} = ？`,
-          frames: [
-            { text: `先放进 ${first} 个绿点。`, moves: [[green, whole]] },
-            { text: `框里有 ${first} 个，再放进 ${second} 个蓝点。`, moves: [[blue, whole, first]] }
-          ]
-        },
-        {
-          inside: [green, blue],
-          text: `先放进 ${first} 个，再放进 ${second} 个，框里一共有 ${total} 个。`,
-          math: facts.addBlue,
-          action: `从 ${total} 个里拿走 ${second} 个`,
-          question: `${total} − ${second} = ？`,
-          frames: [
-            { text: `从 ${total} 个里拿走刚放进去的 ${second} 个蓝点。`, moves: [[blue, blue.tray]] }
-          ]
-        },
-        {
-          inside: [green],
-          text: `拿走刚放进去的 ${second} 个，框里又剩下原来的 ${first} 个。`,
-          math: facts.subtractBlue,
-          action: `换个顺序，看 ${second} 加 ${first}`,
-          question: `${second} + ${first} = ？`,
-          frames: [
-            { text: `把 ${first} 个绿点移到框外，换另一组先进框。`, moves: [[green, green.tray]] },
-            { text: `这次先放进 ${second} 个蓝点。`, moves: [[blue, whole]] },
-            { text: `框里有 ${second} 个，再放进 ${first} 个绿点。`, moves: [[green, whole, second]] }
-          ]
-        },
-        {
-          inside: [blue, green],
-          text: `先放进 ${second} 个，再放进 ${first} 个，框里还是 ${total} 个。`,
-          math: facts.addGreen,
-          action: `从 ${total} 个里拿走 ${first} 个`,
-          question: `${total} − ${first} = ？`,
-          frames: [
-            { text: `从 ${total} 个里拿走刚放进去的 ${first} 个绿点。`, moves: [[green, green.tray]] }
-          ]
-        },
-        {
-          inside: [blue],
-          text: `拿走刚放进去的 ${first} 个，框里又剩下原来的 ${second} 个。`
-        }
+    function makePartDots(tray, count) {
+      const cells = Array.from({ length: count }, () => makeTenCell(document));
+      tray.style.setProperty('--inverse-dot-count', count);
+      tray.replaceChildren(...cells);
+      return cells;
+    }
+
+    function resetBoard() {
+      const [left, right] = example;
+      const total = left + right;
+      const wholeCells = Array.from({ length: 10 }, (_, index) => {
+        if (index >= total) return makeTenCell(document);
+        return makeTenCell(document, index < left ? 'green' : 'blue');
+      });
+      const leftCells = makePartDots(leftDots, left);
+      const rightCells = makePartDots(rightDots, right);
+      wholeDots.replaceChildren(...wholeCells);
+      whole.textContent = total;
+      step.textContent = `先看圆点，一共有 ${total} 个。`;
+      for (const slot of slots) {
+        slot.textContent = '';
+        slot.removeAttribute('data-filled');
+        slot.setAttribute('role', 'img');
+        slot.setAttribute('aria-label', '空格');
+      }
+      return { wholeCells, leftCells, rightCells };
+    }
+
+    function fillSlot(slot, value) {
+      slot.textContent = value;
+      slot.setAttribute('data-filled', '');
+      slot.removeAttribute('role');
+      slot.removeAttribute('aria-label');
+    }
+
+    async function splitDots({ wholeCells, leftCells, rightCells }, signal) {
+      const [left, right] = example;
+      step.textContent = `把 ${left} 个圆点移到左边。`;
+      await moveNumberBondDots(wholeCells.slice(0, left), leftCells, signal);
+      if (signal.aborted) return;
+      fillSlot(leftPart, left);
+
+      step.textContent = `把剩下的 ${right} 个圆点移到右边。`;
+      await moveNumberBondDots(wholeCells.slice(left, left + right), rightCells, signal);
+      if (signal.aborted) return;
+      fillSlot(rightPart, right);
+      step.textContent = `${left + right} 可以分成 ${left} 和 ${right}。`;
+    }
+
+    async function deriveEquation(rowIndex, signal) {
+      const [left, right] = example;
+      const explanations = [
+        `${left + right} 可以分成 ${left} 和 ${right}。把两部分加起来。`,
+        `用第一道加法里的总数减去 ${left}。`,
+        `从分成图先取 ${right}，再取 ${left}，合起来还是 ${left + right}。`,
+        `用第二道加法里的总数减去 ${right}。`
       ];
+      step.textContent = explanations[rowIndex];
+      for (const [index, slot] of rows[rowIndex].entries()) {
+        const source = sources[rowIndex][index];
+        await flyNumberBondValue(source, slot, signal);
+        if (signal.aborted) return;
+        fillSlot(slot, source.textContent);
+      }
     }
 
-    function resetExample() {
+    function setPlaying(playing) {
+      for (const button of [next, play]) {
+        button.classList.toggle('disabled', playing);
+        button.setAttribute('aria-disabled', String(playing));
+      }
+    }
+
+    function cancelPlayback() {
       playback?.abort();
-      const [first, second] = example;
-      const total = first + second;
-      whole = makeTray('whole', '框里', total, total <= 7 ? total : 5);
-      const green = makeGroup('green', '框外的绿点', first);
-      const blue = makeGroup('blue', '框外的蓝点', second);
-      groups = [green, blue];
-
-      const facts = {
-        addBlue: `${first} + ${second} = ${total}`,
-        subtractBlue: `${total} − ${second} = ${first}`,
-        addGreen: `${second} + ${first} = ${total}`,
-        subtractGreen: `${total} − ${first} = ${second}`
-      };
-      get('facts').replaceChildren(...Object.values(facts).map(math => {
-        const item = document.createElement('li');
-        item.className = 'ten-total';
-        item.textContent = math;
-        return item;
-      }));
-      steps = makeSteps(green, blue, facts);
-      index = 0;
-      render();
+      playback = null;
+      setPlaying(false);
     }
 
-    function updateCounts() {
-      for (const tray of [whole, ...groups.map(group => group.tray)]) {
-        const count = tray.slots.filter(slot => slot.firstElementChild).length;
-        tray.heading.textContent = `${tray.label} · ${count} 个`;
-      }
+    function showExample() {
+      cancelPlayback();
+      board = resetBoard();
+      completedSteps = 0;
+      next.textContent = '下一步';
+      play.textContent = '连续播放';
     }
 
-    function render() {
-      const { inside, text, math, action } = steps[index];
-      let offset = 0;
-      for (const group of inside) {
-        group.dots.forEach(dot => whole.slots[offset++].appendChild(dot));
-      }
-      for (const group of groups) {
-        if (!inside.includes(group)) {
-          group.dots.forEach((dot, i) => group.tray.slots[i].appendChild(dot));
-        }
-      }
-      updateCounts();
-      step.textContent = text;
-      equation.textContent = math || '';
-      equation.hidden = !action;
-      get('summary').hidden = !!action;
-      next.textContent = action || '';
-      next.hidden = !action;
-      replay.hidden = index === 0;
-    }
-
-    next.onclick = async () => {
-      const { frames, question } = steps[index];
-      if (playback || !frames) return;
+    async function playSteps(count) {
+      if (playback) return;
+      if (completedSteps === stepCount) showExample();
+      const end = Math.min(completedSteps + count, stepCount);
       playback = new window.AbortController();
       const { signal } = playback;
-      next.disabled = true;
-      if (question) equation.textContent = question;
+      setPlaying(true);
+
       try {
-        for (const { text, moves } of frames) {
-          step.textContent = text;
-          await Promise.all(moves.flatMap(([group, tray, offset = 0]) =>
-            group.dots.map((dot, i) => moveTenDot(dot, tray.slots[offset + i], undefined, signal))));
+        while (completedSteps < end) {
+          if (completedSteps === 0) {
+            await splitDots(board, signal);
+          } else {
+            await deriveEquation(completedSteps - 1, signal);
+          }
           if (signal.aborted) return;
-          updateCounts();
+          completedSteps++;
         }
-        index++;
+        if (completedSteps === stepCount) {
+          step.textContent = '两部分相加得总数，总数减去一部分就得另一部分。';
+          next.textContent = '从头看';
+          play.textContent = '连续重播';
+        }
       } finally {
-        playback = null;
-        next.disabled = false;
-        render();
-        if (!shadowRoot.host.hidden) (next.hidden ? replay : next).focus();
+        if (!signal.aborted) cancelPlayback();
       }
-    };
-
-    replay.onclick = () => {
-      index = 0;
-      if (playback) {
-        playback.abort();
-      } else {
-        render();
-        next.focus();
-      }
-    };
-
-    function chooseExample() {
-      if (!remaining.length) remaining = examples.slice();
-      const choices = remaining.filter(pair => pair !== example);
-      example = choices[Math.floor(Math.random() * choices.length)];
-      remaining.splice(remaining.indexOf(example), 1);
-      resetExample();
     }
 
-    get('new').onclick = () => {
-      chooseExample();
-      if (!playback) next.focus();
+    next.onclick = () => playSteps(1);
+    play.onclick = () => playSteps(stepCount);
+
+    shadowRoot.getElementById('inverse-new').onclick = () => {
+      if (!remaining.length) remaining = examples.filter(pair => pair !== example);
+      const index = Math.floor(Math.random() * remaining.length);
+      [example] = remaining.splice(index, 1);
+      showExample();
     };
 
-    shadowRoot.host.addEventListener('study-cell-hide', () => playback?.abort());
-    shadowRoot.host.addEventListener('study-cell-open', chooseExample);
+    shadowRoot.host.addEventListener('study-cell-hide', () => {
+      if (playback) showExample();
+    });
+
+    showExample();
   }
 };

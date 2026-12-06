@@ -1,0 +1,52 @@
+.number-bond-whole {
+  display: flex;
+  justify-content: center;
+}
+
+.number-bond-number {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 46px;
+  border: 2px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--text-body);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.number-bond-whole .number-bond-number {
+  background: var(--section-soft);
+}
+
+.number-bond-branches {
+  display: block;
+  width: 100%;
+  height: 14px;
+  overflow: visible;
+}
+
+.number-bond-branches path {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.number-bond-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  padding-inline: 10%;
+}
+
+.number-bond-flight {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--section-text);
+  pointer-events: none;
+}

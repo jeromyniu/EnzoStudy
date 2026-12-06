@@ -54,12 +54,12 @@ async function moveTenDot(dot, destination, duration = 850, signal) {
 }
 
 // Give the group time to land together before showing how the dots make an addend.
-function moveTenFrameGroup(sources, destinations, signal) {
+function moveTenFrameGroup(sources, destinations, signal, duration = 1050) {
   return Promise.all(sources.map((source, index) =>
-    moveTenDot(source.firstElementChild, destinations[index], 1050, signal)));
+    moveTenDot(source.firstElementChild, destinations[index], duration, signal)));
 }
 
-async function finishTenFrameAnimations(animations, signal) {
+async function finishTeachingAnimations(animations, signal) {
   const cancel = () => animations.forEach(animation => animation.cancel());
   signal?.addEventListener('abort', cancel, { once: true });
   try {
@@ -96,7 +96,7 @@ async function gatherTenFrameDots(sources, destination, signal) {
   });
 
   try {
-    await finishTenFrameAnimations(flights.map(({ animation }) => animation), signal);
+    await finishTeachingAnimations(flights.map(({ animation }) => animation), signal);
   } finally {
     for (const { dot } of flights) dot.remove();
   }
@@ -122,17 +122,17 @@ async function swapTenFrameAddends(left, right, signal) {
     return addend.animate(frames, { duration: 1600, easing: 'ease-in-out', fill: 'both' });
   });
 
-  await finishTenFrameAnimations(animations, signal);
+  await finishTeachingAnimations(animations, signal);
 }
 
-// Once both addends have landed, emphasize the sum once over 380ms with
-// ease-in-out. The tile returns to its original size on finish or cancellation.
-async function emphasizeTenFrameTotal(total, signal) {
-  if (signal?.aborted || typeof total.animate !== 'function') return;
-  const animation = total.animate([
+// Enlarge the number once over 380ms with ease-in-out. The tile returns
+// to its original size on finish or cancellation.
+async function emphasizeTeachingNumber(number, signal) {
+  if (signal?.aborted || typeof number.animate !== 'function') return;
+  const animation = number.animate([
     { transform: 'scale(1)' },
     { transform: 'scale(1.1)' },
     { transform: 'scale(1)' }
   ], { duration: 380, easing: 'ease-in-out' });
-  await finishTenFrameAnimations([animation], signal);
+  await finishTeachingAnimations([animation], signal);
 }

@@ -1,32 +1,24 @@
-cellTemplates.inverseOperations = lectureTemplate('加减法的关系', {
+cellTemplates.inverseOperations = lectureTemplate(CELL_CONFIG.inverseOperations.title, {
   content: `
-    <h2>加减法的关系</h2>
-    <p id="inverse-step" role="status"></p>
-    <div class="lecture-diagram inverse-diagram">
-      <div class="inverse-tray inverse-whole">
-        <p class="inverse-label" id="inverse-whole-label"></p>
-        <div class="inverse-slots" id="inverse-whole" aria-hidden="true"></div>
-      </div>
-      <div class="lecture-diagram inverse-parts">
-        <div class="inverse-tray">
-          <p class="inverse-label" id="inverse-green-label"></p>
-          <div class="inverse-slots" id="inverse-green" aria-hidden="true"></div>
-        </div>
-        <div class="inverse-tray">
-          <p class="inverse-label" id="inverse-blue-label"></p>
-          <div class="inverse-slots" id="inverse-blue" aria-hidden="true"></div>
-        </div>
-      </div>
+    <h2>${CELL_CONFIG.inverseOperations.title}</h2>
+    <p class="inverse-step" id="inverse-step" role="status"></p>
+    <div class="inverse-diagram">
+      ${numberBondTemplate(
+        `<div class="inverse-quantity">
+          <div class="ten-frame inverse-whole-dots" id="inverse-whole-dots" aria-hidden="true"></div>
+          ${numberBondNumber()}
+        </div>`,
+        ...['left', 'right'].map(part => `<div class="inverse-quantity">
+          ${numberBondNumber()}
+          <div class="inverse-part-dots" id="inverse-${part}-dots" aria-hidden="true"></div>
+        </div>`)
+      )}
     </div>
-    <p class="ten-total" id="inverse-equation"></p>
-    <div id="inverse-summary" hidden>
-      <p>加进去几个，再减掉同样多，就回到原来的数量。</p>
-      <ul class="inverse-equations" id="inverse-facts" role="list"></ul>
-    </div>
+    <ul class="inverse-equations" id="inverse-equations" aria-label="四个加减算式" role="list"></ul>
   `,
   actions: `
-    <button class="btn ui-button ui-button--primary" type="button" id="inverse-next"></button>
-    <button class="btn ui-button" type="button" id="inverse-replay" hidden>从头再看</button>
+    <button class="btn ui-button ui-button--primary" type="button" id="inverse-next">下一步</button>
+    <button class="btn ui-button" type="button" id="inverse-play">连续播放</button>
     <button class="btn ui-button" type="button" id="inverse-new">换一题</button>
   `
 });

@@ -1,5 +1,5 @@
 cells.comprehensive = {
-  styles: ['shared/exercise-keypad.css', 'cells/comprehensive/style.css', 'shared/exercise-answer.css'],
+  styles: ['shared/exercise-keypad.css', 'shared/number-bond.css', 'cells/comprehensive/style.css', 'shared/exercise-answer.css'],
   template: cellTemplates.comprehensive,
   mount(shadowRoot, window) {
     (function(document, window){
@@ -18,7 +18,6 @@ cells.comprehensive = {
                 const cls = type === 'op' ? 'ans-input op-input' : 'ans-input';
                 return `<input type="text" class="form-control ${cls}" id="${id}" data-id="${id}" aria-label="${label}" readonly inputmode="none" onclick="pgC_selectBox('${id}')">`;
             }
-            function pgC_numBox(n) { return `<span class="num">${n}</span>`; }
 
             // 两类加减法算式分别留空得数和左边的数。
             function pgC_buildCalc({ isAdd = Math.random() > 0.5, missingOperand = false } = {}) {
@@ -64,20 +63,8 @@ cells.comprehensive = {
                 const a = rand(1, total - 1);
                 const b = total - a;
                 const hide = rand(0, 2); // 0 挖总数, 1 挖左, 2 挖右
-                let top, left, right;
-                if (hide === 0) { top = pgC_makeInput(total); left = pgC_numBox(a); right = pgC_numBox(b); }
-                else if (hide === 1) { top = pgC_numBox(total); left = pgC_makeInput(a); right = pgC_numBox(b); }
-                else { top = pgC_numBox(total); left = pgC_numBox(a); right = pgC_makeInput(b); }
-                return `<div class="ftree">
-                    <div class="ftop">${top}</div>
-                    <div class="fconn">
-                        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                            <line x1="50" y1="0" x2="38" y2="100"></line>
-                            <line x1="50" y1="0" x2="62" y2="100"></line>
-                        </svg>
-                    </div>
-                    <div class="fchildren">${left}${right}</div>
-                </div>`;
+                return numberBondTemplate(...[total, a, b].map((value, index) =>
+                    index === hide ? pgC_makeInput(value) : numberBondNumber(value)));
             }
 
             // 三、找规律：5项等差数列，随机挖2空
@@ -243,7 +230,7 @@ cells.comprehensive = {
     window.pgC_inputSymbol = pgC_inputSymbol;
     window.pgC_jumpNext = pgC_jumpNext;
     window.pgC_makeInput = pgC_makeInput;
-    window.pgC_numBox = pgC_numBox;
+    window.pgC_numBox = numberBondNumber;
     window.pgC_renderAll = pgC_renderAll;
     window.pgC_resetAll = pgC_resetAll;
     window.pgC_selectBox = pgC_selectBox;

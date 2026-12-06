@@ -1,47 +1,107 @@
+.lecture-content > .inverse-step {
+  margin: 8px 0 0;
+  min-height: 3em;
+}
+
 .inverse-diagram {
-  max-width: 38rem;
-  margin: 14px 0;
+  --inverse-dot-size: clamp(15px, 4.5vw, 19px);
+  width: min(100%, 21rem);
+  margin: 12px auto 14px;
 }
 
-.inverse-diagram > div { flex-basis: 100%; }
-.inverse-parts > div { flex-basis: 100px; }
-
-.inverse-tray {
-  padding: clamp(8px, 2vw, 14px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--surface-inset);
-}
-
-.inverse-whole {
-  border-color: var(--section-text);
-  background: var(--section-soft);
-}
-
-.inverse-label {
-  margin: 0 0 6px;
-  font-weight: 700;
-}
-
-.inverse-slots {
+.inverse-quantity {
   display: grid;
-  grid-template-columns: repeat(var(--inverse-columns), minmax(0, 36px));
+  justify-items: center;
   gap: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
-#inverse-equation, .inverse-equations { max-width: 38rem; }
+.inverse-diagram .number-bond-number {
+  width: 52px;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 25px;
+}
+
+.inverse-diagram .number-bond-number:empty {
+  border-style: dashed;
+}
+
+.inverse-diagram .number-bond-branches {
+  height: 18px;
+}
+
+.inverse-whole-dots {
+  grid-template-columns: repeat(5, var(--inverse-dot-size));
+  gap: 3px;
+}
+
+.inverse-part-dots {
+  display: grid;
+  grid-template-columns: repeat(var(--inverse-dot-count), minmax(0, var(--inverse-dot-size)));
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: var(--inverse-dot-size);
+}
 
 .inverse-equations {
   display: grid;
+  /* Fill each column in playback order: addition above its inverse subtraction. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: clamp(6px, 2vw, 12px);
+  max-width: 36rem;
   padding: 0;
-  margin: 0;
+  margin: 0 auto;
   list-style: none;
 }
 
-.inverse-equations .ten-total {
-  margin: 0;
-  padding: 6px 4px;
-  font-size: clamp(18px, 4.5vw, 26px);
+.inverse-equation {
+  display: grid;
+  grid-template-columns: minmax(0, 2.75rem) auto minmax(0, 2.75rem) auto minmax(0, 2.75rem);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(2px, 0.65vw, 8px);
+  min-width: 0;
+  padding-block: clamp(3px, 1vw, 7px);
+  padding-inline: clamp(2px, 0.7vw, 7px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-inset);
+  color: var(--text-body);
+  font-size: clamp(16px, 5vw, 27px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.inverse-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  line-height: 1;
+  border: 2px dashed var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-card);
+}
+
+.inverse-slot[data-filled] {
+  border-style: solid;
+}
+
+.lecture-page:has(.inverse-diagram) .actions {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+@media (max-width: 360px) {
+  .lecture-page:has(.inverse-diagram) .actions .ui-button {
+    --bs-btn-padding-x: 6px;
+  }
 }
