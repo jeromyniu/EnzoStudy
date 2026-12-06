@@ -97,6 +97,7 @@ function openItem(item){
     host.hidden = hidden;
     if (hidden) host.dispatchEvent(new Event('study-cell-hide'));
   });
+  mounted[item.id]?.dispatchEvent(new Event('study-cell-open'));
   try{ localStorage.setItem('study-center-current', item.id); }catch(e){}
   renderNav();
 }

@@ -1,0 +1,47 @@
+.inverse-diagram {
+  max-width: 38rem;
+  margin: 14px 0;
+}
+
+.inverse-diagram > div { flex-basis: 100%; }
+.inverse-parts > div { flex-basis: 100px; }
+
+.inverse-tray {
+  padding: clamp(8px, 2vw, 14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-inset);
+}
+
+.inverse-whole {
+  border-color: var(--section-text);
+  background: var(--section-soft);
+}
+
+.inverse-label {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.inverse-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--inverse-columns), minmax(0, 36px));
+  gap: 4px;
+}
+
+#inverse-equation, .inverse-equations { max-width: 38rem; }
+
+.inverse-equations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.inverse-equations .ten-total {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: clamp(18px, 4.5vw, 26px);
+}
