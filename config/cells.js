@@ -1,5 +1,6 @@
 // 页卡显示信息，键名与 cells/ 下的页卡 ID 一致。
 const CELL_CONFIG = {
+  commutativeAddition: {icon:'🔁',title:'加法交换律',desc:'换个顺序，总数一样'},
   makeTen: {icon:'🔟',title:'凑十法',desc:'十格框动画'},
   placeValue: {icon:'🟩',title:'认识十位和个位',desc:'把十个一圈成一组'},
   subtractTen: {icon:'➖',title:'跨十减法',desc:'先减到 10'},

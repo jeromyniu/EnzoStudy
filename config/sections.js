@@ -1,6 +1,6 @@
 // 数组顺序决定栏目和页卡顺序。移动页卡时，把它的 ID 移到目标栏目的 cellIds。
 const SECTIONS = [
-  { id: 'lectures', title: '讲台', cellIds: ['makeTen', 'placeValue', 'subtractTen', 'inverseOperations'] },
+  { id: 'lectures', title: '讲台', cellIds: ['commutativeAddition', 'makeTen', 'placeValue', 'subtractTen', 'inverseOperations'] },
   { id: 'practice', title: '口算练习', cellIds: ['addsub', 'timedAddsub', 'comprehensive'] },
   { id: 'games', title: '益智游戏', cellIds: ['sudoku', 'soundMemory'] }
 ];

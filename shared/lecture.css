@@ -23,6 +23,14 @@
 .ten-cell { display:grid; place-items:center; aspect-ratio:1; border:2px solid var(--border-strong); border-radius:7px; background:var(--surface-card); }
 .ten-dot { width:68%; aspect-ratio:1; border-radius:50%; background:var(--section-mark); }
 .ten-dot-moving { position: relative; z-index: 1; }
+.ten-dot-transfer {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  outline: 1px solid var(--surface-card);
+  pointer-events: none;
+}
 .ten-dot.blue {
   display: grid;
   place-items: center;
