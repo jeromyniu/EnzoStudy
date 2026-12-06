@@ -13,9 +13,9 @@ button:enabled:is(:active, .is-touch-pressed) {
 
 /* Shared action buttons. Keypads and selectors keep their own layout. */
 .btn.ui-button {
-  --study-button-bg: #fff;
-  --study-button-border: #78998d;
-  --study-button-color: #17392e;
+  --study-button-bg: var(--action-secondary-fill);
+  --study-button-border: var(--border-control);
+  --study-button-color: var(--text-muted);
   --bs-btn-padding-y: 8px;
   --bs-btn-padding-x: 16px;
   --bs-btn-border-width: 2px;
@@ -39,9 +39,9 @@ button:enabled:is(:active, .is-touch-pressed) {
 }
 
 .btn.ui-button--primary {
-  --study-button-bg: #205f4a;
-  --study-button-border: #205f4a;
-  --study-button-color: #fff;
+  --study-button-bg: var(--brand-fill);
+  --study-button-border: var(--brand-fill);
+  --study-button-color: var(--brand-on-fill);
 }
 
 :is(.lecture-page, .exercise-buttons) .btn.ui-button {
@@ -83,7 +83,7 @@ button:enabled:is(:active, .is-touch-pressed) {
 }
 
 button:focus-visible, .btn:focus-visible {
-  outline: 3px solid var(--study-button-focus-color, #285dba);
+  outline: 3px solid var(--study-button-focus-color, var(--focus-ring));
   outline-offset: 2px;
   box-shadow: none;
 }

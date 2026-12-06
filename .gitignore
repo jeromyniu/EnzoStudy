@@ -19,3 +19,7 @@ Icon[[:cntrl:]]
 
 # Versioned static release output
 /dist/
+
+### WorkBuddy
+# Agent workspace data: memory logs, temp files, local session state
+.workbuddy/
