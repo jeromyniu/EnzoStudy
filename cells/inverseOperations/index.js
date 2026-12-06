@@ -30,20 +30,20 @@ cells.inverseOperations = {
     const stepCount = 1 + rows.length;
 
     const examples = [];
-    for (let left = 1; left < 6; left++) {
-      for (let right = left + 1; right <= 6 && left + right <= 10; right++) {
-        examples.push([left, right]);
+    for (let total = 3; total <= 10; total++) {
+      for (let smaller = 1; smaller * 2 < total; smaller++) {
+        examples.push([smaller, total - smaller]);
       }
     }
-    let example = examples.find(([left, right]) => left === 4 && right === 6);
-    let remaining = examples.filter(pair => pair !== example);
+    let example;
+    let remaining = [];
     let board;
     let completedSteps = 0;
     let playback;
 
     function makePartDots(tray, count) {
       const cells = Array.from({ length: count }, () => makeTenCell(document));
-      tray.style.setProperty('--inverse-dot-count', count);
+      tray.style.setProperty('--inverse-dot-columns', count > 6 ? 5 : count);
       tray.replaceChildren(...cells);
       return cells;
     }
@@ -159,17 +159,22 @@ cells.inverseOperations = {
     next.onclick = () => playSteps(1);
     play.onclick = () => playSteps(stepCount);
 
-    shadowRoot.getElementById('inverse-new').onclick = () => {
-      if (!remaining.length) remaining = examples.filter(pair => pair !== example);
-      const index = Math.floor(Math.random() * remaining.length);
-      [example] = remaining.splice(index, 1);
+    function chooseExample() {
+      if (!remaining.length) remaining = examples.slice();
+      const choices = remaining.filter(pair => !example || !pair.every(part => example.includes(part)));
+      const pair = choices[Math.floor(Math.random() * choices.length)];
+      remaining.splice(remaining.indexOf(pair), 1);
+      const [smaller, larger] = pair;
+      example = Math.random() < 0.5 ? [smaller, larger] : [larger, smaller];
       showExample();
-    };
+    }
+
+    shadowRoot.getElementById('inverse-new').onclick = chooseExample;
 
     shadowRoot.host.addEventListener('study-cell-hide', () => {
       if (playback) showExample();
     });
 
-    showExample();
+    chooseExample();
   }
 };

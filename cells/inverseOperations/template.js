@@ -1,7 +1,6 @@
 cellTemplates.inverseOperations = lectureTemplate(CELL_CONFIG.inverseOperations.title, {
   content: `
-    <h2>${CELL_CONFIG.inverseOperations.title}</h2>
-    <p class="inverse-step" id="inverse-step" role="status"></p>
+    <p class="visually-hidden" id="inverse-step" role="status"></p>
     <div class="inverse-diagram">
       ${numberBondTemplate(
         `<div class="inverse-quantity">

@@ -1,6 +1,5 @@
 cellTemplates.placeValue = lectureTemplate('认识十位和个位', {
   content: `
-  <h2 id="place-title">认识十位和个位</h2>
   <p id="place-step" role="status"></p>
   <div class="lecture-diagram place-diagram">
     <div>

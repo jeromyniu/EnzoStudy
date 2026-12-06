@@ -16,7 +16,6 @@ function registerSlides(id, {title, slides: initialSlides = [], questions}) {
     styles: ['shared/lecture.css', 'shared/slides.css'],
     template: lectureTemplate(title, {
       content: `
-      <h2>${title}</h2>
       <p id="lesson-step" role="status"></p>
       <div class="lesson-visual" id="lesson-visual"></div>
       <p class="ten-total" id="lesson-math"></p>

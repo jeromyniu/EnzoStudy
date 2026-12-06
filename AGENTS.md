@@ -24,6 +24,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键，回调处理当前输入目标与规则。组件返回 `setTitle` 供限时练习切换阶段。
 - `shared/` 存放导航、页卡挂载、公共样式和讲台共用的分步播放等逻辑。新增讲台页卡时复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`。图示组用 `lecture-diagram` 做响应式排版；使用分步播放的页卡可直接调用 `registerSlides`，它已接入同一模板。
 - 页卡挂载到各自的 Shadow DOM。页卡内查询以传入的 `shadowRoot` 为范围，沿用现有交互和样式约定。讲台页卡使用大按钮和分步呈现。
+- 讲台的课名显示在左侧目录，右侧直接呈现讲解内容。讲台模板使用课名作为区域的无障碍名称。
 
 ## 验证
 

@@ -1,12 +1,7 @@
-.lecture-content > .inverse-step {
-  margin: 8px 0 0;
-  min-height: 3em;
-}
-
 .inverse-diagram {
   --inverse-dot-size: clamp(15px, 4.5vw, 19px);
   width: min(100%, 21rem);
-  margin: 12px auto 14px;
+  margin: 0 auto 14px;
 }
 
 .inverse-quantity {
@@ -32,6 +27,10 @@
   height: 18px;
 }
 
+.inverse-diagram .number-bond-parts {
+  align-items: start;
+}
+
 .inverse-whole-dots {
   grid-template-columns: repeat(5, var(--inverse-dot-size));
   gap: 3px;
@@ -39,12 +38,12 @@
 
 .inverse-part-dots {
   display: grid;
-  grid-template-columns: repeat(var(--inverse-dot-count), minmax(0, var(--inverse-dot-size)));
+  grid-template-columns: repeat(var(--inverse-dot-columns), minmax(0, var(--inverse-dot-size)));
+  grid-auto-rows: var(--inverse-dot-size);
   justify-content: center;
   align-items: center;
   gap: 3px;
   width: 100%;
-  height: var(--inverse-dot-size);
 }
 
 .inverse-equations {

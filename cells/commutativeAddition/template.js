@@ -10,7 +10,6 @@ const commutativeEquation = name => `
 
 cellTemplates.commutativeAddition = lectureTemplate('加法交换律', {
   content: `
-    <h2>加法交换律</h2>
     <p class="visually-hidden" id="commutative-step" role="status"></p>
     <div class="commutative-diagram">
       <div class="lecture-diagram commutative-groups">
