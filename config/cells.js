@@ -5,9 +5,10 @@ const CELL_CONFIG = {
   placeValue: {icon:'🟩',title:'认识十位和个位',desc:'把十个一圈成一组'},
   subtractTen: {icon:'➖',title:'跨十减法',desc:'先减到 10'},
   inverseOperations: {icon:'🔄',title:'加减互逆',desc:'一张分成图 · 四个算式'},
-  addsub: {icon:'➕',title:'10以内加减法',desc:'进位加法 · 10以内减法'},
-  timedAddsub: {icon:'⏱️',title:'10以内加减法 · 计时',desc:'每组 10 题 · 自动换题'},
-  comprehensive: {icon:'🎯',title:'10以内综合练习',desc:'分与合 · 找规律 · 看图列式'},
+  addsub: {icon:'➕',title:'加减法练习',desc:'进位加法 · 10以内减法'},
+  timedAddsub: {icon:'⏱️',title:'加减法 · 计时',desc:'每组 10 题 · 自动换题'},
+  commutativePractice: {icon:'🔁',title:'加法交换律练习',desc:'交换加数 · 算式填空'},
+  comprehensive: {icon:'🎯',title:'综合练习',desc:'分与合 · 找规律 · 看图列式'},
   soundMemory: {icon:'🎵',title:'听声排队',desc:'听声音 · 记顺序'},
   sudoku: {icon:'🧩',title:'快乐数独',desc:'小朋友版数字推理'},
 };

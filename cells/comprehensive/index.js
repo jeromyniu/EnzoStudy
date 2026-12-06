@@ -24,7 +24,7 @@ cells.comprehensive = {
                 let a, b, ans, op;
                 if (isAdd) {
                     a = rand(1, 9);
-                    b = rand(1, 10 - a);
+                    b = rand(1, 9);
                     ans = a + b;
                     op = '+';
                 } else {
@@ -194,7 +194,7 @@ cells.comprehensive = {
 
             function pgC_buildKeypad() {
                 mountExerciseKeypad(document.getElementById('exercise-keypad'), {
-                    maxNumber: 10,
+                    maxNumber: 18,
                     symbols: ['+', '−', '='],
                     title: '👇 点空格后填数字 / 符号',
                     onNumber: pgC_inputDigit,

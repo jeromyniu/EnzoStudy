@@ -1,0 +1,34 @@
+.commutative-practice .commutative-questions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.commutative-practice .commutative-question {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr) auto) minmax(0, 1fr);
+  gap: clamp(2px, 1vw, 7px);
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.commutative-question .ans-input {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 0;
+  font: inherit;
+}
+
+.commutative-question .ans-input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+}
+
+.commutative-question .ans-input.selected:not(.correct, .wrong) {
+  outline: 3px solid var(--section-text);
+  outline-offset: -3px;
+}
+
+.commutative-practice .commutative-feedback {
+  min-height: 3em;
+  margin-bottom: 0;
+}

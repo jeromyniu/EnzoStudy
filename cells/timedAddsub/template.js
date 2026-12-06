@@ -2,7 +2,7 @@ cellTemplates.timedAddsub = `
 <div class="layout exercise-buttons timed-layout">
   <div class="main">
     <div class="exercise-panel card">
-      <h2 class="section-title" id="timed-title">10 以内加减法 · 计时</h2>
+      <h2 class="section-title" id="timed-title">加减法 · 计时</h2>
       <form id="timed-setup">
         <label class="calc-item timed-setting">
           <span>每题</span>

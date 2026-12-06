@@ -38,8 +38,10 @@ cellTemplates.commutativeAddition = lectureTemplate('加法交换律', {
     </div>
   `,
   actions: `
-    <button class="btn ui-button ui-button--primary commutative-control" type="button" id="commutative-next" aria-label="播放算式"><span aria-hidden="true">▶︎</span></button>
-    <button class="btn ui-button ui-button--primary commutative-control" type="button" id="commutative-swap" aria-label="交换加数" hidden><span aria-hidden="true">⇄</span></button>
+    <div class="commutative-primary">
+      <button class="btn ui-button ui-button--primary commutative-control" type="button" id="commutative-next" aria-label="播放算式"><span aria-hidden="true">▶︎</span></button>
+      <button class="btn ui-button ui-button--primary commutative-control" type="button" id="commutative-swap" aria-label="交换加数" hidden><span aria-hidden="true">⇄</span></button>
+    </div>
     <button class="btn ui-button commutative-control" type="button" id="commutative-replay" aria-label="从头再看" hidden><span aria-hidden="true">↺</span></button>
     <button class="btn ui-button commutative-control" type="button" id="commutative-change" aria-label="换一题"><span aria-hidden="true">⏭︎</span></button>
   `

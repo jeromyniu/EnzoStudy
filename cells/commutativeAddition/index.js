@@ -157,7 +157,6 @@ cells.commutativeAddition = {
         showTotal(swapEquation.totalField, results[0].total);
         swapPanel.hidden = false;
       }
-      swapPanel.scrollIntoView({ block: 'nearest' });
       step.textContent = '两个加数顺时针换位。';
       await swapTenFrameAddends(left, right, signal);
       if (signal.aborted) return;
@@ -182,7 +181,7 @@ cells.commutativeAddition = {
           playback = null;
           const focusNextAction = shadowRoot.activeElement === next;
           render();
-          if (focusNextAction && next.hidden) swap.focus();
+          if (focusNextAction && next.hidden) swap.focus({ preventScroll: true });
         }
       }
     }
@@ -205,7 +204,7 @@ cells.commutativeAddition = {
     replay.onclick = () => {
       stopPlayback();
       resetDemo();
-      next.focus();
+      next.focus({ preventScroll: true });
     };
 
     get('change').onclick = loadExample;

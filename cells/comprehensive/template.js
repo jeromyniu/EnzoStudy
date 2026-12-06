@@ -2,7 +2,7 @@ cellTemplates.comprehensive = `
 <div class="layout exercise-buttons">
     <div class="main">
     <div class="exercise-panel card">
-        <h1>🎯 10以内综合练习</h1>
+        <h1>🎯 综合练习</h1>
         <p class="subtitle">口算与算式填空 · 分与合 · 找规律 · 看图列式 ｜ 点选空格 → 点右侧数字填写（不弹键盘）</p>
 
         <div class="section">

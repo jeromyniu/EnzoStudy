@@ -26,7 +26,9 @@ cells.timedAddsub = {
         for (let right = 1; right <= left; right++) {
           subtractions.push({left, right, op: '−', correct: left - right});
         }
-        for (let right = 1; right <= 10 - left; right++) {
+      }
+      for (let left = 1; left <= 9; left++) {
+        for (let right = 1; right <= 9; right++) {
           additions.push({left, right, op: '+', correct: left + right});
         }
       }
@@ -149,7 +151,7 @@ cells.timedAddsub = {
       }
     }
     const keypad = mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
-      maxNumber: 10,
+      maxNumber: 18,
       title: '输入每题秒数',
       onNumber: number => inputFromKeypad(String(number)),
       onClear: () => inputFromKeypad('')
