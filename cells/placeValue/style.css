@@ -13,6 +13,7 @@
 
 .place-diagram > .place-group {
   flex: 0 0 auto;
+  inline-size: max(6.75rem, calc(5 * var(--place-dot-size) + 4 * var(--place-dot-gap) + 16px));
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -37,14 +38,16 @@
   pointer-events: none;
 }
 
+.place-blank, .place-empty { aspect-ratio: 1; }
+
 .place-empty {
-  aspect-ratio: 1;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--surface-inset);
 }
 
 .place-notes {
+  min-block-size: 3em;
   text-align: center;
   font-size: .875em;
   font-weight: 650;
@@ -87,6 +90,7 @@
 .place-value {
   position: relative;
   min-inline-size: 1.7em;
+  min-block-size: 1.2em;
   font-size: 32px;
   line-height: 1.2;
   text-align: center;
@@ -149,3 +153,7 @@
 }
 
 #place-play { min-inline-size: 7em; }
+
+.place-result[data-single-digit] :is(.place-written-slot:first-child, .place-written-order > span:first-child) {
+  visibility: hidden;
+}
