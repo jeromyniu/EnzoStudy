@@ -101,7 +101,7 @@ cells.inverseOperations = {
       step.textContent = explanations[rowIndex];
       for (const [index, slot] of rows[rowIndex].entries()) {
         const source = sources[rowIndex][index];
-        await flyNumberBondValue(source, slot, signal);
+        await flyTeachingNumber(source, slot, signal);
         if (signal.aborted) return;
         fillSlot(slot, source.textContent);
       }

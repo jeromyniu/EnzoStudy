@@ -136,3 +136,49 @@ async function emphasizeTeachingNumber(number, signal) {
   ], { duration: 380, easing: 'ease-in-out' });
   await finishTeachingAnimations([animation], signal);
 }
+
+// After the caller shows a border or empty slots, fade them in place over
+// 650ms with ease-out and stagger successive slots by 100ms. They stay visible
+// on completion; on cancellation the caller restores the diagram.
+async function revealTeachingOutlines(outlines, signal) {
+  if (signal?.aborted || typeof outlines[0]?.animate !== 'function') return;
+  const animations = outlines.map((outline, index) => outline.animate(
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 650, delay: index * 100, easing: 'ease-out', fill: 'backwards' }
+  ));
+  await finishTeachingAnimations(animations, signal);
+}
+
+// Before each transfer, pulse the source once in place. Then send a copy to
+// the destination (or its increment) over 1500ms with ease-in-out. Remove the copy on landing
+// or cancellation before the next number is picked up.
+async function flyTeachingNumber(source, slot, signal, value = source.textContent) {
+  if (signal?.aborted || typeof slot.animate !== 'function') return;
+  await emphasizeTeachingNumber(source, signal);
+  if (signal?.aborted) return;
+
+  const { ownerDocument: document } = source;
+  const { defaultView: window } = document;
+  const start = source.getBoundingClientRect();
+  const end = slot.getBoundingClientRect();
+  const dx = start.left + start.width / 2 - (end.left + end.width / 2);
+  const dy = start.top + start.height / 2 - (end.top + end.height / 2);
+  const scale = parseFloat(window.getComputedStyle(source).fontSize) /
+    parseFloat(window.getComputedStyle(slot).fontSize);
+  const flight = document.createElement('span');
+  flight.className = 'teaching-number-flight';
+  flight.textContent = value;
+  flight.setAttribute('aria-hidden', 'true');
+  slot.appendChild(flight);
+
+  try {
+    const animation = flight.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
+      { opacity: 1, offset: 0.12 },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 }
+    ], { duration: 1500, easing: 'ease-in-out', fill: 'both' });
+    await finishTeachingAnimations([animation], signal);
+  } finally {
+    flight.remove();
+  }
+}

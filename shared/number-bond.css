@@ -40,13 +40,3 @@
   justify-items: center;
   padding-inline: 10%;
 }
-
-.number-bond-flight {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--section-text);
-  pointer-events: none;
-}

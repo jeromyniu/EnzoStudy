@@ -60,3 +60,13 @@
 }
 
 .ten-unknown { color: var(--diagram-placeholder); }
+
+.teaching-number-flight {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--section-text);
+  pointer-events: none;
+}
