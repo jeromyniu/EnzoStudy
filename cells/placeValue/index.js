@@ -5,38 +5,76 @@ cells.placeValue = {
   mount(shadowRoot, window) {
     const get = id => shadowRoot.getElementById('place-' + id);
     const { document } = window;
+    const baseSelect = get('base');
     const play = get('play');
     const add = get('add');
-    const diagram = get('groups');
-    const hundredDiagram = get('hundred-groups');
-    const hundredKey = get('hundred-key');
+    const carryExample = get('carry-example');
+    const diagrams = get('diagrams');
+    const groupKey = get('group-key');
     const digits = get('digits');
+    const columns = get('columns');
     const total = get('total');
+    const rule = get('rule');
     const step = get('step');
     const writtenNumber = get('written-number');
-    const places = PLACE_VALUE_COLUMNS.map(place => ({
-      ...place,
-      digit: get(place.id),
-      caption: get(place.id + '-caption'),
-      written: get('written-' + place.id)
-    }));
-    const [hundreds, tens, ones] = places;
+    const writtenOrder = get('written-order');
     const maxNumber = 999;
     const examples = [...Array.from({ length: 29 }, (_, i) => i + 1),
       98, 99, 100, 101, 109, 110, 125, 199, 205, 250, 305, 998, 999];
+    const decimalUnits = ['一', '十', '百'];
+    const decimalNames = ['个位', '十位', '百位'];
+    let base = 10;
     let example = 15;
     let number = example;
+    let places = [];
     let groups = [];
-    let hundredGroups = [];
     let playback;
 
-    function makeGroup(count, isHundred = false) {
+    function prepareBase() {
+      baseSelect.value = String(base);
+      places = [];
+      for (let value = 1; value <= maxNumber; value *= base) {
+        const level = places.length;
+        const name = base === 10 ? decimalNames[level] : level ? `${value} 颗一组` : '个位';
+        const tone = ['ones', 'first-group'][level] || 'higher';
+        const card = document.createElement('div');
+        card.className = 'place-card place-card--' + tone;
+        card.innerHTML = `<span>${name}</span><div class="place-value"><strong></strong></div><span></span>`;
+        const slot = document.createElement('span');
+        slot.className = 'place-written-slot place-written-' + tone;
+        const written = document.createElement('strong');
+        slot.appendChild(written);
+        const order = document.createElement('span');
+        order.textContent = name;
+        places.push({
+          value, name, level, card, slot, order, written,
+          digit: card.querySelector('strong'),
+          caption: card.lastElementChild
+        });
+      }
+      const leftToRight = places.slice().reverse();
+      columns.replaceChildren(...leftToRight.map(place => place.card));
+      writtenNumber.replaceChildren(...leftToRight.map(place => place.slot));
+      writtenOrder.replaceChildren(...leftToRight.map(place => place.order));
+      writtenOrder.hidden = base !== 10;
+      diagrams.style.setProperty('--place-tray-columns', Math.ceil(base / 2));
+      rule.textContent = base === 10
+        ? '10 个一合成 1 个十，10 个十合成 1 个百。'
+        : `每满 ${base} 颗圆点就圈成 1 组。每满 ${base} 个同样的组，就合成 1 个更大的组。`;
+      groupKey.textContent = base === 10
+        ? '图里的每条小棒代表 10 个圆点。'
+        : '图里的每条小棒代表小一档的一组。';
+      get('result-label').textContent = base === 10 ? '写作' : `写作（${base} 进制）`;
+      carryExample.textContent = base === 10 ? '试试 99 加 1' : `试试满 ${base} 进 1`;
+    }
+
+    function makeGroup(level, count) {
       const group = document.createElement('div');
       group.className = 'place-group';
 
       const tray = document.createElement('div');
-      tray.className = isHundred ? 'place-tray place-hundred-tray' : 'place-tray';
-      const slots = Array.from({ length: 10 }, () => document.createElement('span'));
+      tray.className = level >= 2 ? 'place-tray place-bundle-tray' : 'place-tray';
+      const slots = Array.from({ length: base }, () => document.createElement('span'));
       tray.append(...slots);
 
       const outline = document.createElement('span');
@@ -48,7 +86,6 @@ cells.placeValue = {
       notes.className = 'place-notes';
       const gap = document.createElement('div');
       gap.className = 'place-gap-note';
-
       const note = document.createElement('div');
       note.className = 'place-note';
       const amount = document.createElement('strong');
@@ -56,72 +93,116 @@ cells.placeValue = {
       group.append(tray, notes);
 
       const entry = { group, outline, slots, gap, note, amount, count };
-      if (isHundred) {
-        for (const slot of slots) slot.className = 'place-ten-mark';
+      if (level === 0) {
+        updateLooseGroup(entry, count);
+      } else {
+        const slotClass = level === 1 ? 'ten-dot green' : 'place-group-mark';
+        for (const slot of slots) slot.className = slotClass;
         gap.hidden = true;
         amount.textContent = '1';
-        note.replaceChildren('10 个十 = ', amount, ' 个百');
-      } else {
-        updateGroup(entry, count);
+        if (base === 10) {
+          note.replaceChildren(`10 个${decimalUnits[level - 1]} = `, amount, ` 个${decimalUnits[level]}`);
+        } else {
+          note.replaceChildren(amount, ` 组有 ${places[level].value} 颗`);
+        }
       }
       return entry;
     }
 
-    function updateGroup(entry, count, color = count === 10 ? 'green' : 'blue') {
+    function updateLooseGroup(entry, count, color = 'blue') {
       const { slots, gap, note, amount } = entry;
       entry.count = count;
-      const isTen = count === 10;
-      const empty = count === 0;
+      const full = count === base;
       slots.forEach((slot, index) => {
-        slot.className = index < count ? 'ten-dot ' + color : empty ? 'place-blank' : 'place-empty';
+        slot.className = index < count ? 'ten-dot ' + color : count ? 'place-empty' : 'place-blank';
       });
-      gap.hidden = isTen || empty;
-      gap.textContent = gap.hidden ? '' : `还差 ${10 - count} 个才满 10`;
-      amount.textContent = isTen ? 1 : count;
-      note.replaceChildren(isTen ? '10 个一 = ' : '剩下 ', amount, isTen ? ' 个十' : empty ? ' 个圆点' : ' 个一');
+      gap.hidden = full || !count;
+      gap.textContent = gap.hidden ? '' : `还差 ${base - count} 颗才满 ${base}`;
+      amount.textContent = full ? 1 : count;
+      if (full) {
+        note.replaceChildren(`${base} 颗 = `, amount, base === 10 ? ' 个十' : ' 组');
+      } else {
+        note.replaceChildren('剩下 ', amount, ' 颗圆点');
+      }
     }
 
-    function drawGroups() {
-      const remainder = number % 100;
-      // Reserve the next empty ten-frame at nine ones so a carry can use it.
-      const reserve = remainder % 10 === 9 && number < maxNumber;
-      groups = Array.from({ length: Math.floor(remainder / 10) + 1 + Number(reserve) }, (_, index) =>
-        makeGroup(Math.max(0, Math.min(10, remainder - index * 10))));
-      hundredGroups = Array.from({ length: Math.floor(number / 100) }, () => makeGroup(10, true));
-      diagram.replaceChildren(...groups.map(({ group }) => group));
-      hundredDiagram.replaceChildren(...hundredGroups.map(({ group }) => group));
-      hundredKey.hidden = hundredGroups.length === 0;
+    function digitAt({ value }) {
+      return Math.floor(number / value) % base;
+    }
+
+    function drawGroups(counts = places.map(digitAt)) {
+      groups = counts.map((count, level) => level === 0
+        ? [makeGroup(0, count)]
+        : Array.from({ length: count }, () => makeGroup(level, base)));
+
+      const rows = [];
+      for (let level = groups.length - 1; level >= 2; level--) {
+        if (!groups[level].length) continue;
+        const row = document.createElement('div');
+        row.className = 'lecture-diagram place-diagram place-bundles-diagram';
+        row.append(...groups[level].map(entry => entry.group));
+        rows.push(row);
+      }
+      groupKey.hidden = !rows.length;
+      const row = document.createElement('div');
+      row.className = 'lecture-diagram place-diagram';
+      row.append(...[...groups[1], ...groups[0]].map(entry => entry.group));
+      rows.push(row);
+      diagrams.replaceChildren(...rows);
     }
 
     function updateTotal() {
       total.textContent = `一共有 ${number} 个圆点。`;
-      digits.toggleAttribute('data-three-digits', number >= 100);
-      digits.toggleAttribute('data-single-digit', number < 10);
+      const writtenLength = number.toString(base).length;
+      const cardCount = Math.max(2, writtenLength);
+      digits.style.setProperty('--place-card-count', cardCount);
+      digits.style.setProperty('--place-written-count', writtenLength);
+      digits.toggleAttribute('data-three-digits', cardCount === 3);
+      digits.toggleAttribute('data-many-digits', cardCount > 3);
+      for (const place of places) {
+        place.card.hidden = place.level >= cardCount;
+        place.slot.hidden = place.order.hidden = place.level >= writtenLength;
+      }
     }
 
     function showCountedGroup({ group, outline, count }) {
       outline.hidden = false;
-      group.toggleAttribute('data-checking', count > 0 && count < 10);
+      group.toggleAttribute('data-checking', count > 0 && count < base);
       group.dataset.counted = '';
     }
 
     function showCountedGroups() {
-      hundredGroups.forEach(showCountedGroup);
-      groups.filter(({ count }) => count > 0 || number % 10 === 0).forEach(showCountedGroup);
+      groups.flat().forEach(showCountedGroup);
     }
 
     function showDigit(place, digit) {
-      place.digit.textContent = digit ?? '';
-      place.caption.textContent = digit === null ? '待填写' : `${digit} 个${place.unit}`;
+      place.digit.textContent = digit;
+      place.caption.textContent = base === 10
+        ? `${digit} 个${decimalUnits[place.level]}`
+        : `${digit} ${place.level ? '组' : '颗散点'}`;
+    }
+
+    function labelWrittenNumber() {
+      const written = number.toString(base);
+      writtenNumber.setAttribute('aria-label', base === 10
+        ? written
+        : `${base} 进制，${written.split('').join('、')}`);
+    }
+
+    function finishWriting() {
+      labelWrittenNumber();
+      const written = number.toString(base);
+      const notation = base === 10 ? '写作' : `用 ${base} 进制写作`;
+      step.textContent = `一共 ${number} 颗圆点，${notation} ${written}。`;
     }
 
     function showCurrentDigits() {
       for (const place of places) {
-        const digit = Math.floor(number / place.value) % 10;
+        const digit = digitAt(place);
         showDigit(place, digit);
-        place.written.textContent = number >= place.value ? digit : '';
+        place.written.textContent = place.slot.hidden ? '' : digit;
       }
-      writtenNumber.setAttribute('aria-label', String(number));
+      labelWrittenNumber();
     }
 
     function setPlaying(playing) {
@@ -134,6 +215,7 @@ cells.placeValue = {
       playback?.abort();
       playback = null;
       drawGroups();
+      updateTotal();
       for (const place of places) {
         showDigit(place, 0);
         place.written.textContent = '';
@@ -141,7 +223,6 @@ cells.placeValue = {
       writtenNumber.setAttribute('aria-label', '待填写');
       step.textContent = '';
       play.textContent = '开始演示';
-      updateTotal();
       setPlaying(false);
     }
 
@@ -150,49 +231,52 @@ cells.placeValue = {
       resetDemo();
     }
 
-    async function explainOnes(entry, signal) {
-      const { group, outline, count, amount, slots } = entry;
+    async function explainOnes(signal) {
+      const { group, outline, count, amount, slots } = groups[0][0];
+      const ones = places[0];
       outline.hidden = false;
-      if (count === 0) step.textContent = '一个圆点也没剩下，个位写 0。';
+      if (!count) step.textContent = '一颗圆点也没剩下，个位写 0。';
       await revealTeachingOutlines([outline], signal);
       if (signal.aborted) return;
 
-      if (count > 0) {
+      if (count) {
         const emptySlots = slots.slice(count);
         group.dataset.checking = '';
-        step.textContent = `还差 ${emptySlots.length} 个才满 10，凑不成 1 个十。`;
+        step.textContent = `还差 ${emptySlots.length} 颗才满 ${base}，凑不成一组。`;
         await revealTeachingOutlines(emptySlots, signal);
         if (signal.aborted) return;
-        step.textContent = `剩下 ${count} 个一，个位写 ${count}。`;
+        step.textContent = `剩下 ${count} 颗圆点，个位写 ${count}。`;
       }
       group.dataset.counted = '';
       await flyTeachingNumber(amount, ones.digit.parentElement, signal, count ? `+${count}` : '0');
       if (signal.aborted) return;
       showDigit(ones, count);
-      if (count > 0) await emphasizeTeachingNumber(ones.digit, signal);
+      if (count) await emphasizeTeachingNumber(ones.digit, signal);
     }
 
-    async function countTens(entries, signal) {
-      for (const [index, entry] of entries.entries()) {
+    async function countFirstGroups(place, signal) {
+      for (const [index, entry] of groups[1].entries()) {
         entry.outline.hidden = false;
         await revealTeachingOutlines([entry.outline], signal);
         if (signal.aborted) return;
         entry.group.dataset.counted = '';
-        step.textContent = '圈满 10 个圆点就是 1 个十，把这 1 个十记到十位。';
-        await flyTeachingNumber(entry.amount, tens.digit.parentElement, signal, '+1');
+        step.textContent = base === 10
+          ? '圈满 10 个圆点就是 1 个十，把这 1 个十记到十位。'
+          : `圈满 ${base} 颗圆点就是 1 组。现在圈好了 ${index + 1} 组。`;
+        await flyTeachingNumber(entry.amount, place.digit.parentElement, signal, '+1');
         if (signal.aborted) return;
-        showDigit(tens, index + 1);
-        step.textContent = `现在有 ${index + 1} 个十，十位写 ${index + 1}。`;
-        await emphasizeTeachingNumber(tens.digit, signal);
+        showDigit(place, index + 1);
+        await emphasizeTeachingNumber(place.digit, signal);
         if (signal.aborted) return;
       }
     }
 
-    async function countPlace(entries, place, signal) {
+    async function countPlace(place, signal) {
+      const entries = groups[place.level];
       const count = entries.length;
-      step.textContent = count
-        ? `这里有 ${count} 个${place.unit}，${place.name}写 ${count}。`
-        : `没有剩下的${place.unit}，${place.name}写 0。`;
+      step.textContent = base === 10
+        ? `有 ${count} 个${decimalUnits[place.level]}，${place.name}写 ${count}。`
+        : `每组 ${place.value} 颗的有 ${count} 组，这一位写 ${count}。`;
       entries.forEach(showCountedGroup);
       await revealTeachingOutlines(entries.map(entry => entry.outline), signal);
       if (signal.aborted) return;
@@ -201,17 +285,15 @@ cells.placeValue = {
     }
 
     async function writeNumber(signal) {
-      const visiblePlaces = places.filter(place => number >= place.value);
+      const visiblePlaces = places.filter(place => !place.slot.hidden).reverse();
       for (const place of visiblePlaces) {
-        step.textContent = `在${place.name}写上 ${place.digit.textContent}。`;
-        await flyTeachingNumber(place.digit, place.written.parentElement, signal);
+        step.textContent = `「${place.name}」这一位写 ${place.digit.textContent}。`;
+        await flyTeachingNumber(place.digit, place.slot, signal);
         if (signal.aborted) return;
         place.written.textContent = place.digit.textContent;
       }
 
-      writtenNumber.setAttribute('aria-label', String(number));
-      const parts = visiblePlaces.map(place => place.caption.textContent);
-      step.textContent = `${parts.join('、')}，合起来写作 ${number}。`;
+      finishWriting();
       await emphasizeTeachingNumber(writtenNumber, signal);
     }
 
@@ -223,16 +305,16 @@ cells.placeValue = {
       setPlaying(true);
 
       try {
-        const fullTens = groups.filter(({ count }) => count === 10);
-        if (hundredGroups.length) {
-          await countPlace(hundredGroups, hundreds, signal);
+        const higherPlaces = places.slice(1).filter(place => !place.slot.hidden).reverse();
+        for (const place of higherPlaces) {
+          if (higherPlaces.length === 1) {
+            await countFirstGroups(place, signal);
+          } else {
+            await countPlace(place, signal);
+          }
           if (signal.aborted) return;
-          await countPlace(fullTens, tens, signal);
-        } else {
-          await countTens(fullTens, signal);
         }
-        if (signal.aborted) return;
-        await explainOnes(groups[fullTens.length], signal);
+        await explainOnes(signal);
         if (signal.aborted) return;
         await writeNumber(signal);
         if (!signal.aborted) play.textContent = '重新演示';
@@ -244,62 +326,65 @@ cells.placeValue = {
       }
     };
 
+    function describeCarry(from, to) {
+      if (base === 10) {
+        return `${from.name}凑满 10 个${decimalUnits[from.level]}，合成 1 个${decimalUnits[to.level]}。`;
+      }
+      return from.level === 0
+        ? `满 ${base} 颗圆点，合成 1 组。`
+        : `${base} 个「${from.name}」合成 1 个「${to.name}」。`;
+    }
+
     async function addOne(signal) {
-      const entry = groups[Math.floor((number % 100) / 10)];
-      const count = entry.count + 1;
-      const newDot = entry.slots[count - 1];
-      updateGroup(entry, count, 'blue');
+      const counts = places.map(digitAt);
+      const entry = groups[0][0];
+      const ones = places[0];
+      const newDot = entry.slots[counts[0]];
+      counts[0]++;
+      updateLooseGroup(entry, counts[0]);
       showCountedGroup(entry);
       number++;
-      if (count === 9 && number < maxNumber) {
-        const nextGroup = makeGroup(0);
-        groups.push(nextGroup);
-        diagram.appendChild(nextGroup.group);
-      }
       updateTotal();
 
-      if (count < 10) {
+      if (counts[0] < base) {
         showCurrentDigits();
-        step.textContent = `个位加 1，现在写作 ${number}。`;
+        finishWriting();
         await Promise.all([newDot, ones.digit, ones.written].map(element => emphasizeTeachingNumber(element, signal)));
         return;
       }
 
-      step.textContent = '个位凑满 10 个一，合成 1 个十。';
+      const carryTo = places.findIndex(place => digitAt(place) > 0);
+      writtenNumber.setAttribute('aria-label', '进位中');
+      for (const place of places.slice(0, carryTo + 1)) place.written.textContent = '';
+      showDigit(ones, counts[0]);
+      step.textContent = describeCarry(ones, places[1]);
       await emphasizeTeachingNumber(newDot, signal);
       if (signal.aborted) return;
-      updateGroup(entry, count);
-      await flyTeachingNumber(entry.amount, tens.digit.parentElement, signal, '+1');
-      if (signal.aborted) return;
+      updateLooseGroup(entry, base, 'green');
 
-      const carriesToHundreds = number % 100 === 0;
-      showDigit(tens, carriesToHundreds ? 10 : Math.floor(number / 10) % 10);
-      ones.written.textContent = tens.written.textContent = '';
-      writtenNumber.setAttribute('aria-label', '进位中');
-      showDigit(ones, null);
-      if (carriesToHundreds) {
-        step.textContent = '十位也凑满了，10 个十合成 1 个百。';
-        await revealTeachingOutlines(groups.slice(0, 10).map(({ outline }) => outline), signal);
+      for (let level = 0; level < carryTo; level++) {
+        const from = places[level];
+        const to = places[level + 1];
+        step.textContent = describeCarry(from, to);
+        await revealTeachingOutlines(groups[level].map(group => group.outline), signal);
         if (signal.aborted) return;
-        await flyTeachingNumber(tens.digit, hundreds.digit.parentElement, signal, '+1');
+        const source = level === 0 ? entry.amount : from.digit;
+        await flyTeachingNumber(source, to.digit.parentElement, signal, '+1');
         if (signal.aborted) return;
-        drawGroups();
+        counts[level] = 0;
+        counts[level + 1]++;
+        showDigit(from, 0);
+        showDigit(to, counts[level + 1]);
+        drawGroups(counts);
         showCountedGroups();
-        showDigit(hundreds, Math.floor(number / 100));
-        showDigit(tens, 0);
-        step.textContent = '百位加 1，十位回到 0。';
-        await emphasizeTeachingNumber(hundredGroups.at(-1).amount, signal);
-        if (signal.aborted) return;
       }
 
-      await explainOnes(groups.at(-1), signal);
-      if (signal.aborted) return;
       showCurrentDigits();
-      step.textContent = carriesToHundreds
-        ? `百位加 1，十位和个位都回到 0，现在写作 ${number}。`
-        : `十位加 1，个位回到 0，现在写作 ${number}。`;
-      const changedPlaces = carriesToHundreds ? places : [tens, ones];
-      await Promise.all(changedPlaces.flatMap(({ digit, written }) =>
+      const target = places[carryTo];
+      const written = number.toString(base);
+      const prefix = base === 10 ? '' : `${base} 进制`;
+      step.textContent = `「${target.name}」这一位加 1，右边各位回到 0，${prefix}写作 ${written}。`;
+      await Promise.all(places.slice(0, carryTo + 1).flatMap(({ digit, written }) =>
         [emphasizeTeachingNumber(digit, signal), emphasizeTeachingNumber(written, signal)]));
     }
 
@@ -327,16 +412,28 @@ cells.placeValue = {
       }
     };
 
+    baseSelect.onchange = () => {
+      const nextBase = Number(baseSelect.value);
+      if (!PLACE_VALUE_BASES.includes(nextBase) || nextBase === base) return;
+      playback?.abort();
+      base = nextBase;
+      prepareBase();
+      resetDemo();
+      showCountedGroups();
+      showCurrentDigits();
+      finishWriting();
+    };
     get('reset').onclick = () => {
       loadExample(example);
       play.focus({ preventScroll: true });
     };
     get('new').onclick = () => {
-      const choices = examples.filter(choice => choice !== example && choice !== number);
+      const options = new Set([...examples, base ** 2 - 1, base ** 2, base ** 2 + 1]);
+      const choices = Array.from(options).filter(choice => choice !== example && choice !== number);
       loadExample(choices[Math.floor(Math.random() * choices.length)]);
     };
-    get('hundred-example').onclick = () => {
-      loadExample(99);
+    carryExample.onclick = () => {
+      loadExample(base === 10 ? 99 : base - 1);
       showCountedGroups();
       showCurrentDigits();
       step.textContent = '再加 1 个圆点，猜猜哪个数位会变。';
@@ -346,6 +443,7 @@ cells.placeValue = {
       if (playback) resetDemo();
     });
 
+    prepareBase();
     loadExample(example);
   }
 };
