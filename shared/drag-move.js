@@ -1,0 +1,190 @@
+// Mount once per ShadowRoot. Sources and destinations use data-drag and data-drop.
+// The caller owns the move itself and can reject a destination before it is highlighted.
+function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost}) {
+  const view = root.ownerDocument.defaultView;
+  const threshold = 8;
+  const touchLift = 46;
+  const settleDuration = 180;
+  let gesture = null;
+  let settling = null;
+  let suppressClick = false;
+
+  root.addEventListener('pointerdown', begin, true);
+  root.addEventListener('click', event => {
+    if (suppressClick && event.detail !== 0) {
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  root.host.addEventListener('study-cell-hide', cancel);
+
+  function begin(event) {
+    if (gesture || !event.isPrimary || event.button !== 0) return;
+    suppressClick = false;
+    const source = event.target.closest('[data-drag]');
+    if (!source || source.disabled) return;
+    clearSettling();
+    gesture = {
+      source, id: event.pointerId, startX: event.clientX, startY: event.clientY,
+      lift: event.pointerType === 'touch' ? touchLift : 0, started: false,
+      ghost: null, target: null, from: null, restoreScroll: null
+    };
+    view.addEventListener('pointermove', move, {capture: true, passive: false});
+    view.addEventListener('pointerup', end, true);
+    view.addEventListener('pointercancel', cancelPointer, true);
+    view.addEventListener('blur', cancel);
+  }
+
+  function move(event) {
+    if (event.pointerId !== gesture?.id) return;
+    if (!gesture.started) {
+      const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+      if (distance < threshold) return;
+      startMove();
+    }
+    if (event.cancelable) event.preventDefault();
+    updateTarget(event);
+  }
+
+  function startMove() {
+    const {source} = gesture;
+    gesture.started = true;
+    gesture.from = source.getBoundingClientRect();
+    gesture.restoreScroll = lockScroll();
+    if (showGhost?.(source) === false) {
+      gesture.lift = 0;
+      return;
+    }
+
+    const ghost = root.ownerDocument.createElement('div');
+    const copy = source.cloneNode(true);
+    ghost.className = 'study-drag-ghost';
+    ghost.inert = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = `${gesture.from.width}px`;
+    ghost.style.height = `${gesture.from.height}px`;
+    for (const node of [copy, ...copy.querySelectorAll('[id]')]) node.removeAttribute('id');
+    copy.removeAttribute('data-drag');
+    copy.removeAttribute('data-drop');
+    ghost.append(copy);
+    root.append(ghost);
+    source.setAttribute('data-drag-origin', '');
+    gesture.ghost = ghost;
+  }
+
+  function updateTarget(event) {
+    const {source, lift, ghost} = gesture;
+    const x = event.clientX;
+    const y = event.clientY - lift;
+    if (ghost) positionGhost(gesture, x, y);
+
+    let match = null;
+    let smallestArea = Infinity;
+    for (const target of root.querySelectorAll('[data-drop]')) {
+      if (target.disabled || !canDrop(source, target)) continue;
+      const rect = target.getBoundingClientRect();
+      const area = rect.width * rect.height;
+      if (area > 0 && area < smallestArea &&
+          x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        match = target;
+        smallestArea = area;
+      }
+    }
+    if (match !== gesture.target) {
+      gesture.target?.removeAttribute('data-drag-over');
+      match?.setAttribute('data-drag-over', '');
+      gesture.target = match;
+      onTargetChange?.(source, match);
+    }
+  }
+
+  function end(event) {
+    if (event.pointerId !== gesture?.id) return;
+    if (!gesture.started) {
+      // A quick swipe can report its first displacement on pointerup.
+      const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+      if (distance >= threshold) startMove();
+    }
+    if (!gesture.started) {
+      detach();
+      return;
+    }
+
+    updateTarget(event);
+    const current = gesture;
+    const destination = current.target?.getBoundingClientRect() ?? current.source.getBoundingClientRect();
+    suppressClick = true;
+    detach();
+    settleGhost(current, destination);
+    if (current.target) onDrop(current.source, current.target);
+  }
+
+  function positionGhost(current, x, y) {
+    const left = x - current.from.width / 2;
+    const top = y - current.from.height / 2;
+    current.ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+  }
+
+  function settleGhost(current, destination) {
+    const {ghost} = current;
+    if (!ghost) return;
+    // Commit the last drag position before starting the settling transition.
+    ghost.getBoundingClientRect();
+    ghost.classList.add('study-drag-settling');
+    positionGhost(current, destination.left + destination.width / 2, destination.top + destination.height / 2);
+    settling = {ghost, timeout: view.setTimeout(clearSettling, settleDuration)};
+  }
+
+  function detach() {
+    const {source, target, started, restoreScroll} = gesture;
+    gesture = null;
+    view.removeEventListener('pointermove', move, true);
+    view.removeEventListener('pointerup', end, true);
+    view.removeEventListener('pointercancel', cancelPointer, true);
+    view.removeEventListener('blur', cancel);
+    restoreScroll?.();
+    source.removeAttribute('data-drag-origin');
+    target?.removeAttribute('data-drag-over');
+    if (started) onTargetChange?.(source, null);
+  }
+
+  function cancelPointer(event) {
+    if (event.pointerId === gesture?.id) cancel();
+  }
+
+  function cancel() {
+    clearSettling();
+    if (!gesture) return;
+    suppressClick = gesture.started;
+    gesture.ghost?.remove();
+    detach();
+  }
+
+  function clearSettling() {
+    if (!settling) return;
+    view.clearTimeout(settling.timeout);
+    settling.ghost.remove();
+    settling = null;
+  }
+
+  function lockScroll() {
+    const host = root.host;
+    const scrollingElement = host.scrollHeight > host.clientHeight ? host : root.ownerDocument.scrollingElement;
+    if (!scrollingElement) return;
+    const {style} = scrollingElement;
+    const properties = ['overflow-x', 'overflow-y'];
+    const previous = properties.map(property => ({
+      property, value: style.getPropertyValue(property), priority: style.getPropertyPriority(property)
+    }));
+    style.setProperty('overflow', 'hidden', 'important');
+    return () => {
+      style.removeProperty('overflow');
+      for (const {property, value, priority} of previous) {
+        if (value) style.setProperty(property, value, priority);
+      }
+    };
+  }
+
+  return {cancel};
+}

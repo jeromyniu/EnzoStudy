@@ -1,0 +1,43 @@
+[data-drag] {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+[data-drag-origin] {
+  opacity: .35;
+}
+
+.study-drag-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.study-drag-ghost > * {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-shadow: var(--shadow-card);
+  animation: study-drag-pickup 120ms ease-out both;
+}
+
+.study-drag-settling {
+  opacity: 0;
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
+}
+
+@keyframes study-drag-pickup {
+  to { transform: scale(1.04); }
+}
+
+.study-move-removed {
+  opacity: .35;
+  animation: study-move-fade-removed 180ms ease-out;
+}
+
+@keyframes study-move-fade-removed {
+  from { opacity: 1; }
+}

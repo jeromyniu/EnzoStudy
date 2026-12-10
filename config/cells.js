@@ -9,6 +9,7 @@ const CELL_CONFIG = {
   timedAddsub: {icon:'⏱️',title:'加减法 · 计时',desc:'每组 10 题 · 自动换题'},
   commutativePractice: {icon:'🔁',title:'加法交换律练习',desc:'交换加数 · 算式填空'},
   comprehensive: {icon:'🎯',title:'综合练习',desc:'分与合 · 找规律 · 看图列式'},
+  findPattern: {icon:'🧵',title:'找规律',desc:'拖一拖 · 找出「一组」'},
   soundMemory: {icon:'🎵',title:'听声排队',desc:'听声音 · 记顺序'},
   sudoku: {icon:'🧩',title:'快乐数独',desc:'小朋友版数字推理'},
 };

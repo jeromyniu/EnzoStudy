@@ -23,6 +23,8 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - `cells/<id>/` 存放页卡独有的交互、模板、样式或题库。新增页卡时，在独立目录里实现并注册，再更新配置和 `main.html` 的脚本引用。
 - 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。组件返回 `setTitle` 供限时练习切换阶段。
 - `shared/` 存放导航、页卡挂载、公共样式和讲台共用的分步播放等逻辑。新增讲台页卡时复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`。图示组用 `lecture-diagram` 做响应式排版；使用分步播放的页卡可直接调用 `registerSlides`，它已接入同一模板。
+- **优先复用现有交互组件**。新增或修改页卡交互前，先查看同类页卡和 `shared/` 的实现，优先通过现有配置和回调适配。需要补充通用行为时，在共享组件中实现，并验证已有调用页卡。
+- 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。
 - 页卡挂载到各自的 Shadow DOM。页卡内查询以传入的 `shadowRoot` 为范围，沿用现有交互和样式约定。讲台页卡使用大按钮和分步呈现。
 - 讲台的课名显示在左侧目录，右侧直接呈现讲解内容。讲台模板使用课名作为区域的无障碍名称。
 
@@ -78,14 +80,17 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
 | 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
+| 答错定位 | `shared/button-feedback.css` 的 `data-answer-shake` | 每次新判错时，错误项在 `180ms ease-out` 内轻微左右移动一次并回到原位，保留错误描边。 |
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |
+| 拖放图形 | `shared/drag-move.js`、`shared/drag-move.css` | 越过 8px 开始拖动。拾取缩放至 1.04，`120ms ease-out`，拖影直接跟随。放下或回退时移到目标中心并淡出，`180ms ease-out`。取消或切页时立即清理拖影和监听。 |
+| 移除图形 | `shared/drag-move.css` 的 `study-move-removed` | 移除后原位轮廓在 `180ms ease-out` 内淡至 .35。 |
 | 折叠外壳侧栏 | `shared/app.css` 的 `.app`、`shared/app.js` 的 `setCollapsed` | `280ms` 网格列过渡。 |
 
 - 静态状态足以传达信息时，直接用静态反馈。只有教学过程或必要状态反馈无法由共享效果表达时，才在相关共享实现中补充动效。注明触发条件、视觉变化、时长、缓动和完成或取消后的状态，再从页卡调用。
 - 页卡禁止自行定义 `@keyframes`、给现有动效覆写时间或缓动、使用 `transition: all`，或新增循环闪烁、摇晃、庆祝粒子等装饰动效。现有游戏效果按存量处理。
-- 保持项目既有约定。系统“减少动态效果”设置开启和关闭时，已定义的教学动画、按压反馈和页面过渡按同一流程运行。答题、导航、重置和重播应能正确结束，快速操作和离开页卡时应清理临时状态。
+- 保持项目既有约定。系统“减少动态效果”设置开启和关闭时，已定义的教学动画、按压反馈和页面过渡都按原定时长和缓动播放。答题、导航、重置和重播应能正确结束，快速操作和离开页卡时应清理临时状态。
 
 ## 新页卡验收
 

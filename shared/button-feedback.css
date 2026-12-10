@@ -87,3 +87,15 @@ button:focus-visible, .btn:focus-visible {
   outline-offset: 2px;
   box-shadow: none;
 }
+
+
+/* Opt in on the answer that just failed a check. The error styling stays after the shake. */
+[data-answer-shake] {
+  animation: answer-shake 180ms ease-out;
+}
+
+@keyframes answer-shake {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
