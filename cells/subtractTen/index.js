@@ -11,7 +11,7 @@ cells.subtractTen = {
     const reset = get('reset');
     const next = get('new');
     const problems = [];
-    let problem, stage;
+    let problem, stage, playback;
 
     for (let extra = 1; extra <= 5; extra++) {
       for (let subtract = extra + 1; subtract <= 9; subtract++) {
@@ -55,10 +55,13 @@ cells.subtractTen = {
       const {extra, subtract} = problem;
       const rest = subtract - extra;
       move.disabled = reset.disabled = next.disabled = true;
+      playback = new AbortController();
+      const {signal} = playback;
       try {
         if (stage === 0) {
           for (let i = 0; i < extra; i++) {
-            await moveTenDot(outside.children[i].firstElementChild, removed.children[i]);
+            await moveTenDot(outside.children[i].firstElementChild, removed.children[i], undefined, signal);
+            if (signal.aborted) return;
             labelCounts(10, extra - i - 1, i + 1);
           }
           get('step').textContent = `拿走 ${extra} 个后，正好剩 10 个。一共要拿走 ${subtract} 个，还要拿走几个？`;
@@ -67,7 +70,8 @@ cells.subtractTen = {
           stage = 1;
         } else {
           for (let i = 0; i < rest; i++) {
-            await moveTenDot(frame.children[9 - i].firstElementChild, removed.children[extra + i]);
+            await moveTenDot(frame.children[9 - i].firstElementChild, removed.children[extra + i], undefined, signal);
+            if (signal.aborted) return;
             labelCounts(9 - i, 0, extra + i + 1);
           }
           get('step').textContent = `把 ${subtract} 分成 ${extra} 和 ${rest}。先拿走 ${extra} 个减到 10，再拿走 ${rest} 个，还剩 ${10 - rest} 个。`;
@@ -75,11 +79,14 @@ cells.subtractTen = {
           move.hidden = true;
         }
       } finally {
+        playback = null;
+        if (signal.aborted) resetProblem();
         move.disabled = reset.disabled = next.disabled = false;
         if (!shadowRoot.host.hidden) (move.hidden ? reset : move).focus();
       }
     }
 
+    shadowRoot.host.addEventListener('study-cell-hide', () => playback?.abort());
     move.onclick = takeDots;
     reset.onclick = resetProblem;
     next.onclick = newProblem;

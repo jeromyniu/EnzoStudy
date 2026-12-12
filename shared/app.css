@@ -120,6 +120,16 @@ body{
 .page-host::-webkit-scrollbar{display:none}
 .page-host[hidden]{display:none}
 .stage-body{flex:1 1 0px;min-height:0;position:relative;background:var(--page-background,#fff)}
+.page-error:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
 @media(max-width:820px), (max-height:480px){
   html,body{scrollbar-width:none}
   html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}

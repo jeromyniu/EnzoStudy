@@ -2,11 +2,10 @@ cells.sudoku = {
   styles: ['cells/sudoku/style.css'],
   template: cellTemplates.sudoku,
   mount(shadowRoot, window) {
-    (function(document, window){
+    const document = shadowRoot;
 
     const PUZZLES = sudokuPuzzles;
 
-    const SIZE_BOX = {4:{bh:2,bw:2}, 6:{bh:2,bw:3}};
     const COLORS   = ["#3FA395", "#C9893F", "#5BA85E", "#6C8FE0", "#E2703A", "#8B7BD8"];
     const LS_KEY   = 'kidSudoku.v1';
 
@@ -23,7 +22,7 @@ cells.sudoku = {
     const pad     = document.getElementById('pad');
     const dots    = document.getElementById('dots');
     const winLayer= document.getElementById('winLayer');
-    const toastEl = document.getElementById('pgS_toast');
+    const toastEl = document.getElementById('toast');
     const soundBtn= document.getElementById('soundBtn');
 
     let cells = [];
@@ -31,6 +30,23 @@ cells.sudoku = {
 
     /* ---------------- 音效 ---------------- */
     let ac = null;
+    const effects = new Set();
+    function scheduleEffect(action, delay) {
+      const timer = window.setTimeout(() => {
+        effects.delete(timer);
+        action();
+      }, delay);
+      effects.add(timer);
+    }
+    shadowRoot.host.addEventListener('study-cell-hide', () => {
+      for (const timer of effects) window.clearTimeout(timer);
+      effects.clear();
+      window.clearTimeout(toastTimer);
+      toastEl.classList.remove('show');
+      for (const el of document.querySelectorAll('.confetti')) el.remove();
+      if (ac) ac.close().catch(() => {});
+      ac = null;
+    });
     function pgS_beep(freq, dur=0.09, type='sine', vol=0.07){
       if(!state.sound) return;
       try{
@@ -46,7 +62,7 @@ cells.sudoku = {
     }
     function pgS_happySound(){
       const notes = [523, 659, 784, 1047];
-      notes.forEach((f,i)=> setTimeout(()=> pgS_beep(f, 0.16, 'triangle', 0.09), i*115));
+      notes.forEach((f,i)=> scheduleEffect(()=> pgS_beep(f, 0.16, 'triangle', 0.09), i*115));
     }
 
     /* ---------------- 提示条 ---------------- */
@@ -58,68 +74,9 @@ cells.sudoku = {
       toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 1600);
     }
 
-    /* ---------------- 求解 ---------------- */
-    function pgS_solveGrid(src, n){
-      const g = src.map(r=>r.slice());
-      const {bh,bw} = SIZE_BOX[n];
-      const ok = (r,c,v)=>{
-        for(let i=0;i<n;i++){ if(g[r][i]===v || g[i][c]===v) return false; }
-        const br = Math.floor(r/bh)*bh, bc = Math.floor(c/bw)*bw;
-        for(let i=br;i<br+bh;i++) for(let j=bc;j<bc+bw;j++) if(g[i][j]===v) return false;
-        return true;
-      };
-      const go = ()=>{
-        let best=null, bp=null;
-        outer:
-        for(let r=0;r<n;r++){
-          for(let c=0;c<n;c++){
-            if(g[r][c]) continue;
-            const cand = [];
-            for(let v=1;v<=n;v++) if(ok(r,c,v)) cand.push(v);
-            if(!cand.length) return false;
-            if(!best || cand.length < best.length){ best = cand; bp = [r,c]; }
-            if(best.length === 1) break outer;
-          }
-        }
-        if(!best) return true;
-        for(const v of best){
-          g[bp[0]][bp[1]] = v;
-          if(go()) return true;
-          g[bp[0]][bp[1]] = 0;
-        }
-        return false;
-      };
-      return go() ? g : null;
-    }
-
-    /* ---------------- 冲突检测 ---------------- */
-    function pgS_computeConflicts(){
-      const n = state.size, {bh,bw} = SIZE_BOX[n], g = state.grid;
-      const bad = new Set();
-      const mark = (arr)=>{
-        const map = {};
-        arr.forEach(([r,c])=>{
-          const v = g[r][c];
-          if(!v) return;
-          (map[v] = map[v] || []).push([r,c]);
-        });
-        Object.values(map).forEach(list=>{
-          if(list.length > 1) list.forEach(([r,c])=> bad.add(r+','+c));
-        });
-      };
-      for(let r=0;r<n;r++) mark(Array.from({length:n},(_,c)=>[r,c]));
-      for(let c=0;c<n;c++) mark(Array.from({length:n},(_,r)=>[r,c]));
-      for(let br=0;br<n/bh;br++) for(let bc=0;bc<n/bw;bc++){
-        const arr = [];
-        for(let i=0;i<bh;i++) for(let j=0;j<bw;j++) arr.push([br*bh+i, bc*bw+j]);
-        mark(arr);
-      }
-      return bad;
-    }
-
     /* ---------------- 渲染 ---------------- */
     function pgS_buildBoard(){
-      const n = state.size, {bh,bw} = SIZE_BOX[n];
+      const n = state.size, {bh,bw} = sudokuBoxSizes[n];
       board.innerHTML = '';
       board.dataset.size = n;
       board.style.setProperty('--n', n);
@@ -163,10 +120,10 @@ cells.sudoku = {
 
     function pgS_update(){
       const n = state.size;
-      state.conflicts = pgS_computeConflicts();
+      state.conflicts = sudokuConflicts(state.grid);
       const sel = state.sel;
       const selVal = sel ? state.grid[sel.r][sel.c] : 0;
-      const {bh,bw} = SIZE_BOX[n];
+      const {bh,bw} = sudokuBoxSizes[n];
       const selBr = sel ? Math.floor(sel.r/bh) : -1;
       const selBc = sel ? Math.floor(sel.c/bw) : -1;
 
@@ -183,8 +140,8 @@ cells.sudoku = {
         sp.style.color = v ? COLORS[v-1] : '';
 
         d.classList.toggle('given', !!state.given[r][c]);
-        d.classList.toggle('conflict', state.conflicts.has(r+','+c));
-        d.classList.toggle('pgS_hint', state.hinted.has(r+','+c) && !state.given[r][c]);
+        d.classList.toggle('conflict', state.conflicts.has(r * state.size + c));
+        d.classList.toggle('hint', state.hinted.has(r+','+c) && !state.given[r][c]);
 
         const isSel = !!sel && sel.r === r && sel.c === c;
         d.classList.toggle('sel', isSel);
@@ -228,10 +185,10 @@ cells.sudoku = {
     }
 
     /* ---------------- 题目 ---------------- */
-    function pgS_loadPuzzle(){
+    function pgS_loadPuzzle(savedGrid){
       const key = `${state.size}_${state.level}`;
       const pz = PUZZLES[key][state.index];
-      state.grid = pz.map(r=>r.slice());
+      state.grid = (savedGrid ?? pz).map(r=>r.slice());
       state.given = pz.map(r=> r.map(v=> v !== 0));
       state.sel = null;
       state.hinted = new Set();
@@ -263,15 +220,16 @@ cells.sudoku = {
       if(state.given[r][c]){ pgS_toast('这是题目给的，不能改啦～'); return; }
 
       const before = state.grid[r][c];
+      state.hinted.delete(r+','+c);
       state.grid[r][c] = (before === v) ? 0 : v;
       pgS_update();
 
       if(state.grid[r][c]){
         pgS_beep(560, 0.07, 'sine', 0.06);
-        if(state.conflicts.has(r+','+c)){
+        if(state.conflicts.has(r * state.size + c)){
           const el = cells[r*state.size + c];
           el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-          setTimeout(()=> pgS_beep(200, 0.14, 'square', 0.05), 40);
+          scheduleEffect(()=> pgS_beep(200, 0.14, 'square', 0.05), 40);
         }
       } else {
         pgS_beep(380, 0.06, 'sine', 0.04);
@@ -281,9 +239,11 @@ cells.sudoku = {
     }
 
     function pgS_erase(){
+      if (state.won) return;
       const sel = state.sel;
       if(!sel) { pgS_toast('先点一个格子哦 👆'); return; }
       if(state.given[sel.r][sel.c]) return;
+      state.hinted.delete(sel.r+','+sel.c);
       state.grid[sel.r][sel.c] = 0;
       pgS_update(); pgS_save();
     }
@@ -303,7 +263,16 @@ cells.sudoku = {
     function pgS_hint(){
       if(state.won) return;
       const n = state.size;
-      const solved = pgS_solveGrid(state.grid, n);
+      if (state.conflicts.size) {
+        const conflict = [...state.conflicts].find(index => !state.given[Math.floor(index / n)][index % n]);
+        if (conflict !== undefined) {
+          state.sel = {r: Math.floor(conflict / n), c: conflict % n};
+          pgS_update();
+        }
+        pgS_toast('有重复的数字，先改一改标出的格子吧。');
+        return;
+      }
+      const solved = solveSudoku(state.grid);
       if(!solved) { pgS_toast('咦，这里有填错的格子，先改一改～'); return; }
       let target = null;
       if(state.sel && !state.given[state.sel.r][state.sel.c] && state.grid[state.sel.r][state.sel.c] !== solved[state.sel.r][state.sel.c]){
@@ -326,7 +295,6 @@ cells.sudoku = {
     }
 
     function pgS_checkWin(){
-      const n = state.size;
       if(state.grid.every(row=> row.every(v=> v))) {
         if(state.conflicts.size === 0){
           pgS_win();
@@ -340,14 +308,14 @@ cells.sudoku = {
       const emojis = ['🎉','⭐','🌈','🎈','🍬','💖','🌟','🍭'];
       for(let i=0;i<34;i++){
         const el = window.document.createElement('div');
-        el.className = 'pgS_confetti';
+        el.className = 'confetti';
         el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
         el.style.left = Math.random()*100 + 'vw';
         el.style.animationDuration = (1.9 + Math.random()*1.4) + 's';
         el.style.animationDelay = (Math.random()*0.5) + 's';
         el.style.fontSize = (20 + Math.random()*16) + 'px';
         document.appendChild(el);
-        setTimeout(()=> el.remove(), 4000);
+        scheduleEffect(()=> el.remove(), 4000);
       }
     }
 
@@ -388,7 +356,7 @@ cells.sudoku = {
         if(!d || ![4,6].includes(d.size)) return false;
         if(!['easy','mid','hard'].includes(d.level)) return false;
         const arr = PUZZLES[`${d.size}_${d.level}`] || [];
-        if(typeof d.index !== 'number' || d.index < 0 || d.index >= arr.length) return false;
+        if(!Number.isInteger(d.index) || d.index < 0 || d.index >= arr.length) return false;
         state.size = d.size;
         state.level = d.level;
         state.index = d.index;
@@ -400,7 +368,7 @@ cells.sudoku = {
         const pz = PUZZLES[key][state.index];
         const g = d.grid;
         if(Array.isArray(g) && g.length === state.size && g.every(row => Array.isArray(row) && row.length === state.size)){
-          const valid = g.every((row,r)=> row.every((v,c)=> pz[r][c] === 0 || pz[r][c] === v));
+          const valid = g.every((row,r)=> row.every((v,c)=> Number.isInteger(v) && v >= 0 && v <= state.size && (pz[r][c] === 0 || pz[r][c] === v)));
           if(valid) state.savedGrid = g;
         }
         return true;
@@ -460,8 +428,8 @@ cells.sudoku = {
     });
 
     // 键盘
-    window.addEventListener('keydown', (e)=>{
-      if(shadowRoot.host.hidden || !state.sel || e.ctrlKey || e.metaKey || e.altKey) return;
+    function onKeyDown(e) {
+      if (!state.sel || state.won) return;
       if(/^[1-6]$/.test(e.key)){
         const v = Number(e.key);
         if(v <= state.size) pgS_pick(v);
@@ -476,47 +444,15 @@ cells.sudoku = {
         const c = Math.max(0, Math.min(state.size-1, state.sel.c + dc));
         state.sel = {r,c}; pgS_update();
       }
-    });
+    }
 
     /* ---------------- 启动 ---------------- */
     if(!pgS_restore()){
       state.size = 4; state.level = 'easy'; state.index = 0;
     }
     pgS_syncSegs();
-    pgS_loadPuzzle();
-    if(state.savedGrid){
-      state.grid = state.savedGrid.map(r=>r.slice());
-      state.savedGrid = null;
-      pgS_update();
-      pgS_save();
-    }
-
-    window.pgS_beep = pgS_beep;
-    window.pgS_buildBoard = pgS_buildBoard;
-    window.pgS_buildPad = pgS_buildPad;
-    window.pgS_checkWin = pgS_checkWin;
-    window.pgS_computeConflicts = pgS_computeConflicts;
-    window.pgS_confetti = pgS_confetti;
-    window.pgS_erase = pgS_erase;
-    window.pgS_gotoPuzzle = pgS_gotoPuzzle;
-    window.pgS_happySound = pgS_happySound;
-    window.pgS_hint = pgS_hint;
-    window.pgS_levelName = pgS_levelName;
-    window.pgS_levelTotal = pgS_levelTotal;
-    window.pgS_loadPuzzle = pgS_loadPuzzle;
-    window.pgS_onCell = pgS_onCell;
-    window.pgS_pick = pgS_pick;
-    window.pgS_restart = pgS_restart;
-    window.pgS_restore = pgS_restore;
-    window.pgS_save = pgS_save;
-    window.pgS_solveGrid = pgS_solveGrid;
-    window.pgS_symbolOf = pgS_symbolOf;
-    window.pgS_syncSegs = pgS_syncSegs;
-    window.pgS_toast = pgS_toast;
-    window.pgS_update = pgS_update;
-    window.pgS_updateDots = pgS_updateDots;
-    window.pgS_updatePad = pgS_updatePad;
-    window.pgS_win = pgS_win;
-    })(shadowRoot, window);
+    pgS_loadPuzzle(state.savedGrid);
+    delete state.savedGrid;
+    return {onKeyDown};
   }
 };

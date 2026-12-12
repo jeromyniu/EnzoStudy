@@ -26,10 +26,10 @@ cellTemplates.comprehensive = `
         </div>
 
         <div class="controls">
-            <button class="btn ui-button ui-button--submit" onclick="pgC_checkAnswers()">↑ 提交</button>
-            <button class="btn ui-button ui-button--new" onclick="pgC_resetAll()">↻ 换一批题</button>
+            <button class="btn ui-button ui-button--submit" data-submit>↑ 提交</button>
+            <button class="btn ui-button ui-button--new" data-new-batch>↻ 换一批题</button>
         </div>
-        <div class="score" id="score"></div>
+        <div class="score" id="score" role="status"></div>
 
     </div>
     </div>

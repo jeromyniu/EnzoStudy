@@ -1,6 +1,6 @@
 cells.commutativePractice = {
   styles: [
-    'shared/exercise-keypad.css', 'cells/addsub/style.css', 'shared/exercise-answer.css',
+    'shared/exercise-keypad.css', 'shared/exercise-layout.css', 'shared/exercise-answer.css',
     'cells/commutativePractice/style.css'
   ],
   template: cellTemplates.commutativePractice,

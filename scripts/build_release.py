@@ -4,12 +4,67 @@
 import argparse
 import errno
 import hashlib
+import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ENTRIES = ("index.html", "main.html", "config", "cells", "shared")
+
+
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"重复的配置键 {key}")
+        result[key] = value
+    return result
+
+
+def read_config(site, name, variable):
+    source = (site / "config" / name).read_text(encoding="utf-8")
+    match = re.search(rf"^const\s+{variable}\s*=\s*(.*?);?\s*\Z", source, re.M | re.S)
+    if not match:
+        raise ValueError(f"{name} 缺少 {variable}")
+    return json.loads(match[1], object_pairs_hook=unique_keys)
+
+
+def validate_site(site):
+    cells = read_config(site, "cells.js", "CELL_CONFIG")
+    sections = read_config(site, "sections.js", "SECTIONS")
+    section_ids = set()
+    listed = set()
+    for section in sections:
+        if section["id"] in section_ids:
+            raise ValueError(f"重复栏目 {section['id']}")
+        section_ids.add(section["id"])
+        for cell_id in section["cellIds"]:
+            if cell_id not in cells or cell_id in listed:
+                raise ValueError(f"目录中未知或重复的页卡 {cell_id}")
+            listed.add(cell_id)
+    if listed != cells.keys():
+        raise ValueError(f"未归入栏目的页卡 {sorted(cells.keys() - listed)}")
+
+    main = (site / "main.html").read_text(encoding="utf-8")
+    assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', main)
+    for cell_id, config in cells.items():
+        folder = site / "cells" / cell_id
+        entry = (folder / "index.js").read_text(encoding="utf-8")
+        key = re.escape(cell_id)
+        if config.get("template") is not False:
+            template = (folder / "template.js").read_text(encoding="utf-8")
+            if not re.search(rf"\bcellTemplates\.{key}\s*=", template):
+                raise ValueError(f"模板注册键不匹配 {cell_id}")
+        if not re.search(rf"""\bcells\.{key}\s*=|\bregisterSlides\(\s*['"]{key}['"]\s*,""", entry):
+            raise ValueError(f"页卡注册键不匹配 {cell_id}")
+        for dependency in config.get("dependencies", []):
+            assets.append(f"cells/{cell_id}/{dependency}")
+        assets.extend(re.findall(r"""['"]([^'"]+\.css)['"]""", entry))
+    for asset in assets:
+        if not (site / asset).is_file():
+            raise ValueError(f"缺少资源 {asset}")
 
 
 def site_digest(directory):
@@ -34,6 +89,7 @@ def build_release(output):
                                 ignore=shutil.ignore_patterns(".DS_Store", "._*"))
             else:
                 shutil.copy2(source, staged / name)
+        validate_site(staged)
         version = site_digest(staged)
         release = output / ("enzostudy-" + version)
         try:

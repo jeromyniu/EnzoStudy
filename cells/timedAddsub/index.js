@@ -1,5 +1,5 @@
 cells.timedAddsub = {
-  styles: ['shared/exercise-keypad.css', 'cells/addsub/style.css', 'cells/timedAddsub/style.css', 'shared/exercise-answer.css'],
+  styles: ['shared/exercise-keypad.css', 'shared/exercise-layout.css', 'cells/timedAddsub/style.css', 'shared/exercise-answer.css'],
   template: cellTemplates.timedAddsub,
 
   mount(shadowRoot, window) {
@@ -18,6 +18,7 @@ cells.timedAddsub = {
     const questionCount = 10;
     let questions, records, startedAt, duration, answeredAt, savedAnswer, timer;
     let running = false;
+    let pausedAt = null;
     let replaceSeconds = true;
 
     function makeQuestions() {
@@ -33,19 +34,14 @@ cells.timedAddsub = {
           additions.push({left, right, op: '+', correct: left + right});
         }
       }
-      function shuffle(pool) {
-        for (let i = pool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [pool[i], pool[j]] = [pool[j], pool[i]];
-        }
-        return pool;
-      }
-      return shuffle([...shuffle(additions).slice(0, 5), ...shuffle(subtractions).slice(0, 5)]);
+      const plus = shuffleExerciseItems(additions).slice(0, 5);
+      const minus = shuffleExerciseItems(subtractions).slice(0, 5);
+      return shuffleExerciseItems([...plus, ...minus]);
     }
 
     function saveAnswer(value) {
       const elapsed = window.performance.now() - startedAt;
-      if (running && elapsed < duration) {
+      if (running && pausedAt === null && elapsed < duration) {
         const normalized = value.replace(/\D/g, '').slice(0, 2);
         if (normalized !== savedAnswer) answeredAt = normalized ? elapsed : null;
         savedAnswer = normalized;
@@ -72,7 +68,7 @@ cells.timedAddsub = {
     }
 
     function tick() {
-      if (!running) return;
+      if (!running || pausedAt !== null) return;
       const remaining = duration - (window.performance.now() - startedAt);
       if (remaining > 0) {
         get('countdown').textContent = '剩余 ' + Math.ceil(remaining / 1000) + ' 秒';
@@ -83,7 +79,7 @@ cells.timedAddsub = {
     }
 
     function advanceQuestion() {
-      if (!running) return;
+      if (!running || pausedAt !== null) return;
       window.clearTimeout(timer);
       const elapsed = Math.min(duration, window.performance.now() - startedAt);
       const question = questions[records.length];
@@ -182,6 +178,7 @@ cells.timedAddsub = {
 
     function returnToSetup() {
       running = false;
+      pausedAt = null;
       selection.select(null);
       window.clearTimeout(timer);
       records = [];
@@ -196,6 +193,19 @@ cells.timedAddsub = {
       replaceSeconds = true;
       seconds.focus();
     }
+
+    shadowRoot.host.addEventListener('study-cell-hide', () => {
+      if (!running || pausedAt !== null) return;
+      pausedAt = window.performance.now();
+      window.clearTimeout(timer);
+    });
+    shadowRoot.host.addEventListener('study-cell-open', () => {
+      if (!running || pausedAt === null) return;
+      startedAt += window.performance.now() - pausedAt;
+      pausedAt = null;
+      answer.focus({preventScroll: true});
+      tick();
+    });
 
     next.onclick = advanceQuestion;
     get('restart').onclick = returnToSetup;

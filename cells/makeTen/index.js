@@ -6,7 +6,7 @@ cells.makeTen = {
     const frame = shadowRoot.querySelector('.ten-frame');
     const tray = shadowRoot.querySelector('.ten-tray');
     const problems = [];
-    let problem;
+    let problem, playback;
 
     for (let first = 6; first <= 9; first++) {
       for (let second = 11 - first; second <= 5; second++) {
@@ -37,20 +37,27 @@ cells.makeTen = {
       move.disabled = true;
       ten('new').disabled = true;
       ten('reset').disabled = true;
-      for (let i = 0; i < needed; i++) {
-        const dot = tray.children[i].firstElementChild;
-        await moveTenDot(dot, frame.children[first + i]);
+      playback = new AbortController();
+      const {signal} = playback;
+      try {
+        for (let i = 0; i < needed; i++) {
+          const dot = tray.children[i].firstElementChild;
+          await moveTenDot(dot, frame.children[first + i], undefined, signal);
+          if (signal.aborted) return;
+        }
+      } finally {
+        playback = null;
+        ten('new').disabled = ten('reset').disabled = move.disabled = false;
+        if (signal.aborted) resetTen();
       }
       ten('step').textContent = `从 ${second} 个蓝点里搬了 ${needed} 个，${first} + ${needed} = 10。下面还剩 ${rest} 个，10 加 ${rest} 等于几？`;
       ten('total').innerHTML = `${first} + ${second} = 10 + ${rest} = <span class="ten-unknown">？</span>`;
-      ten('new').disabled = false;
-      ten('reset').disabled = false;
       move.hidden = true;
-      move.disabled = false;
       ten('result').hidden = false;
       ten('result').focus();
     }
 
+    shadowRoot.host.addEventListener('study-cell-hide', () => playback?.abort());
     ten('move').onclick = moveDots;
     ten('result').onclick = () => {
       const {first, second, needed, rest} = problem;

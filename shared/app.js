@@ -3,7 +3,9 @@ const stageBody = document.getElementById('stageBody');
 const app = document.getElementById('app');
 const btnToggle = document.getElementById('btnToggle');
 let currentId = null;
-const mounted = {};
+const mounted = new Map();
+const pageError = document.getElementById('pageError');
+let navigation = 0;
 const bootstrapStylesheet = 'shared/vendor/bootstrap/bootstrap.min.css';
 
 function esc(s){
@@ -38,69 +40,91 @@ function renderNav(){
 }
 
 function getCellItem(id){
-  return Object.prototype.hasOwnProperty.call(CELL_CONFIG, id) && cells[id] ? {...CELL_CONFIG[id], id} : null;
+  return Object.prototype.hasOwnProperty.call(CELL_CONFIG, id) ? {...CELL_CONFIG[id], id} : null;
 }
 
 function findItem(id){
   return SECTIONS.some(section => section.cellIds.includes(id)) ? getCellItem(id) : null;
 }
 
-/* 首次切换到某页时：建立 Shadow DOM，并挂载该页卡 */
-function mountPage(id){
-  const cell = cells[id];
-  if(!cell || mounted[id]) return;
-  const host = document.createElement('div');
-  host.className = 'page-host overflow-auto'; host.dataset.page = id;
-  stageBody.appendChild(host);
-  const sr = host.attachShadow({mode:'open'});
-  const wrap = document.createElement('div');
-  wrap.className = 'study-cell';
-  wrap.style.visibility = 'hidden';
-  const styles = [bootstrapStylesheet, ...cell.styles, 'shared/button-feedback.css'];
-  let pendingStyles = styles.length;
-  const revealPage = () => wrap.style.removeProperty('visibility');
-  // Keep the page usable when the browser delays a stylesheet event.
-  const revealDeadline = setTimeout(revealPage, 1200);
-  const finishStyle = () => {
-    pendingStyles -= 1;
-    if (!pendingStyles) {
-      clearTimeout(revealDeadline);
-      revealPage();
-    }
-  };
-  for (const href of styles) {
-    const stylesheet = document.createElement('link');
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = href;
-    stylesheet.addEventListener('load', finishStyle, { once: true });
-    stylesheet.addEventListener('error', () => {
-      console.warn('Page stylesheet could not load:', href);
-      finishStyle();
-    }, { once: true });
-    sr.appendChild(stylesheet);
-  }
-  wrap.innerHTML = cell.template;
-  sr.appendChild(wrap);
-  try{ cell.mount(sr, window); }
-  catch(e){ console.error('page init failed', id, e); }
-  mounted[id] = host;
+function loadPageStyle(root, href) {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = resolve;
+    link.onerror = () => reject(new Error('无法加载 ' + href));
+    root.append(link);
+  });
 }
 
-function openItem(item){
+// 在隐藏的宿主里准备样式。只让最后一次导航挂载和激活页卡。
+async function mountPage(id, request) {
+  const cell = await loadCell(id);
+  if (request !== navigation) return;
+  const host = document.createElement('div');
+  host.hidden = true;
+  host.className = 'page-host overflow-auto';
+  const root = host.attachShadow({mode: 'open'});
+  stageBody.append(host);
+  try {
+    const styles = [bootstrapStylesheet, ...cell.styles, 'shared/button-feedback.css'];
+    await Promise.all(styles.map(href => loadPageStyle(root, href)));
+    if (request !== navigation) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'study-cell';
+    wrap.innerHTML = cell.template;
+    root.append(wrap);
+    host.dataset.page = id;
+    const actions = cell.mount(root, window);
+    mounted.set(id, {host, onKeyDown: actions?.onKeyDown});
+  } finally {
+    if (mounted.get(id)?.host !== host) {
+      host.dispatchEvent(new Event('study-cell-hide'));
+      host.remove();
+    }
+  }
+}
+
+async function openItem(item) {
+  const request = ++navigation;
+  pageError.hidden = true;
+  stageBody.setAttribute('aria-busy', 'true');
+  try {
+    if (!mounted.has(item.id)) await mountPage(item.id, request);
+  } catch (error) {
+    if (request !== navigation) return;
+    console.error('页卡打开失败', item.id, error);
+    pageError.querySelector('span').textContent = '未能打开「' + item.title + '」';
+    pageError.querySelector('button').onclick = () => openItem(item);
+    pageError.hidden = false;
+    return;
+  } finally {
+    if (request === navigation) stageBody.removeAttribute('aria-busy');
+  }
+  if (request !== navigation || currentId === item.id) return;
+
+  const previous = mounted.get(currentId);
+  if (previous) {
+    previous.host.hidden = true;
+    previous.host.dispatchEvent(new Event('study-cell-hide'));
+  }
   currentId = item.id;
-  const section = SECTIONS.find(group => group.cellIds.includes(item.id));
+  const section = SECTIONS.find(group => group.cellIds.includes(currentId));
   document.documentElement.dataset.section = section?.id ?? '';
-  mountPage(item.id);
-  Object.entries(mounted).forEach(([id, host]) => {
-    const hidden = id !== item.id;
-    if (host.hidden === hidden) return;
-    host.hidden = hidden;
-    if (hidden) host.dispatchEvent(new Event('study-cell-hide'));
-  });
-  mounted[item.id]?.dispatchEvent(new Event('study-cell-open'));
-  try{ localStorage.setItem('study-center-current', item.id); }catch(e){}
+  const {host} = mounted.get(currentId);
+  host.hidden = false;
+  host.dispatchEvent(new Event('study-cell-open'));
+  try { localStorage.setItem('study-center-current', currentId); } catch {}
   renderNav();
 }
+
+window.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.composedPath()[0];
+  if (target.isContentEditable || target.matches?.('input:not([readonly]), textarea, select')) return;
+  mounted.get(currentId)?.onKeyDown?.(event);
+});
 
 function setCollapsed(collapsed){
   app.classList.toggle('collapsed', collapsed);
