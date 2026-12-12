@@ -150,6 +150,7 @@ cells.addsub = {
     }
 
     window.addEventListener('keydown', function (e) {
+      if (shadowRoot.host.hidden) return;
       var k = (e.key || '').toLowerCase();
       if (k === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) { pgA_newBatch(); }
     });

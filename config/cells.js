@@ -12,4 +12,5 @@ const CELL_CONFIG = {
   findPattern: {icon:'🧵',title:'找规律',desc:'拖一拖 · 找出「一组」'},
   soundMemory: {icon:'🎵',title:'听声排队',desc:'听声音 · 记顺序'},
   sudoku: {icon:'🧩',title:'快乐数独',desc:'小朋友版数字推理'},
+  arithmeticCrossword: {icon:'➕',title:'加减法数独',desc:'20 以内 · 横竖算式填空'},
 };

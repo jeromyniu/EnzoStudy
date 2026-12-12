@@ -198,6 +198,7 @@ cells.comprehensive = {
             }
 
             window.addEventListener('keydown', function(e) {
+                if (shadowRoot.host.hidden) return;
                 if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) pgC_resetAll();
             });
 

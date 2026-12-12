@@ -1,0 +1,186 @@
+.study-cell {
+  display: grid;
+  min-height: 100%;
+}
+
+.arithmetic-crossword {
+  container-type: inline-size;
+  padding: clamp(4px, 1vw, 12px);
+  color: var(--text-body);
+  background: var(--section-surface);
+}
+
+.crossword-panel {
+  padding: clamp(6px, 1.25cqi, 12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--surface-card);
+}
+
+.crossword-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.crossword-header h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: clamp(1.375rem, 5cqi, 1.875rem);
+  font-weight: 800;
+}
+
+.crossword-feedback {
+  min-height: 1.5em;
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: .9375rem;
+  font-weight: 700;
+}
+
+.crossword-feedback[data-result="correct"] {
+  color: var(--success);
+}
+
+.crossword-feedback[data-result="wrong"] {
+  color: var(--danger-text);
+}
+
+.crossword-play {
+  --tile-size: clamp(3rem, 10cqi, 4.5rem);
+  --board-width: calc(var(--board-columns) * var(--tile-size));
+  display: grid;
+  grid-template-columns: minmax(0, var(--board-width));
+  justify-content: center;
+  align-items: start;
+  gap: 8px;
+}
+
+.crossword-board {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  aspect-ratio: var(--board-columns) / var(--board-rows);
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--board-rows), minmax(0, 1fr));
+  padding: 0 1px 1px 0;
+}
+
+.crossword-tile {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  /* Adjacent tiles share a single line. */
+  margin: 0 -1px -1px 0;
+  border: 1px solid var(--border-control);
+  background: var(--surface-card);
+  font-size: clamp(.875rem, calc(65cqi / var(--board-columns)), 2.125rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.crossword-operator {
+  color: var(--text-muted);
+  background: var(--surface-inset);
+}
+
+.crossword-operator[data-result="correct"] {
+  color: var(--success);
+  background: var(--success-soft);
+  outline: 3px double var(--success);
+  outline-offset: -4px;
+}
+
+.crossword-operator[data-result="wrong"] {
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  outline: 2px dashed var(--danger);
+  outline-offset: -4px;
+}
+
+.crossword-tile .ans-input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--section-text);
+  background: var(--section-surface);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.crossword-tile .ans-input.selected {
+  background: var(--section-soft);
+}
+
+.crossword-tile .ans-input.selected:focus-visible {
+  outline-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 5px var(--surface-card);
+}
+
+.arithmetic-crossword .keypad {
+  padding: 4px;
+}
+
+.arithmetic-crossword .keypad-grid {
+  gap: 4px;
+}
+
+.arithmetic-crossword .keypad .key {
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.crossword-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: .875rem;
+}
+
+.crossword-actions .btn.ui-button {
+  --bs-btn-padding-x: 10px;
+}
+
+/* 七列棋盘和三列键盘能同时容纳 44px 的触控目标时再并排。 */
+@container (min-width: 500px) {
+  .crossword-play {
+    grid-template-columns: minmax(0, var(--board-width)) clamp(9.5rem, 24cqi, 15rem);
+  }
+}
+
+@container (width < 500px) {
+  .arithmetic-crossword .keypad-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .arithmetic-crossword .key-clear {
+    grid-column: 2 / -1;
+  }
+
+  .crossword-actions .btn.ui-button {
+    --bs-btn-padding-x: 7px;
+  }
+}
+
+@media (min-width: 821px) and (min-height: 481px) {
+  .crossword-play {
+    --tile-size: clamp(2.875rem, (100dvh - 13rem) / var(--board-rows), 4.5rem);
+  }
+
+  .arithmetic-crossword .keypad {
+    position: sticky;
+    top: 8px;
+  }
+}

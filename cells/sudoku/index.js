@@ -461,7 +461,7 @@ cells.sudoku = {
 
     // 键盘
     window.addEventListener('keydown', (e)=>{
-      if(!state.sel) return;
+      if(shadowRoot.host.hidden || !state.sel || e.ctrlKey || e.metaKey || e.altKey) return;
       if(/^[1-6]$/.test(e.key)){
         const v = Number(e.key);
         if(v <= state.size) pgS_pick(v);

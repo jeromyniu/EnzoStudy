@@ -1,4 +1,4 @@
-function mountExerciseAnswers(root) {
+function mountExerciseAnswers(root, {selectOnBackground = true} = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
   const isBlank = input => input.value.trim() === '';
@@ -30,7 +30,7 @@ function mountExerciseAnswers(root) {
       select(target);
       return;
     }
-    if (target.closest('button, a[href], input, select, textarea, summary, [contenteditable]')) return;
+    if (!selectOnBackground || target.closest('button, a[href], input, select, textarea, summary, [contenteditable]')) return;
     const inputs = [...question.querySelectorAll(inputSelector)];
     const input = inputs.find(isBlank) ?? inputs[0];
     if (!input) return;

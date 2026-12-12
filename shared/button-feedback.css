@@ -44,7 +44,7 @@ button:enabled:is(:active, .is-touch-pressed) {
   --study-button-color: var(--brand-on-fill);
 }
 
-:is(.lecture-page, .exercise-buttons) .btn.ui-button {
+:is(.lecture-page, .exercise-buttons, .game-buttons) .btn.ui-button {
   --study-button-bg: var(--action-secondary-fill);
   --study-button-border: var(--border-control);
   --study-button-color: var(--text-muted);
@@ -59,6 +59,7 @@ button:enabled:is(:active, .is-touch-pressed) {
 }
 
 .lecture-page .btn.ui-button--primary,
+.game-buttons .btn.ui-button--primary,
 .exercise-buttons .btn:is(.ui-button--primary, .ui-button--submit) {
   --bs-btn-bg: var(--section-soft);
   --bs-btn-border-color: var(--section-action-border);
@@ -71,12 +72,12 @@ button:enabled:is(:active, .is-touch-pressed) {
   --bs-btn-active-color: var(--bs-btn-active-border-color);
 }
 
-:where(.lecture-page, .exercise-buttons) {
+:where(.lecture-page, .exercise-buttons, .game-buttons) {
   --study-button-focus-color: var(--focus-ring);
   --button-pressed-filter: none;
 }
 
-:is(.lecture-page, .exercise-buttons) .btn.ui-button.is-touch-pressed:enabled {
+:is(.lecture-page, .exercise-buttons, .game-buttons) .btn.ui-button.is-touch-pressed:enabled {
   background: var(--bs-btn-active-bg);
   border-color: var(--bs-btn-active-border-color);
   color: var(--bs-btn-active-color);

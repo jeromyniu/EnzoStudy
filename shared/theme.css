@@ -163,4 +163,6 @@
   --section-fill-hover: var(--blue-700);
   --section-on-fill: var(--gray-0);
   --section-action-border: var(--blue-600);
+  --section-action-hover-text: var(--blue-800);
+  --section-action-active-text: var(--blue-900);
 }
