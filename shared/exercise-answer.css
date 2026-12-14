@@ -67,11 +67,7 @@
   color: var(--danger-text);
 }
 
-/* A legend ties the existing score to the two border patterns. */
-.exercise-panel:has(.ans-input:is(.correct, .wrong)) #score:not(:empty)::after {
-  content: "双线框 答对　·　虚线框 答错";
-  display: block;
-  font-size: .75rem;
-  font-weight: 400;
-  color: var(--text-muted);
+.color-only .ans-input:is(.correct, .wrong) {
+  border-width: 2px;
+  border-style: solid;
 }

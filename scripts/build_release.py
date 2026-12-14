@@ -31,6 +31,23 @@ def read_config(site, name, variable):
     return json.loads(match[1], object_pairs_hook=unique_keys)
 
 
+def validate_content(folder, cell_id, config, entry):
+    if not re.search(rf"\bcellContent\.{re.escape(cell_id)}\s*=", entry):
+        raise ValueError(f"业务注册键不匹配 {cell_id}")
+    if (folder / "template.js").exists() or any(folder.glob("*.css")):
+        raise ValueError(f"标准页 {cell_id} 的模板和样式应放入 shared/pages")
+    # 只检查明确的界面依赖，允许题目内容和纯规则函数。
+    ui_code = re.compile(
+        r"\b(?:document|window|shadowRoot|cellTemplates|pageTypes|mountExercise\w*|mountDragMove)\b"
+        r"|\.(?:querySelector(?:All)?|getElementById|addEventListener|innerHTML|classList)\b"
+        r"|<\s*(?:div|button|span|input|style|svg)\b|\.css\b"
+    )
+    for name in ["index.js", *config.get("dependencies", [])]:
+        source = (folder / name).read_text(encoding="utf-8")
+        if ui_code.search(source):
+            raise ValueError(f"标准页 {cell_id}/{name} 包含界面代码，请移到 shared/pages")
+
+
 def validate_site(site):
     cells = read_config(site, "cells.js", "CELL_CONFIG")
     sections = read_config(site, "sections.js", "SECTIONS")
@@ -53,12 +70,21 @@ def validate_site(site):
         folder = site / "cells" / cell_id
         entry = (folder / "index.js").read_text(encoding="utf-8")
         key = re.escape(cell_id)
-        if config.get("template") is not False:
-            template = (folder / "template.js").read_text(encoding="utf-8")
-            if not re.search(rf"\bcellTemplates\.{key}\s*=", template):
-                raise ValueError(f"模板注册键不匹配 {cell_id}")
-        if not re.search(rf"""\bcells\.{key}\s*=|\bregisterSlides\(\s*['"]{key}['"]\s*,""", entry):
-            raise ValueError(f"页卡注册键不匹配 {cell_id}")
+        page = config.get("page")
+        if page:
+            if not re.fullmatch(r"[a-z][a-z0-9-]*", page):
+                raise ValueError(f"无效页面类型 {page}")
+            validate_content(folder, cell_id, config, entry)
+            renderer = site / "shared" / "pages" / f"{page}.js"
+            source = renderer.read_text(encoding="utf-8")
+            assets.extend(re.findall(r"""['"]([^'"]+\.css)['"]""", source))
+        else:
+            if config.get("template") is not False:
+                template = (folder / "template.js").read_text(encoding="utf-8")
+                if not re.search(rf"\bcellTemplates\.{key}\s*=", template):
+                    raise ValueError(f"模板注册键不匹配 {cell_id}")
+            if not re.search(rf"""\bcells\.{key}\s*=|\bregisterSlides\(\s*['"]{key}['"]\s*,""", entry):
+                raise ValueError(f"页卡注册键不匹配 {cell_id}")
         for dependency in config.get("dependencies", []):
             assets.append(f"cells/{cell_id}/{dependency}")
         assets.extend(re.findall(r"""['"]([^'"]+\.css)['"]""", entry))

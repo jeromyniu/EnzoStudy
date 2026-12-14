@@ -16,9 +16,12 @@ cells.timedAddsub = {
     const selection = mountExerciseAnswers(round);
     const document = window.document;
     const questionCount = 10;
-    let questions, records, startedAt, duration, answeredAt, savedAnswer, timer;
+    let questions, records, duration, answeredAt, savedAnswer;
+    const countdown = mountCountdown(shadowRoot, get('countdown'), {
+      pauseOnHide: true,
+      onExpire: () => advanceQuestion(duration)
+    });
     let running = false;
-    let pausedAt = null;
     let replaceSeconds = true;
 
     function makeQuestions() {
@@ -40,8 +43,8 @@ cells.timedAddsub = {
     }
 
     function saveAnswer(value) {
-      const elapsed = window.performance.now() - startedAt;
-      if (running && pausedAt === null && elapsed < duration) {
+      const elapsed = countdown.elapsed;
+      if (running && !countdown.paused && elapsed < duration) {
         const normalized = value.replace(/\D/g, '').slice(0, 2);
         if (normalized !== savedAnswer) answeredAt = normalized ? elapsed : null;
         savedAnswer = normalized;
@@ -61,27 +64,14 @@ cells.timedAddsub = {
       savedAnswer = '';
       answer.value = savedAnswer;
       answeredAt = null;
-      startedAt = window.performance.now();
+      countdown.start(duration);
       selection.select(answer);
       if (!shadowRoot.host.hidden) answer.focus({preventScroll: true});
-      tick();
     }
 
-    function tick() {
-      if (!running || pausedAt !== null) return;
-      const remaining = duration - (window.performance.now() - startedAt);
-      if (remaining > 0) {
-        get('countdown').textContent = '剩余 ' + Math.ceil(remaining / 1000) + ' 秒';
-        timer = window.setTimeout(tick, Math.min(100, remaining));
-        return;
-      }
-      advanceQuestion();
-    }
-
-    function advanceQuestion() {
-      if (!running || pausedAt !== null) return;
-      window.clearTimeout(timer);
-      const elapsed = Math.min(duration, window.performance.now() - startedAt);
+    function advanceQuestion(elapsed) {
+      if (!running || countdown.paused) return;
+      countdown.stop();
       const question = questions[records.length];
       const value = savedAnswer;
       records.push({...question, value, elapsed: answeredAt ?? elapsed,
@@ -122,7 +112,7 @@ cells.timedAddsub = {
     }
 
     answer.addEventListener('beforeinput', event => {
-      if (window.performance.now() - startedAt >= duration) event.preventDefault();
+      if (countdown.paused || countdown.expired) event.preventDefault();
     });
     answer.addEventListener('input', () => saveAnswer(answer.value));
     seconds.oninput = () => {
@@ -148,9 +138,8 @@ cells.timedAddsub = {
         seconds.setSelectionRange(caret, caret);
       }
     }
-    const keypad = mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
+    mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
       maxNumber: 18,
-      title: '输入每题秒数',
       onNumber: number => inputFromKeypad(String(number)),
       onClear: () => inputFromKeypad('')
     });
@@ -172,15 +161,13 @@ cells.timedAddsub = {
       running = true;
       setup.hidden = true;
       round.hidden = false;
-      keypad.setTitle('点数字或用键盘输入');
       showQuestion();
     };
 
     function returnToSetup() {
       running = false;
-      pausedAt = null;
       selection.select(null);
-      window.clearTimeout(timer);
+      countdown.stop();
       records = [];
       savedAnswer = '';
       answer.value = '';
@@ -189,25 +176,15 @@ cells.timedAddsub = {
       title.hidden = false;
       setup.hidden = false;
       side.hidden = false;
-      keypad.setTitle('输入每题秒数');
       replaceSeconds = true;
       seconds.focus();
     }
 
-    shadowRoot.host.addEventListener('study-cell-hide', () => {
-      if (!running || pausedAt !== null) return;
-      pausedAt = window.performance.now();
-      window.clearTimeout(timer);
-    });
     shadowRoot.host.addEventListener('study-cell-open', () => {
-      if (!running || pausedAt === null) return;
-      startedAt += window.performance.now() - pausedAt;
-      pausedAt = null;
-      answer.focus({preventScroll: true});
-      tick();
+      if (running) answer.focus({preventScroll: true});
     });
 
-    next.onclick = advanceQuestion;
+    next.onclick = () => advanceQuestion(countdown.elapsed);
     get('restart').onclick = returnToSetup;
     get('again').onclick = returnToSetup;
   }

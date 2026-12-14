@@ -1,5 +1,8 @@
 const cells = Object.create(null);
 const cellTemplates = Object.create(null);
+// 标准页的业务数据与可挂载的页面分开注册，组装成功后才缓存页面。
+const cellContent = Object.create(null);
+const pageTypes = Object.create(null);
 const cellScripts = new Map();
 
 // 普通脚本兼容 file://。成功的依赖只执行一次，失败的请求可以重试。
@@ -23,10 +26,19 @@ function loadCellScript(src) {
 async function loadCell(id) {
   if (cells[id]) return cells[id];
   const directory = 'cells/' + id + '/';
-  for (const file of CELL_CONFIG[id].dependencies ?? []) {
+  const config = CELL_CONFIG[id];
+  if (config.page) {
+    const src = 'shared/pages/' + config.page + '.js';
+    await loadCellScript(src);
+    if (!pageTypes[config.page]) {
+      cellScripts.delete(src);
+      throw new Error('未注册页面类型 ' + config.page);
+    }
+  }
+  for (const file of config.dependencies ?? []) {
     await loadCellScript(directory + file);
   }
-  if (CELL_CONFIG[id].template !== false) {
+  if (!config.page && config.template !== false) {
     await loadCellScript(directory + 'template.js');
     if (!cellTemplates[id]) {
       cellScripts.delete(directory + 'template.js');
@@ -34,6 +46,9 @@ async function loadCell(id) {
     }
   }
   await loadCellScript(directory + 'index.js');
+  if (config.page && !cells[id] && cellContent[id]) {
+    cells[id] = pageTypes[config.page](config, cellContent[id]);
+  }
   if (!cells[id]) {
     cellScripts.delete(directory + 'index.js');
     throw new Error('页卡未注册 ' + id);

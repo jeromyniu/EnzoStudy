@@ -38,3 +38,19 @@
     gap: 10px;
   }
 }
+
+.subtract-label {
+  margin: 0 0 4px;
+  font-weight: 650;
+  color: var(--section-text);
+}
+
+.subtract-removed {
+  background: var(--section-soft);
+  border-radius: 8px;
+}
+
+.ten-tray.subtract-removed .ten-cell {
+  background: transparent;
+  border: 2px dashed var(--border-control);
+}

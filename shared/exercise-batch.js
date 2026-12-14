@@ -17,98 +17,67 @@ function makeAddends(carryRate) {
   return [first, carry ? exerciseRandomInt(11 - first, 9) : exerciseRandomInt(1, 10 - first)];
 }
 
+function exerciseCalculation(left, op, right, result, missingOperand) {
+  return missingOperand
+    ? [{answer: left}, op, right, '=', result]
+    : [left, op, right, '=', {answer: result}];
+}
+
 // 每种运算分别出三道求得数和三道求左操作数的题。
 function makeCalculationBatch(carryRate) {
   const questions = [];
   for (const missingOperand of [false, true]) {
     for (let i = 0; i < 3; i++) {
       const [first, second] = makeAddends(carryRate);
-      questions.push({left: first, op: '+', right: second, correct: first + second, missingOperand});
+      questions.push(exerciseCalculation(first, '+', second, first + second, missingOperand));
       const left = exerciseRandomInt(2, 10);
       const right = exerciseRandomInt(1, left);
-      questions.push({left, op: '−', right, correct: left - right, missingOperand});
+      questions.push(exerciseCalculation(left, '−', right, left - right, missingOperand));
     }
   }
   return shuffleExerciseItems(questions);
 }
 
-function gradeExerciseFields(fields) {
-  const results = fields.map(({expected, value}) => {
-    if (value === '') return 'blank';
-    return value === String(expected) ? 'correct' : 'wrong';
+// 同一道题的空格一起判定。求和题的两个空共享一分，固定答案仍按原有计分单位汇总。
+function gradeExerciseFields(fields, scoreBy = 'field') {
+  const groups = new Map();
+  fields.forEach(({question}, index) => {
+    if (!groups.has(question)) groups.set(question, []);
+    groups.get(question).push(index);
   });
-  return {results, correct: results.filter(result => result === 'correct').length, total: fields.length};
-}
 
-function renderCalculation(question, input) {
-  const {left, right, op, correct, missingOperand} = question;
-  const label = op === '+' ? '加' : '减';
-  const first = missingOperand ? input(left, `空格${label} ${right} 等于 ${correct}`) : `<span>${left}</span>`;
-  const result = missingOperand ? `<span>${correct}</span>` : input(correct);
-  return `<div class="calc-item" data-exercise-question data-exercise-question-background>
-    ${first}<span class="op">${op}</span><span>${right}</span><span class="op">=</span>${result}
-  </div>`;
-}
-
-// 题目在生成时登记答案。计分只读取作答记录，DOM 负责显示和选格。
-function mountExerciseBatch(root, {carryRate, keypad, renderExtras, scoreColor, onMissingSelection}) {
-  const selection = mountExerciseAnswers(root);
-  const score = root.getElementById('score');
-  const fields = [];
-
-  function input(expected, label = '答案输入框') {
-    const index = fields.length;
-    fields.push({expected, value: ''});
-    const type = typeof expected === 'string' ? ' op-input' : '';
-    return `<input class="form-control ans-input${type}" id="box-${index}" data-index="${index}"
-      type="text" readonly inputmode="none" aria-label="${label}">`;
-  }
-
-  function newBatch() {
-    fields.length = 0;
-    selection.select(null);
-    root.getElementById('calcGrid').innerHTML = makeCalculationBatch(carryRate)
-      .map(question => renderCalculation(question, input)).join('');
-    renderExtras?.(root, input);
-    score.textContent = '';
-  }
-
-  function write(value) {
-    const active = selection.active;
-    if (!active) {
-      if (value !== '') onMissingSelection?.();
-      return;
+  const results = [];
+  let correct = 0;
+  let total = 0;
+  for (const indices of groups.values()) {
+    const {sum} = fields[indices[0]];
+    if (sum !== undefined) {
+      const values = indices.map(i => fields[i].value);
+      // 先检查空白，避免 Number('') 被当成 0。只填一格时，另一格也暂不标错。
+      const complete = !values.includes('');
+      const valid = complete && values.every(value => /^\d+$/.test(value)) &&
+        Number(values[0]) + Number(values[1]) === sum;
+      for (const i of indices) {
+        if (complete) results[i] = valid ? 'correct' : 'wrong';
+        else results[i] = fields[i].value === '' ? 'blank' : 'pending';
+      }
+    } else {
+      for (const i of indices) {
+        const {expected, value} = fields[i];
+        if (value === '') results[i] = 'blank';
+        else results[i] = value === String(expected) ? 'correct' : 'wrong';
+      }
     }
-    const field = fields[active.dataset.index];
-    field.value = String(value);
-    active.value = field.value;
-    active.classList.remove('correct', 'wrong');
-    active.removeAttribute('aria-invalid');
-    score.textContent = '';
-    if (value !== '') selection.selectNext();
-  }
 
-  function submit() {
-    const {results, correct, total} = gradeExerciseFields(fields);
-    for (const field of root.querySelectorAll('.ans-input')) {
-      const result = results[field.dataset.index];
-      field.classList.toggle('correct', result === 'correct');
-      field.classList.toggle('wrong', result === 'wrong');
-      field.setAttribute('aria-invalid', String(result === 'wrong'));
+    const hits = indices.filter(i => results[i] === 'correct').length;
+    if (sum !== undefined || scoreBy === 'question') {
+      total++;
+      if (hits === indices.length) correct++;
+    } else {
+      total += indices.length;
+      correct += hits;
     }
-    score.textContent = `得分：${correct} / ${total}`;
-    if (scoreColor) score.style.color = scoreColor(correct, total);
   }
-
-  mountExerciseKeypad(root.getElementById('exercise-keypad'), {
-    ...keypad, onNumber: write, onSymbol: write, onClear: () => write('')
-  });
-  root.querySelector('[data-submit]').addEventListener('click', submit);
-  root.querySelector('[data-new-batch]').addEventListener('click', newBatch);
-  newBatch();
-  return {
-    onKeyDown(event) {
-      if (event.key.toLowerCase() === 'r' && !event.repeat) newBatch();
-    }
-  };
+  const unanswered = results.filter(result => result === 'blank').length;
+  return {results, unanswered, correct, total};
 }

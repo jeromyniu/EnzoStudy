@@ -18,7 +18,8 @@ cells.soundMemory = {
     const settings = root.getElementById('settings');
     const scoreboard = root.getElementById('scoreboard');
     const recordLabels = [...settings.querySelectorAll('[data-record]')];
-    const countdown = root.getElementById('countdown');
+    const countdownLabel = root.getElementById('countdown');
+    const countdown = mountCountdown(root, countdownLabel, {onExpire: () => submitAnswer(true)});
     const padGroup = root.getElementById('pads');
     const audioError = root.getElementById('audio-error');
     const slots = root.getElementById('slots');
@@ -32,8 +33,6 @@ cells.soundMemory = {
     let pageRevision = 0;
     let previousAudioSessionType;
     let timer;
-    let countdownTimer;
-    let answerDeadline = 0;
     let digitBuffers;
     let readyUntil = 0;
     let phase = 'ready';
@@ -59,7 +58,7 @@ cells.soundMemory = {
     }
 
     function settleGame() {
-      stopCountdown();
+      countdown.stop();
       const best = Math.max(bestScores[difficulty], readBestScore(difficulty));
       newRecord = score > best;
       bestScores[difficulty] = Math.max(score, best);
@@ -171,8 +170,8 @@ cells.soundMemory = {
       start.hidden = !(ready || finished);
       start.textContent = finished ? '再玩一次' : '开始';
       padGroup.hidden = finished;
-      countdown.hidden = !mode.timed || !inRound;
-      countdown.classList.toggle('quiet', !answerDeadline);
+      countdownLabel.hidden = !mode.timed || !inRound;
+      countdownLabel.classList.toggle('quiet', !countdown.active);
       replay.hidden = mode.timed || !inRound;
       replay.disabled = !filling || replayUsed;
       replay.textContent = replayUsed ? '已重听' : '重听题目';
@@ -243,29 +242,11 @@ cells.soundMemory = {
       } while (true);
     }
 
-    function stopCountdown() {
-      window.clearTimeout(countdownTimer);
-      answerDeadline = 0;
-      countdown.textContent = '';
-    }
-
     function finishRound(phaseName, delay, advance = nextRound) {
-      stopCountdown();
+      countdown.stop();
       phase = phaseName;
       render();
       timer = window.setTimeout(advance, delay);
-    }
-
-    function updateCountdown() {
-      if (!answerDeadline) return;
-      const remaining = answerDeadline - window.performance.now();
-      if (remaining <= 0) {
-        submitAnswer();
-        return;
-      }
-      const seconds = Math.ceil(remaining / 1000);
-      countdown.textContent = '剩余 ' + seconds + ' 秒';
-      countdownTimer = window.setTimeout(updateCountdown, remaining - (seconds - 1) * 1000);
     }
 
     function buildGiven() {
@@ -288,8 +269,7 @@ cells.soundMemory = {
       playSequence(question, false, () => {
         if (modes[difficulty].timed) {
           const seconds = baseAnswerSeconds + question.length - startingLength;
-          answerDeadline = window.performance.now() + seconds * 1000;
-          updateCountdown();
+          countdown.start(seconds * 1000);
         }
         resetAnswer();
       });
@@ -329,8 +309,8 @@ cells.soundMemory = {
       }
 
       if (phase !== 'answer' || selected < 0) return;
-      if (answerDeadline && window.performance.now() >= answerDeadline) {
-        submitAnswer();
+      if (countdown.expired) {
+        submitAnswer(true);
         return;
       }
       answer[selected] = id;
@@ -402,9 +382,8 @@ cells.soundMemory = {
       });
     });
 
-    function submitAnswer() {
+    function submitAnswer(timedOut) {
       if (phase !== 'answer') return;
-      const timedOut = answerDeadline > 0 && window.performance.now() >= answerDeadline;
       const complete = !answer.includes(undefined);
       if (!complete && !timedOut) return;
 
@@ -422,12 +401,11 @@ cells.soundMemory = {
       else settleGame();
     }
 
-    confirm.addEventListener('click', submitAnswer);
+    confirm.addEventListener('click', () => submitAnswer(countdown.expired));
 
     root.host.addEventListener('study-cell-hide', () => {
       pageRevision++;
       window.clearTimeout(timer);
-      stopCountdown();
       for (const voice of activeVoices) {
         voice.onended = null;
         voice.disconnect();

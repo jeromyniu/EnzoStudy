@@ -202,8 +202,8 @@ cells.findPattern = {
       const moveFocus = board.contains(focused) || tray.contains(focused);
       const key = focusKey ?? focused?.dataset.focus;
       title.textContent = question.title;
-      hint.textContent = question.hint;
-      hint.classList.toggle('visually-hidden', question.type === 'group');
+      hint.textContent = question.hint ?? question.accessibleHint ?? '';
+      hint.classList.toggle('visually-hidden', !question.hint);
       const {levelIndex, partIndex, partCount} = question;
       step.textContent = `第 ${levelIndex + 1} 关 / 共 ${PATTERN_LEVELS.length} 关`;
       part.hidden = partCount === 1;

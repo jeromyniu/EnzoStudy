@@ -11,7 +11,7 @@ cellTemplates.timedAddsub = `
             aria-describedby="timed-setting-hint timed-setting-error">
           <span>秒</span>
         </label>
-        <p class="hint timed-setting-hint" id="timed-setting-hint">每组 10 题 · 每题可设 1～300 秒</p>
+        <p class="visually-hidden" id="timed-setting-hint">每组 10 题 · 每题可设 1～300 秒</p>
         <p class="timed-wrong timed-setting-error" id="timed-setting-error" role="alert" hidden>请输入 1～300 秒。</p>
         <button class="btn ui-button ui-button--primary timed-start" type="submit">开始练习</button>
       </form>
@@ -31,7 +31,6 @@ cellTemplates.timedAddsub = `
       </div>
       <section id="timed-results" hidden>
         <h2 class="score" id="timed-score" tabindex="-1"></h2>
-        <p class="hint">耗时按最后一次填写答案计算，未作答按停留时间计算。</p>
         <div class="table-responsive timed-table-wrap">
           <table class="table timed-table">
             <thead><tr><th scope="col">算式</th><th scope="col">作答</th><th scope="col">正确答案</th><th scope="col">耗时</th><th scope="col">结果</th></tr></thead>

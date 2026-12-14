@@ -1,0 +1,155 @@
+.exercise-section { container-type: inline-size; }
+.exercise-section + .exercise-section { margin-top: 20px; }
+
+.calc-item[data-exercise-question], .visual-q[data-exercise-question] {
+  border: 1px solid var(--border-control);
+  cursor: pointer;
+}
+
+.long-equations .calc-item > span:not(.op) { flex: 1 1 0; }
+.calc-grid.long-equations {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.long-equations .calc-item {
+  gap: clamp(2px, 1vw, 7px);
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.long-equations .ans-input {
+  min-width: 0;
+  flex: 1 1 0;
+  width: 0;
+  padding-inline: 0;
+  font: inherit;
+}
+
+/* 分与合 */
+.split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 24px 14px; }
+
+/* 找规律 */
+.pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px 14px; }
+.pattern-row { display: flex; gap: 0; border-radius: 6px; }
+.pattern-row .cell {
+  flex: 1; min-width: 0; height: 46px; border: 2px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: bold; color: var(--text-body); background: var(--surface-inset);
+}
+.pattern-row .cell:first-child { border-radius: 6px 0 0 6px; }
+.pattern-row .cell:last-child  { border-radius: 0 6px 6px 0; }
+.pattern-row .cell + .cell { border-left: none; }
+.pattern-row .cell .ans-input {
+  width: 100%; height: 100%; padding-inline: 0; border: none; border-radius: 0;
+  font-size: 24px;
+}
+.pattern-row .cell .ans-input:not(:focus-visible, .selected, .correct, .wrong) {
+  outline: 1px solid var(--border-control);
+  outline-offset: -1px;
+}
+.pattern-row .cell .ans-input:is(:focus-visible, .selected) {
+  outline-offset: -3px;
+}
+.pattern-row .cell .ans-input.correct {
+  outline: 3px double var(--success);
+  outline-offset: -3px;
+}
+.pattern-row .cell .ans-input.wrong {
+  outline: 2px dashed var(--danger);
+  outline-offset: -2px;
+}
+
+/* 看图列式 */
+.visual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px;
+}
+.visual-q {
+  min-width: 0;
+  padding: 14px 8px;
+  border-radius: 12px;
+  background: var(--section-surface);
+  text-align: center;
+}
+@container (max-width: 450px) {
+  .visual-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+.objects {
+  display: flex; align-items: center; justify-content: center;
+  gap: 3px; margin-bottom: 8px; min-height: 24px;
+}
+.objects .dot {
+  width: 19px; aspect-ratio: 1; min-width: 0; border-radius: 50%;
+  background: var(--diagram-accent); border: 2px solid var(--diagram-accent-border); display: inline-block;
+}
+.objects .gap ~ .dot:not(.removed) {
+  background-color: var(--section-soft);
+}
+.objects .dot.removed {
+  background: var(--surface-inset); border-color: var(--border-control); position: relative;
+}
+.objects .dot.removed::after {
+  content: ''; position: absolute; top: 50%; left: -3px; right: -3px;
+  height: 2px; background: var(--text-muted); transform: rotate(-45deg);
+}
+.objects .gap { display: inline-block; width: 12px; }
+.brace-line {
+  position: relative; width: 76%; height: 35px; margin: 18px auto 26px;
+}
+.brace-line::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  border-bottom: 2px solid var(--border-strong); border-radius: 0 0 50% 50%;
+}
+.brace-line span {
+  position: absolute; left: 50%; top: 24px; transform: translateX(-50%);
+  color: var(--diagram-placeholder); font-size: 16px; font-weight: bold; line-height: 1;
+}
+.equation {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 24px; font-weight: bold; color: var(--text-body);
+}
+.equation .ans-input { min-width: 0; flex-shrink: 1; width: 40px; height: 40px; font-size: 20px; }
+.equation .op-input {
+  width: 36px; height: 36px; border-radius: 50%; font-size: 20px;
+}
+@container (max-width: 300px) {
+  .calc-item { font-size: clamp(16px, 8cqi, 22px); gap: 2px; }
+  .equation { gap: 2px; }
+  .equation .ans-input { padding: 0; }
+  .pattern-row .cell .ans-input { min-width: 0; }
+}
+
+/* 题区和键盘排不成两列时，按页卡实际宽度把键盘收成底部数字栏。 */
+.study-cell { container-type: inline-size; }
+@container (max-width: 665px) {
+  .layout { padding-inline: 8px; }
+  .side { flex-basis: 100%; top: auto; min-width: 0; }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 6px;
+    gap: 4px;
+  }
+  .keypad-grid, .op-keypad { display: contents; }
+  .keypad .key, .keypad .op-key {
+    min-height: 44px;
+    width: 100%;
+    padding: 0;
+    aspect-ratio: auto;
+    font-size: 18px;
+  }
+  .keypad .key-clear { grid-column: auto / -1; font-size: 15px; }
+  .keypad > .key.key-clear { grid-column: 1 / -1; margin-top: 0; }
+  .keypad-title, .keypad-foot { grid-column: 1 / -1; margin: 0; }
+  @media (min-height: 560px) {
+    .ans-input { scroll-margin-bottom: min(32vh, 220px); }
+    .side { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 1; }
+  }
+}
+
+@container (max-width: 340px) {
+  .keypad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

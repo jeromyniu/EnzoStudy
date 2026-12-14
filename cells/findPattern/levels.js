@@ -13,21 +13,21 @@ const PATTERN_LEVELS = [
   {
     type: 'group',
     title: '找出一组',
-    hint: '从左往右，拖一拖圈出一组。也可以点一组的第一颗和最后一颗。',
+    accessibleHint: '从左往右，拖一拖圈出一组。也可以点一组的第一颗和最后一颗。',
     wrong: '找一找，从哪一颗开始和开头排得一样？',
     variants: ['AB', 'AAB', 'AABB']
   },
   {
     type: 'fill',
     title: '拖进空位',
-    hint: '哪一个图形应该放在空位？可以拖过去，也可以先点图形，再点空位。',
+    accessibleHint: '哪一个图形应该放在空位？可以拖过去，也可以先点图形，再点空位。',
     wrong: '对照前面完整的一组，找找空位对应的图形。',
     variants: ['AB', 'ABC', 'ABAC']
   },
   {
     type: 'paint',
     title: '给珠子涂色',
-    hint: '照前面的样子给四颗虚线珠子涂色。可以反复用同一种颜色。',
+    accessibleHint: '照前面的样子给四颗虚线珠子涂色。可以反复用同一种颜色。',
     wrong: '从左边数一数，每一种珠子连着出现几颗？',
     reusable: true,
     variants: ['AB', 'AAB', 'AABB', 'ABBB']
@@ -35,14 +35,14 @@ const PATTERN_LEVELS = [
   {
     type: 'hidden',
     title: '盒子里藏着什么',
-    hint: '看看每组有几颗实心珠，再把盒子填好。',
+    hint: '数一数每组有几颗实心珠。',
     wrong: '从左往右数一数，看实心珠是一组比一组多，还是一组比一组少。',
     variants: [[1, 2, 3, 4], [4, 3, 2, 1]]
   },
   {
     type: 'error',
     title: '哪一个是错的',
-    hint: '有一个图形排错了。点一点，找出它。',
+    accessibleHint: '有一个图形排错了。点一点，找出它。',
     wrong: '对照其他完整的小组，找找哪里不一样。',
     variants: ['AB', 'AAB', 'ABBA']
   },
@@ -53,7 +53,7 @@ const PATTERN_LEVELS = [
   },
   {
     type: 'symbol',
-    title: '用字母表示规律',
+    title: '用字母写出一组',
     wrong: '按第一组图形的顺序，再对照题目里的字母。',
     reusable: true,
     variants: ['ABC', 'AABC', 'ABAC']
@@ -61,7 +61,7 @@ const PATTERN_LEVELS = [
   {
     type: 'wall',
     title: '数墙的秘密',
-    hint: '把下面相邻的两块砖加起来，填在它们上面的砖里。',
+    hint: '下面相邻两块相加，填在上面。',
     tray: ['n:7', 'n:9', 'n:16', 'n:8', 'n:6', 'n:17'],
     answers: ['n:7', 'n:9', 'n:16'],
     wrong: '从最下面一层开始，加一加相邻的两块砖。',
@@ -69,8 +69,8 @@ const PATTERN_LEVELS = [
   },
   {
     type: 'whichDiffers',
-    title: '哪一排不一样？',
-    hint: '三排珠子，有两排的规律是同一类。点一点不一样的那一排。',
+    title: '哪一排的规律不一样？',
+    accessibleHint: '三排珠子，有两排的规律是同一类。点一点不一样的那一排。',
     questions: [
       {
         wrong: '从哪颗开始可以不同。看看每排列了几颗又开始重复。',
@@ -94,7 +94,7 @@ const PATTERN_LEVELS = [
   {
     type: 'removeOne',
     title: '去掉一颗就对了',
-    hint: '这串珠子多了一颗。点一点那颗多余的，剩下的就会按规律排列。',
+    accessibleHint: '这串珠子多了一颗。点一点那颗多余的，剩下的就会按规律排列。',
     wrong: '去掉它之后，剩下的还不是有规律的。',
     questions: [
       {
@@ -192,7 +192,7 @@ function createPatternQuestion(template, previous) {
       const answer = motif[position - 1];
       question.number = number;
       question.title = `第 ${number} 颗是什么`;
-      question.hint = `照这样排下去，第 ${number} 颗是什么？`;
+      question.accessibleHint = `照这样排下去，第 ${number} 颗是什么？`;
       question.sequence = repeatPattern(motif, motif.length * (motif.length > 3 ? 2 : 3));
       question.choices = shufflePatternItems(beads);
       question.answerIndex = question.choices.indexOf(answer);
@@ -202,7 +202,7 @@ function createPatternQuestion(template, previous) {
     case 'symbol': {
       const motif = patternMotif(variant, figures);
       const labels = figureNames.slice(0, 3).map((name, index) => `${name}用 ${PATTERN_LETTERS[index]}`);
-      question.hint = `${labels.join('，')}。用字母表示一组图形，同一个字母可以用多次。`;
+      question.hint = labels.join('，');
       question.sequence = [...motif, ...motif];
       question.answers = Array.from(variant, letter => `sym:${letter}`);
       question.tray = shufflePatternItems(['sym:A', 'sym:B', 'sym:C', 'sym:D']);
