@@ -39,7 +39,7 @@ function makeCalculationBatch(carryRate) {
 }
 
 // 同一道题的空格一起判定。求和题的两个空共享一分，固定答案仍按原有计分单位汇总。
-function gradeExerciseFields(fields, scoreBy = 'field') {
+function gradeExerciseFields(fields, scoreBy = 'field', maxAnswer = exerciseKeypadMax) {
   const groups = new Map();
   fields.forEach(({question}, index) => {
     if (!groups.has(question)) groups.set(question, []);
@@ -55,17 +55,23 @@ function gradeExerciseFields(fields, scoreBy = 'field') {
       const values = indices.map(i => fields[i].value);
       // 先检查空白，避免 Number('') 被当成 0。只填一格时，另一格也暂不标错。
       const complete = !values.includes('');
-      const valid = complete && values.every(value => /^\d+$/.test(value)) &&
+      const valid = complete && values.every(value => /^\d+$/.test(value) && Number(value) <= maxAnswer) &&
         Number(values[0]) + Number(values[1]) === sum;
       for (const i of indices) {
         if (complete) results[i] = valid ? 'correct' : 'wrong';
         else results[i] = fields[i].value === '' ? 'blank' : 'pending';
       }
     } else {
+      // 看图加法的两组数量各用一次，运算符、等号和得数仍逐空判分。
+      const addends = indices.filter(i => fields[i].pictureAddend).map(i => String(fields[i].expected));
       for (const i of indices) {
-        const {expected, value} = fields[i];
+        const {expected, value, pictureAddend} = fields[i];
         if (value === '') results[i] = 'blank';
-        else results[i] = value === String(expected) ? 'correct' : 'wrong';
+        else if (pictureAddend) {
+          const match = addends.indexOf(value);
+          results[i] = match === -1 ? 'wrong' : 'correct';
+          if (match !== -1) addends.splice(match, 1);
+        } else results[i] = value === String(expected) ? 'correct' : 'wrong';
       }
     }
 

@@ -18,6 +18,7 @@ cells.sudoku = {
     };
 
     /* ---------------- DOM ---------------- */
+    const game = document.querySelector('.app');
     const board   = document.getElementById('board');
     const pad     = document.getElementById('pad');
     const dots    = document.getElementById('dots');
@@ -177,7 +178,12 @@ cells.sudoku = {
       for(let i=0;i<total;i++){
         const b = window.document.createElement('button');
         b.className = 'dot';
-        if(i === state.index) b.classList.add('on');
+        b.setAttribute('aria-label', `第 ${i + 1} 题`);
+        if(i === state.index) {
+          b.classList.add('on');
+          b.setAttribute('aria-current', 'step');
+          b.disabled = true;
+        }
         if(state.completed[`${state.size}_${state.level}_${i}`]) b.classList.add('done');
         b.addEventListener('click', ()=> pgS_gotoPuzzle(i));
         dots.appendChild(b);
@@ -185,6 +191,20 @@ cells.sudoku = {
     }
 
     /* ---------------- 题目 ---------------- */
+    function setWon(won) {
+      state.won = won;
+      game.inert = won;
+      winLayer.inert = !won;
+      winLayer.classList.toggle('show', won);
+    }
+
+    function focusWinAction() {
+      if (state.won && !shadowRoot.host.hidden) {
+        document.getElementById('goNextBtn').focus({preventScroll: true});
+      }
+    }
+    shadowRoot.host.addEventListener('study-cell-open', focusWinAction);
+
     function pgS_loadPuzzle(savedGrid){
       const key = `${state.size}_${state.level}`;
       const pz = PUZZLES[key][state.index];
@@ -192,11 +212,12 @@ cells.sudoku = {
       state.given = pz.map(r=> r.map(v=> v !== 0));
       state.sel = null;
       state.hinted = new Set();
-      state.won = false;
-      winLayer.classList.remove('show');
+      setWon(false);
       pgS_buildBoard();
       pgS_buildPad();
       pgS_update();
+      // 历史通关标记可能属于上一次游玩，只根据当前棋盘恢复锁定状态。
+      if (savedGrid) pgS_checkWin(false);
       pgS_save();
     }
 
@@ -234,8 +255,8 @@ cells.sudoku = {
       } else {
         pgS_beep(380, 0.06, 'sine', 0.04);
       }
-      pgS_save();
       pgS_checkWin();
+      pgS_save();
     }
 
     function pgS_erase(){
@@ -254,8 +275,7 @@ cells.sudoku = {
       state.grid = pz.map(r=>r.slice());
       state.sel = null;
       state.hinted = new Set();
-      state.won = false;
-      winLayer.classList.remove('show');
+      setWon(false);
       pgS_update(); pgS_save();
       pgS_toast('重新开始这道题 🔄');
     }
@@ -290,18 +310,14 @@ cells.sudoku = {
       state.sel = target;
       pgS_update();
       pgS_beep(880, 0.1, 'triangle', 0.07);
-      pgS_save();
       pgS_checkWin();
+      pgS_save();
     }
 
-    function pgS_checkWin(){
-      if(state.grid.every(row=> row.every(v=> v))) {
-        if(state.conflicts.size === 0){
-          pgS_win();
-        } else {
-          pgS_toast('快好啦！有重复的数字，找一找～');
-        }
-      }
+    function pgS_checkWin(celebrate = true) {
+      if (!state.grid.every(row => row.every(Boolean))) return;
+      if (state.conflicts.size === 0) pgS_win(celebrate);
+      else if (celebrate) pgS_toast('快好啦！有重复的数字，找一找～');
     }
 
     function pgS_confetti(){
@@ -319,18 +335,19 @@ cells.sudoku = {
       }
     }
 
-    function pgS_win(){
-      state.won = true;
+    function pgS_win(celebrate) {
+      setWon(true);
       state.completed[`${state.size}_${state.level}_${state.index}`] = 1;
       pgS_updateDots();
-      pgS_save();
-      pgS_happySound();
-      pgS_confetti();
+      if (celebrate) {
+        pgS_happySound();
+        pgS_confetti();
+      }
       const words = ['太棒了！','好厉害！','你真聪明！','满分小天才！'];
       document.getElementById('winTitle').textContent = words[Math.floor(Math.random()*words.length)];
       document.getElementById('winEmoji').textContent = ['🎉','🏆','🌟','🥳'][Math.floor(Math.random()*4)];
       document.getElementById('winText').textContent = `${state.size} 宫格 · ${pgS_levelName()} 第 ${state.index+1} 题完成啦～`;
-      winLayer.classList.add('show');
+      focusWinAction();
     }
 
     function pgS_levelName(){
@@ -361,7 +378,7 @@ cells.sudoku = {
         state.level = d.level;
         state.index = d.index;
         state.sound = d.sound !== false;
-        state.completed = d.completed || {};
+        state.completed = d.completed && typeof d.completed === 'object' && !Array.isArray(d.completed) ? d.completed : {};
 
         // 校验存档棋盘是否与本题匹配
         const key = `${state.size}_${state.level}`;
@@ -414,17 +431,15 @@ cells.sudoku = {
     document.getElementById('hintBtn').addEventListener('click', pgS_hint);
     document.getElementById('eraseBtn').addEventListener('click', pgS_erase);
     document.getElementById('restartBtn').addEventListener('click', pgS_restart);
-    document.getElementById('nextBtn').addEventListener('click', ()=>{
-      winLayer.classList.remove('show');
+    function nextPuzzle() {
       pgS_gotoPuzzle((state.index + 1) % pgS_levelTotal());
+    }
+    document.getElementById('nextBtn').addEventListener('click', nextPuzzle);
+    document.getElementById('againBtn').addEventListener('click', () => {
+      if (state.won) pgS_restart();
     });
-    document.getElementById('againBtn').addEventListener('click', ()=>{
-      winLayer.classList.remove('show');
-      pgS_restart();
-    });
-    document.getElementById('goNextBtn').addEventListener('click', ()=>{
-      winLayer.classList.remove('show');
-      pgS_gotoPuzzle((state.index + 1) % pgS_levelTotal());
+    document.getElementById('goNextBtn').addEventListener('click', () => {
+      if (state.won) nextPuzzle();
     });
 
     // 键盘

@@ -38,7 +38,7 @@ cellTemplates.sudoku = `
   </div>
 </div>
 
-<div class="win-layer" id="winLayer">
+<div class="win-layer" id="winLayer" inert role="dialog" aria-labelledby="winText">
   <div class="win-card">
     <div class="win-emoji" id="winEmoji">🎉</div>
     <div class="win-title" id="winTitle">太棒了！</div>

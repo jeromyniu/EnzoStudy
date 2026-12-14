@@ -1,4 +1,6 @@
 // Renders keys and reports actions. The page owns the active field and answer rules.
+const exerciseKeypadMax = 20;
+
 function mountExerciseKeypad(root, {
   maxNumber,
   symbols = [],
@@ -30,7 +32,7 @@ function mountExerciseKeypad(root, {
 
   const numbers = document.createElement('div');
   numbers.className = 'keypad-grid';
-  const lastNumber = maxNumber > 10 ? 20 : maxNumber;
+  const lastNumber = maxNumber > 10 ? exerciseKeypadMax : maxNumber;
   for (let number = 0; number <= lastNumber; number++) {
     numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
       () => onNumber(number)));
@@ -58,5 +60,14 @@ function mountExerciseKeypad(root, {
     footer.textContent = hint;
     root.appendChild(footer);
   }
-  return {setTitle};
+
+  let currentLimit = lastNumber;
+  function setNumberLimit(limit = lastNumber) {
+    if (currentLimit === limit) return;
+    currentLimit = limit;
+    for (let number = 0; number <= lastNumber; number++) {
+      numbers.children[number].disabled = number > limit;
+    }
+  }
+  return {setTitle, setNumberLimit};
 }

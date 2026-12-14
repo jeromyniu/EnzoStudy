@@ -1,4 +1,4 @@
-function mountExerciseAnswers(root, {selectOnBackground = true} = {}) {
+function mountExerciseAnswers(root, {selectOnBackground = true, onSelect} = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
   const isBlank = input => input.value.trim() === '';
@@ -9,6 +9,7 @@ function mountExerciseAnswers(root, {selectOnBackground = true} = {}) {
     active?.classList.remove('selected');
     active = input;
     active?.classList.add('selected');
+    onSelect?.(active);
   }
 
   function selectNext(input = active) {

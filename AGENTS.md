@@ -41,11 +41,11 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算 | `makeTen`、`subtractTen` |
 | `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
-练习的 `type` 可用 `equation`（默认算式）、`bond`（总数和两个部分）、`sequence`（数列）和 `picture`（提供 `left`、`right`、`operation`）。看图题自动提供符号，其他含运算符填空的练习可以用 `symbols` 声明符号集合。
+练习的 `type` 可用 `equation`（默认算式）、`bond`（总数和两个部分）、`sequence`（数列）和 `picture`（提供 `left`、`right`、`operation`）。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
 
-`maxAnswer` 默认是 20。设为 0～10 时，数字键从 0 排到设定值。超过 10 时统一显示 0～20。求和题要求目标和是 0 到 `2 * maxAnswer` 之间的整数，判分时不单独限制每个加数。例如 `maxAnswer: 12`、`sum: 15` 时，填 15 和 0 也算正确。若题目要求严格限制单个加数，需另行校验并补边界测试。
+`maxAnswer` 必须是 0～20 的整数，默认 20。设为 0～10 时，数字键从 0 排到设定值。超过 10 时统一显示 0～20。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。选中求和题时禁用超限数字，切到普通题时恢复。
 
-算式支持多解。例 `cellContent.sumPractice = {"maxAnswer": 5, "questions": [{"sum": 5}]};` 会生成「□ + □ = 5」。两个非负整数相加等于目标即正确，允许 0 和交换顺序。两个空合计一分，漏填时暂不标错。固定答案题仍用 `{answer: 值}`，可以与求和题放在同一批。`questions()` 可动态返回同样的数据。
+算式支持多解。例 `cellContent.sumPractice = {"maxAnswer": 5, "questions": [{"sum": 5}]};` 会生成「□ + □ = 5」。两个范围内的非负整数相加等于目标即正确，允许 0 和交换顺序。两个空合计一分，漏填时暂不标错。固定答案题仍用 `{answer: 值}`，可以与求和题放在同一批。`questions()` 可动态返回同样的数据。
 
 标准页由 `shared/cells.js` 按需加载 `shared/pages/<page>.js`，再加载独有的规则依赖和业务文件。模板、CSS、键盘、选格、反馈和切页处理由页面类型负责。新题型优先扩展对应的共享实现。
 
@@ -71,7 +71,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide})`。每页挂载一次，每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
 - 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。
-- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。练习页默认不显示键盘标题和底部说明。
+- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
 
 ## 练习题卡与判分
 

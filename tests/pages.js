@@ -93,6 +93,64 @@ async function testPages() {
   sumPage.querySelector('[data-new-batch]').click();
   check(!left.isConnected && !sumPage.querySelector('.wrong, .correct'), '静态题重新作答');
 
+  // 求和题的加数上限只作用于本题，混排时恢复普通键盘。
+  cells.rangeTest = pageTypes.exercise({title: '加数范围'}, {
+    maxAnswer: 12, questions: [{sum: 15}, [{answer: 12}, '+', 1, '=', 13]]
+  });
+  addItem('练习', {id: 'rangeTest', title: '加数范围'});
+  const range = await visit('rangeTest');
+  const [a1, a2, other] = range.querySelectorAll('input');
+  const rangeKeys = range.querySelectorAll('.key:not(.key-clear)');
+  a1.click();
+  check(rangeKeys[12].disabled === false && rangeKeys[13].disabled, '求和题禁用超限数字');
+  rangeKeys[15].click();
+  check(!a1.value, '超限输入无效');
+  rangeKeys[12].click();
+  rangeKeys[3].click();
+  check(other.matches('.selected') && !rangeKeys[20].disabled, '跳到固定题恢复普通键盘');
+  range.querySelector('[data-submit]').click();
+  check(a2.matches('.correct') && range.getElementById('score').textContent.endsWith('1 / 2'), '上限加数可以得分');
+  const overLimit = ['15', '0'].map(value => ({question: 1, sum: 15, value}));
+  check(gradeExerciseFields(overLimit, 'field', 12).correct === 0, '判分也拒绝超限加数');
+  const atLimit = ['20', '20'].map(value => ({question: 1, sum: 40, value}));
+  check(gradeExerciseFields(atLimit).correct === 1, '目标和 40 可以由两个 20 组成');
+  let rejected = false;
+  try {
+    pageTypes.exercise({title: '无解题'}, {maxAnswer: 21, questions: [{sum: 41}]});
+  } catch (error) {
+    rejected = error.message.includes('maxAnswer');
+  }
+  check(rejected, '拒绝超过键盘范围的配置');
+
+  cells.pictureTest = pageTypes.exercise({title: '看图列式'}, {type: 'picture', questions: [
+    {left: 3, right: 5, operation: '+'}, {left: 3, right: 5, operation: '−'},
+    {left: 2, right: 2, operation: '+'}
+  ]});
+  addItem('练习', {id: 'pictureTest', title: '看图列式'});
+  const picture = await visit('pictureTest');
+  const boxes = picture.querySelectorAll('input');
+  function writePicture(index, ...values) {
+    for (const value of values) {
+      boxes[index++].click();
+      [...picture.querySelectorAll('.key, .op-key')].find(key => key.textContent === String(value)).click();
+    }
+  }
+  function pictureScore() {
+    picture.querySelector('[data-submit]').click();
+    return picture.getElementById('score').textContent;
+  }
+  writePicture(0, 5, '+', 3, '=', 8, 8, '−', 5, '=', 3, 2, '+', 2, '=', 4);
+  check(pictureScore().endsWith('15 / 15'), '看图加法可交换、相同加数也可得满分');
+  writePicture(0, 3);
+  check(!boxes[2].matches('.correct, .wrong') && !boxes[2].hasAttribute('aria-invalid') &&
+    boxes[1].matches('.correct') && !picture.getElementById('score').textContent, '改一个加数撤销两格的判定');
+  check(pictureScore().endsWith('14 / 15'), '重复填同一组只得一空分');
+  writePicture(2, 5);
+  check(pictureScore().endsWith('15 / 15'), '看图加法原顺序仍然正确');
+  writePicture(0, 4, '+', 4);
+  writePicture(5, 8, '−', 3, '=', 5);
+  check(pictureScore().endsWith('11 / 15'), '看图题不能只看总和，减法不能交换');
+
   const exchange = await visit('commutativePractice');
   const exchangeScore = () => exchange.getElementById('score').textContent;
   const submitExchange = () => exchange.querySelector('[data-submit]').click();
@@ -198,6 +256,16 @@ async function testPages() {
   key('1');
   const saved = localStorage.getItem('kidSudoku.v1');
   check(JSON.parse(saved).grid[0][2] === 1, '数独键盘输入');
+  sudoku.querySelector('#dots .on').click();
+  check(localStorage.getItem('kidSudoku.v1') === saved, '重选当前题保留答案');
+  for (const id of ['againBtn', 'goNextBtn']) {
+    const hiddenButton = sudoku.getElementById(id);
+    hiddenButton.focus();
+    check(sudoku.activeElement !== hiddenButton, '隐藏通关按钮不能聚焦');
+    hiddenButton.click();
+  }
+  check(localStorage.getItem('kidSudoku.v1') === saved && sudoku.querySelectorAll('.cell')[2].textContent === '1',
+    '触发隐藏按钮不改盘面和存档');
   sudoku.getElementById('hintBtn').click();
   check(sudoku.querySelector('.conflict.sel') && !sudoku.querySelector('.cell.hint'), '冲突盘面先纠错');
   const timed = await visit('timedAddsub');
@@ -259,6 +327,45 @@ async function testPages() {
     await delay(10);
     check(!move.disabled && !root.querySelector('.ten-dot-moving'), '切页取消动画 ' + id);
   }
+
+  const originalSudoku = await visit('sudoku');
+  originalSudoku.getElementById('restartBtn').click();
+  for (const digit of sudokuPuzzles['4_easy'][0].flat()) {
+    if (!digit) originalSudoku.getElementById('hintBtn').click();
+  }
+  check(originalSudoku.querySelector('#winLayer.show'), '正常完成显示通关操作');
+  // 重新挂载，验证从存档恢复时不依赖内存中的 won。
+  async function reloadSudoku() {
+    await visit('addsub');
+    mounted.get('sudoku').host.remove();
+    mounted.delete('sudoku');
+    return visit('sudoku');
+  }
+  const won = await reloadSudoku();
+  const finished = localStorage.getItem('kidSudoku.v1');
+  check(won.querySelector('#winLayer.show') && !won.querySelector('.confetti'), '恢复通关不重复播放庆祝');
+  won.querySelectorAll('.cell')[2].click();
+  key('Delete');
+  check(localStorage.getItem('kidSudoku.v1') === finished, '恢复后锁定已完成棋盘');
+  won.getElementById('againBtn').click();
+  const replay = await reloadSudoku();
+  check(!replay.querySelector('#winLayer.show') && replay.querySelector('.dot.done.on'), '重玩保留通关记录但不锁定新盘');
+  replay.querySelectorAll('.cell')[2].click();
+  key('3');
+  check(replay.querySelectorAll('.cell')[2].textContent === '3', '重玩后可正常答题');
+
+  cells.lastStepTest = pageTypes['ten-frame']({title: '末步'}, {
+    examples: () => [{inside: 7, outside: 3}],
+    steps: () => [{message: '第一步', equation: '7 + 3', action: '看答案'},
+      {message: '完成', equation: '10', action: '多余按钮', move: 1}]
+  });
+  addItem('讲台', {id: 'lastStepTest', title: '末步'});
+  const lesson = await visit('lastStepTest');
+  lesson.getElementById('ten-result').click();
+  check(lesson.getElementById('ten-move').hidden && lesson.getElementById('ten-result').hidden &&
+    lesson.getElementById('ten-step').textContent === '完成', '末步忽略多余动作');
+  lesson.getElementById('ten-reset').click();
+  check(!lesson.getElementById('ten-result').hidden, '重置恢复首步操作');
 
   const previous = currentId;
   let attempts = 0;

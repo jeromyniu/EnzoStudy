@@ -66,8 +66,9 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
         const step = steps[stage];
         get('step').textContent = step.message;
         get('total').innerHTML = esc(step.equation).replace('？', '<span class="ten-unknown">？</span>');
-        move.hidden = !step.move;
-        result.hidden = !!step.move || !step.action;
+        const last = stage === steps.length - 1;
+        move.hidden = last || !step.move;
+        result.hidden = last || !!step.move || !step.action;
         const button = step.move ? move : result;
         button.textContent = step.action ?? '';
       }

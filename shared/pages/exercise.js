@@ -3,9 +3,9 @@ function renderExerciseQuestion(type, question, number, fields) {
   const sum = type === 'equation' && !Array.isArray(question) ? question.sum : undefined;
   if (sum !== undefined) question = [{}, '+', {}, '=', sum];
   let blank = 0;
-  function input(expected) {
+  function input(expected, pictureAddend = false) {
     const index = fields.length;
-    fields.push({question: number, expected, sum, value: ''});
+    fields.push({question: number, expected, sum, pictureAddend, value: ''});
     const symbolClass = typeof expected === 'string' ? ' op-input' : '';
     return `<input class="form-control ans-input${symbolClass}" id="box-${index}" data-index="${index}"
       type="text" readonly inputmode="none" aria-label="第 ${number} 题第 ${++blank} 空">`;
@@ -22,7 +22,7 @@ function renderExerciseQuestion(type, question, number, fields) {
     return `<div class="visual-q" data-exercise-question="multiple" data-exercise-question-background>
       <div class="objects" role="img" aria-label="${esc(description)}">${dots}<span class="gap"></span>${others}</div>
       <div class="brace-line" aria-hidden="true"><span>?</span></div>
-      <div class="equation">${equation.map(input).join('')}</div>
+      <div class="equation">${equation.map((value, i) => input(value, addition && (i === 0 || i === 2))).join('')}</div>
     </div>`;
   }
 
@@ -50,7 +50,10 @@ function renderExerciseQuestion(type, question, number, fields) {
 
 pageTypes.exercise = function exercisePage(config, content) {
   const sections = content.sections ?? [content];
-  const maxAnswer = content.maxAnswer ?? 20;
+  const maxAnswer = content.maxAnswer ?? exerciseKeypadMax;
+  if (!Number.isInteger(maxAnswer) || maxAnswer < 0 || maxAnswer > exerciseKeypadMax) {
+    throw new Error(`「${config.title}」的 maxAnswer 必须是 0～${exerciseKeypadMax} 的整数`);
+  }
   const byQuestion = content.scoreBy === 'question';
   const symbols = content.symbols ?? (sections.some(section => section.type === 'picture') ? ['+', '−', '='] : []);
   const grids = {equation: 'calc-grid', bond: 'split-grid', sequence: 'pattern-grid', picture: 'visual-grid'};
@@ -84,7 +87,12 @@ pageTypes.exercise = function exercisePage(config, content) {
     template,
     mount(root) {
       const form = root.querySelector('form');
-      const selection = mountExerciseAnswers(form);
+      const selection = mountExerciseAnswers(form, {
+        onSelect(input) {
+          const field = input && fields[input.dataset.index];
+          keypad.setNumberLimit(field?.sum === undefined ? undefined : maxAnswer);
+        }
+      });
       const score = root.getElementById('score');
       const submit = form.querySelector('[data-submit]');
       const change = form.querySelector('[data-new-batch]');
@@ -140,9 +148,11 @@ pageTypes.exercise = function exercisePage(config, content) {
         const field = fields[active.dataset.index];
         field.value = String(value);
         active.value = field.value;
-        const affected = field.sum === undefined
-          ? [active] : active.closest('[data-exercise-question]').querySelectorAll('.ans-input');
+        const linked = field.sum !== undefined || field.pictureAddend;
+        const affected = linked
+          ? active.closest('[data-exercise-question]').querySelectorAll('.ans-input') : [active];
         for (const input of affected) {
+          if (field.pictureAddend && !fields[input.dataset.index].pictureAddend) continue;
           input.classList.remove('correct', 'wrong');
           input.removeAttribute('aria-invalid');
         }
@@ -154,7 +164,7 @@ pageTypes.exercise = function exercisePage(config, content) {
 
       form.addEventListener('submit', event => {
         event.preventDefault();
-        const {results, correct, total, unanswered} = gradeExerciseFields(fields, content.scoreBy);
+        const {results, correct, total, unanswered} = gradeExerciseFields(fields, content.scoreBy, maxAnswer);
         for (const input of form.querySelectorAll('.ans-input')) {
           const result = results[input.dataset.index];
           input.classList.toggle('correct', result === 'correct');
@@ -173,7 +183,7 @@ pageTypes.exercise = function exercisePage(config, content) {
         }
       });
 
-      mountExerciseKeypad(root.getElementById('exercise-keypad'), {
+      const keypad = mountExerciseKeypad(root.getElementById('exercise-keypad'), {
         maxNumber: maxAnswer,
         symbols,
         onNumber: write, onSymbol: write, onClear: () => write('')
