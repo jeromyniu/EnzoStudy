@@ -1,7 +1,7 @@
-function mountExerciseAnswers(root, {selectOnBackground = true, onSelect} = {}) {
+function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, onSelect} = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
-  const isBlank = input => input.value.trim() === '';
+  const isBlank = input => input.value.trim() === '' || input.value.length < Number(input.dataset.digits);
   let active = null;
 
   function select(input) {
@@ -14,8 +14,9 @@ function mountExerciseAnswers(root, {selectOnBackground = true, onSelect} = {}) 
 
   function selectNext(input = active) {
     const inputs = [...root.querySelectorAll(`${questionSelector} ${inputSelector}`)];
-    const next = inputs.slice(inputs.indexOf(input) + 1).find(isBlank);
+    const next = inputs.slice(inputs.indexOf(input) + 1).find(isBlank) ?? (wrap ? inputs.find(isBlank) : null);
     if (next) select(next);
+    return next;
   }
 
   root.addEventListener('focusin', event => {

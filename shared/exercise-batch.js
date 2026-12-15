@@ -29,6 +29,7 @@ function makeAddends(carryRate) {
 }
 
 function exerciseCalculation(left, op, right, result, missingOperand) {
+  if (missingOperand === 'right') return [left, op, {answer: right}, '=', result];
   return missingOperand
     ? [{answer: left}, op, right, '=', result]
     : [left, op, right, '=', {answer: result}];
@@ -77,7 +78,7 @@ function gradeExerciseFields(fields, scoreBy = 'field', maxAnswer = exerciseKeyp
       const addends = indices.filter(i => fields[i].pictureAddend).map(i => String(fields[i].expected));
       for (const i of indices) {
         const {expected, value, pictureAddend} = fields[i];
-        if (value === '') results[i] = 'blank';
+        if (value === '' || (fields[i].digits && value.length < fields[i].digits)) results[i] = 'blank';
         else if (pictureAddend) {
           const match = addends.indexOf(value);
           results[i] = match === -1 ? 'wrong' : 'correct';

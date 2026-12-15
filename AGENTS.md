@@ -2,6 +2,13 @@
 
 EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口算练习和益智游戏。
 
+## 儿童界面设计原则
+
+以下规则适用于讲台、练习和游戏。
+
+- **保持布局稳定，尽量避免跳变。** 切换步骤、播放动画、显示反馈或完成题目时，尽量让题目、图示和常用按钮留在原位。为会出现或消失的内容预留空间，优先在原位更新状态，避免其他控件移位或页面意外滚动。
+- **优先用图示表达，减少对文字说明的依赖。** 考虑孩子识字有限，用圆点分组、数学符号、箭头、虚线落点等展示数量关系和操作方法。需要呈现变化过程时，可结合点选、拖动或分步动画。必要文字要简短、清晰，避免用小字解释关键步骤，保留读屏所需的无障碍名称。
+
 ## 本地运行与加载
 
 - 保持双击 `main.html` 和静态站点子目录两种运行方式。使用原生 HTML、CSS、普通脚本和相对路径，本地使用无需安装依赖、启动服务器或构建。
@@ -24,11 +31,11 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 目录、加载与切页 | [加载器](shared/cells.js)、[应用外壳](shared/app.js) | 按需加载、样式隔离、挂载复用、重试、切页事件与当前页快捷键转发 |
 | 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js)、[横竖算式棋盘](shared/pages/crossword.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
-| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
+| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 连续作答，计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
-| 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern`，拖放、点选和键盘激活共用放置规则 |
+| 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则 |
 | 讲台布局与分步播放 | [lectureTemplate](shared/lecture-template.js)、[讲台样式](shared/lecture.css)、[registerSlides](shared/slides.js) | 自定义讲解复用讲台布局。按步骤展示图文、算式与重播可用幻灯片 |
-| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位 |
+| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js)、[圆点分组](shared/place-tray.css) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位 |
 | 配色、按钮与作答反馈 | [角色令牌](shared/theme.css)、[按钮反馈](shared/button-feedback.css)、[答案状态](shared/exercise-answer.css) | 复用栏目色、按压和焦点反馈、选中、对错边框及答错定位 |
 
 ## 新增同类页卡
@@ -41,7 +48,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案 | `makeTen`、`subtractTen` |
 | `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
-练习的 `type` 可用 `equation`（默认算式）、`bond`（总数和两个部分）、`sequence`（数列）和 `picture`（提供 `left`、`right`、`operation`）。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
+练习的 `type` 可用 `equation`（默认算式）、`comparison`（用 `[左数, 右数]` 生成比大小题，选中时只提供小于、等于、大于和清除键）、`bond`（总数和两个部分）、`sequence`（数列）、`picture`（提供 `left`、`right`、`operation`，设 `fixedEquals: true` 可预填等号）和 `relation`（两排圆点比较）。数列中的 `{answer: 30, digits: 2}` 使用 0～9 键逐位输入，填满两位才跳格。固定长度的输入不受整数字键上限约束。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
+
+`relation` 使用 `{kind, base, gap}`，下排有 `base` 颗，差为 `gap`。用 `difference` 求差，`more` 或 `less` 求上排数量，两排各不超过 9 颗。配对和增减只辅助思考，按答案格判分。算式可用 `exerciseCalculation(13, '−', 5, 8, 'right')` 挖空第二个数。
 
 `maxAnswer` 必须是 0～20 的整数，默认 20。设为 0～10 时，数字键从 0 排到设定值。超过 10 时统一显示 0～20。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。选中求和题时禁用超限数字，切到普通题时恢复。
 
@@ -70,8 +79,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 - 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide})`。每页挂载一次，每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
+- 100 以内加减法参考 `cells/hundredMath/`。每组 10 道随机例题。该页与「认识十位和个位」都在 `styles` 中显式加载 `shared/place-tray.css`，共用 `.place-tray` 和 `.place-outline`，每组两排、每排 5 颗圆点，用 `--place-dot-size` 和 `--place-dot-gap` 调整大小与间距。用 `hundredSteps` 生成各步。点选或拖放一次移一颗个位圆点或一整组十位圆点，合十与拆十各移动一整组。演示用 `moveTenDot` 依次搬完当前步骤剩余的教具，每次落位更新数位和剩余数量。拖动沿用公共落位动画，不再重复播放搬移。
 - 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。触屏拖影默认上移 46px，十格框等精确落格场景可传 `touchLift: 0`，让落点跟随指尖。
-- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
+- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber: null` 可只显示符号键和清除键，数字上限在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
 
 ## 练习题卡与判分
 
@@ -81,6 +91,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 默认点题卡背景时按 DOM 顺序聚焦本题首个未填空格，填完则回到首格。使用 `preventScroll` 保持位置稳定。直接点格或 Tab 聚焦以该格为准。
 - 题卡默认只标出当前答案格。原有整题底色的题卡加上 `data-exercise-question-background`，选中时切换整题底色并加描边。无整题底色的题目保留原有图形和数格底色。
 - 答案格紧贴相邻格边线时，在题目容器上标记 `data-exercise-static-selection`，用静态选中样式保持边线稳定。
+- 批量练习的 `continuous: true` 会选中首空，按位退格可退回上一个自动跳过的答案，填完后提示手动提交。独立接入时用 `mountExerciseAnswers(root, {wrap: true})` 让 `selectNext()` 在末尾回查漏答和未填满指定位数的答案。
 - 网页键盘从选格组件的 `active` 读取目标。需要自动跳格时用 `selectNext()` 跳到后续未填空格，换题时用 `select(null)` 或 `select(input)` 重置选中。禁用系统软键盘的答题框使用 `readonly inputmode="none"`。
 
 ## 按改动范围验证
@@ -158,6 +169,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 2. 在手机竖屏、平板和桌面查看实际页卡，核对主操作、普通字、焦点、选中和判题状态。用浏览器计算后的前景色和背景色验证对比度，确认灰度下仍能识别关键状态。对 `colorOnly` 页卡，记录仅凭颜色区分对错的灰度识别限制，并核对读屏分数和答案格的 `aria-invalid`。
 3. 改动教学图示时，与同类页卡并排对照，核对形状、填色、描边及白芯等识别细节，同时确认代码引用了共享样式。讲台计数圆点可对照「凑十法」或「加法交换律」，复用 [`shared/lecture.css`](shared/lecture.css) 的实心绿点和白芯蓝点。
 4. 用键盘和触摸检查焦点与按压反馈，验证快速重复操作、中途切页和适用的换题、提交、重置或重播。开启和关闭系统“减少动态效果”各检查一次受影响流程。交付时说明用了哪些共享令牌和动效，以及已验证的场景。
+5. 在手机、平板和桌面上对比操作前、操作中和完成后的布局，检查按钮是否移位、页面是否意外滚动。遮住说明文字，检查能否从图示看出题意、下一步操作和操作结果。
 
 ## 发布
 

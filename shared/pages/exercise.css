@@ -27,6 +27,20 @@
   font: inherit;
 }
 
+/* 比大小沿用算式题卡，两个数对齐，符号居中。 */
+.comparison-grid .calc-item { gap: clamp(8px, 3cqi, 16px); font-size: clamp(24px, 7cqi, 28px); }
+.comparison-grid .calc-item > span { width: 2ch; text-align: center; }
+.comparison-grid .op-input { font-size: 28px; padding-block: 0; }
+.keypad[data-mode="comparison"] .op-keypad { margin-top: 0; }
+.keypad[data-mode="comparison"] .op-key { font-size: 30px; }
+
+@container (max-width: 665px) {
+  .keypad[data-mode="comparison"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .keypad[data-mode="comparison"] .op-key { border-radius: 10px; }
+  .keypad[data-mode="digits"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .keypad[data-mode="digits"] .key-clear { grid-column: 1 / -1; }
+}
+
 /* 分与合 */
 .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 24px 14px; }
 
@@ -153,3 +167,48 @@
 @container (max-width: 340px) {
   .keypad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* 连续输入保留一个答案格。两条短线表示十位和个位，第一位输入后留出个位。 */
+.pattern-row .cell:has([data-digits="2"]) { position: relative; }
+.pattern-row [data-digits="2"]::placeholder { color: transparent; }
+.pattern-row [data-digits="2"].selected::placeholder { color: var(--text-muted); font-size: 20px; }
+.pattern-row .cell .ans-input[data-partial] { padding-right: 1ch; }
+.pattern-row .cell:has([data-partial])::after {
+  content: ""; position: absolute; left: 53%; bottom: 22%; width: .48em;
+  border-bottom: 2px solid var(--text-muted); pointer-events: none;
+}
+.exercise-panel [data-ready] { outline: 3px double var(--section-action-border); outline-offset: 3px; }
+.keypad .key-clear[aria-label="退格"] { font-size: 22px; line-height: 1; }
+.keypad[data-mode="picture"] .op-keypad { grid-template-columns: 1fr 1fr; }
+
+.quantity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr)); gap: 14px; }
+.quantity-card {
+  border: 1px solid var(--border-control);
+  border-radius: 14px;
+  background: var(--section-surface);
+  padding: 12px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.quantity-head, .quantity-tools, .quantity-board, .quantity-head > strong {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.quantity-head { gap: 16px; min-height: 48px; }
+.quantity-head .quantity-piece, .quantity-head .quantity-base { width: 21px; }
+.quantity-counts .ans-input { width: 44px; height: 44px; }
+.quantity-tools { min-height: 44px; color: var(--text-muted); margin-top: 6px; }
+.quantity-tools .btn { font-size: 22px; padding-block: 4px; min-width: 58px; }
+.quantity-board { margin-top: 8px; }
+.quantity-columns { flex: 1; max-width: 324px; display: grid; grid-template-columns: repeat(9, 1fr); }
+.quantity-column, .quantity-counts {
+  padding: 0; border: 0; display: grid; grid-template-rows: repeat(2, 44px); place-items: center;
+  border-radius: 20px; background: transparent;
+}
+.quantity-column[aria-pressed="true"] {
+  outline: 2px solid var(--section-text); outline-offset: -2px; background: var(--section-soft);
+}
+.quantity-piece, .quantity-base {
+  width: min(68%, 22px); aspect-ratio: 1; background: var(--diagram-accent);
+  border-radius: 50%; border: 2px solid var(--diagram-accent-border);
+}
+.quantity-base { grid-row: 2; background: var(--surface-card); border: 3px solid var(--border-strong); }

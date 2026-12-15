@@ -1,18 +1,66 @@
+// 两排圆点按列对齐。配对与增减圆点只用于思考，只有答案框参与判分。
+function renderQuantityRelation({kind, base, gap}, input) {
+  const compare = kind === 'difference';
+  const more = kind === 'more';
+  const answer = compare ? gap : base + (more ? gap : -gap);
+  const top = compare ? base + gap : base;
+  const prompt = compare ? '相差' :
+    `<span class="quantity-piece" aria-label="上排"></span> 比 <span class="quantity-base" aria-label="下排"></span> ${more ? '多' : '少'} ${gap}`;
+  const columns = Array.from({length: 9}, (_, i) => {
+    const pair = compare && i < base;
+    const tag = pair ? 'button' : 'span';
+    const attrs = pair ? `type="button" data-pair aria-pressed="false" aria-label="第 ${i + 1} 对"` : '';
+    return `<${tag} class="quantity-column" ${attrs}>
+      <span class="quantity-piece" ${i >= top ? 'hidden' : ''}></span>
+      <span class="quantity-base" ${i >= base ? 'hidden' : ''}></span>
+    </${tag}>`;
+  });
+  return `<div class="quantity-card" data-exercise-question data-exercise-question-background>
+    <div class="quantity-head"><strong>${prompt}</strong>${compare ? input(answer) : ''}</div>
+    <div class="quantity-board">
+      <div class="quantity-columns">${columns.join('')}</div>
+      <div class="quantity-counts"><span>${compare ? top : input(answer)}</span><span>${base}</span></div>
+    </div>
+    <div class="quantity-tools">${compare ? '点一对，连起来' :
+      '<button type="button" class="btn ui-button" data-adjust="-1" aria-label="上排拿走一颗">−</button>' +
+      `<button type="button" class="btn ui-button" data-adjust="1" aria-label="上排添一颗" ${top === columns.length ? 'disabled' : ''}>＋</button>`}</div>
+  </div>`;
+}
+
+function adjustQuantity(button) {
+  if (button.hasAttribute('data-pair')) {
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+    return;
+  }
+  const card = button.closest('.quantity-card');
+  const pieces = card.querySelectorAll('.quantity-column .quantity-piece');
+  const count = [...pieces].filter(piece => !piece.hidden).length + Number(button.dataset.adjust);
+  pieces.forEach((piece, i) => { piece.hidden = i >= count; });
+  card.querySelector('[data-adjust="-1"]').disabled = count === 0;
+  card.querySelector('[data-adjust="1"]').disabled = count === pieces.length;
+}
+
 // 登记答案的顺序与输入格的 DOM 顺序一致。{sum} 表示两个加数都由孩子填写。
 function renderExerciseQuestion(type, question, number, fields) {
   const sum = type === 'equation' && !Array.isArray(question) ? question.sum : undefined;
   if (sum !== undefined) question = [{}, '+', {}, '=', sum];
+  if (type === 'comparison') {
+    const [left, right] = question;
+    question = [left, {answer: left === right ? '=' : left < right ? '<' : '>'}, right];
+  }
   let blank = 0;
-  function input(expected, pictureAddend = false) {
+  function input(expected, pictureAddend = false, digits) {
     const index = fields.length;
-    fields.push({question: number, expected, sum, pictureAddend, value: ''});
+    fields.push({question: number, type, expected, digits, sum, pictureAddend, value: ''});
     const symbolClass = typeof expected === 'string' ? ' op-input' : '';
     return `<input class="form-control ans-input${symbolClass}" id="box-${index}" data-index="${index}"
+      ${digits ? `data-digits="${digits}"` : ''} ${digits === 2 ? 'placeholder="_ _"' : ''}
       type="text" readonly inputmode="none" aria-label="第 ${number} 题第 ${++blank} 空">`;
   }
 
+  if (type === 'relation') return renderQuantityRelation(question, input);
   if (type === 'picture') {
-    const {left, right, operation} = question;
+    const {left, right, operation, fixedEquals} = question;
     const addition = operation === '+';
     const total = left + right;
     const equation = addition ? [left, '+', right, '=', total] : [total, '−', right, '=', left];
@@ -22,11 +70,11 @@ function renderExerciseQuestion(type, question, number, fields) {
     return `<div class="visual-q" data-exercise-question="multiple" data-exercise-question-background>
       <div class="objects" role="img" aria-label="${esc(description)}">${dots}<span class="gap"></span>${others}</div>
       <div class="brace-line" aria-hidden="true"><span>?</span></div>
-      <div class="equation">${equation.map((value, i) => input(value, addition && (i === 0 || i === 2))).join('')}</div>
+      <div class="equation">${equation.map((value, i) => fixedEquals && i === 3 ? '=' : input(value, addition && (i === 0 || i === 2))).join('')}</div>
     </div>`;
   }
 
-  const terms = question.map(term => typeof term === 'object' ? input(term.answer) : esc(term));
+  const terms = question.map(term => typeof term === 'object' ? input(term.answer, false, term.digits) : esc(term));
   if (type === 'bond') {
     const numbers = terms.map((term, i) => typeof question[i] === 'object' ? term : numberBondNumber(term));
     return `<div data-exercise-question>${numberBondTemplate(...numbers)}</div>`;
@@ -54,9 +102,10 @@ pageTypes.exercise = function exercisePage(config, content) {
   if (!Number.isInteger(maxAnswer) || maxAnswer < 0 || maxAnswer > exerciseKeypadMax) {
     throw new Error(`「${config.title}」的 maxAnswer 必须是 0～${exerciseKeypadMax} 的整数`);
   }
+  const continuous = !!content.continuous;
   const byQuestion = content.scoreBy === 'question';
   const symbols = content.symbols ?? (sections.some(section => section.type === 'picture') ? ['+', '−', '='] : []);
-  const grids = {equation: 'calc-grid', bond: 'split-grid', sequence: 'pattern-grid', picture: 'visual-grid'};
+  const grids = {equation: 'calc-grid', comparison: 'calc-grid comparison-grid', bond: 'split-grid', sequence: 'pattern-grid', picture: 'visual-grid', relation: 'quantity-grid'};
   for (const {type = 'equation', questions} of sections) {
     if (!Object.hasOwn(grids, type) || !(Array.isArray(questions) || typeof questions === 'function')) {
       throw new Error(`「${config.title}」的题型或题目数据无效：${type}`);
@@ -87,11 +136,22 @@ pageTypes.exercise = function exercisePage(config, content) {
     template,
     mount(root) {
       const form = root.querySelector('form');
+      const backTrail = [];
+      let autoSelect = false;
       const selection = mountExerciseAnswers(form, {
+        wrap: continuous,
         onSelect(input) {
+          if (!autoSelect) backTrail.length = 0;
           const field = input && fields[input.dataset.index];
+          selectKeypad(field);
           keypad.setNumberLimit(field?.sum === undefined ? undefined : maxAnswer);
         }
+      });
+      form.addEventListener('click', event => {
+        const button = event.target.closest('[data-pair], [data-adjust]');
+        if (!button) return;
+        selection.select(button.closest('.quantity-card').querySelector('.ans-input'));
+        adjustQuantity(button);
       });
       const score = root.getElementById('score');
       const submit = form.querySelector('[data-submit]');
@@ -107,6 +167,8 @@ pageTypes.exercise = function exercisePage(config, content) {
       }
 
       function newBatch() {
+        backTrail.length = 0;
+        submit.removeAttribute('data-ready');
         fields.length = 0;
         selection.select(null);
         let number = 0;
@@ -124,30 +186,28 @@ pageTypes.exercise = function exercisePage(config, content) {
           grid.classList.toggle('long-equations', type === 'equation' && items.some(item => !Array.isArray(item) || item.length > 5));
           grid.innerHTML = items.map(item => renderExerciseQuestion(type, item, ++number, fields)).join('');
         });
-        if (byQuestion) selection.select(form.querySelector('.ans-input'));
+        if (byQuestion || continuous) selection.select(form.querySelector('.ans-input'));
+        if (continuous && !root.host.hidden) revealNextAnswer(selection.active);
         showScore('');
       }
 
       function revealNextAnswer(next) {
         // 仅在自动跳格超出可见题区时跟随，窄屏需扣除底部键盘。
-        const answer = next.getBoundingClientRect();
+        const anchor = continuous ? next.closest('[data-exercise-question]') ?? next : next;
+        const answer = anchor.getBoundingClientRect();
         const pad = side.getBoundingClientRect();
         const host = root.host.getBoundingClientRect();
         const bottom = Math.min(window.innerHeight, host.bottom, pad.left < answer.right ? pad.top : Infinity);
         if (answer.bottom > bottom || answer.top < Math.max(0, host.top)) {
-          next.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
+          anchor.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
         }
       }
 
-      function write(value) {
-        const active = selection.active;
-        if (!active) {
-          if (value !== '' && symbols.length) alert('请先点选一个空格');
-          return;
-        }
+      function replaceValue(active, value) {
         const field = fields[active.dataset.index];
-        field.value = String(value);
-        active.value = field.value;
+        active.value = field.value = value;
+        active.toggleAttribute('data-partial', !!value && value.length < field.digits);
+        submit.removeAttribute('data-ready');
         const linked = field.sum !== undefined || field.pictureAddend;
         const affected = linked
           ? active.closest('[data-exercise-question]').querySelectorAll('.ans-input') : [active];
@@ -157,13 +217,47 @@ pageTypes.exercise = function exercisePage(config, content) {
           input.removeAttribute('aria-invalid');
         }
         showScore('');
-        if (value === '') return;
-        selection.selectNext();
-        if (selection.active !== active && !root.host.hidden) revealNextAnswer(selection.active);
+      }
+
+      function backspace() {
+        let active = selection.active;
+        if (!active) return;
+        // 只沿自动跳格的路径回退。手动改选后不删除不相关的答案。
+        if (continuous && !active.value && backTrail.length) {
+          active = backTrail.pop();
+          autoSelect = true;
+          selection.select(active);
+          autoSelect = false;
+          revealNextAnswer(active);
+        }
+        const digits = fields[active.dataset.index].digits;
+        replaceValue(active, continuous && digits ? active.value.slice(0, -1) : '');
+      }
+
+      function write(value) {
+        const active = selection.active;
+        if (!active) {
+          if (symbols.length) alert('请先点选一个空格');
+          return;
+        }
+        const field = fields[active.dataset.index];
+        const append = field.digits && field.value.length < field.digits;
+        replaceValue(active, append ? field.value + value : String(value));
+        if (field.value.length < field.digits) return;
+        autoSelect = true;
+        const next = selection.selectNext();
+        autoSelect = false;
+        if (continuous && next) backTrail.push(active);
+        if (next && !root.host.hidden) revealNextAnswer(next);
+        if (continuous && !next) {
+          submit.setAttribute('data-ready', '');
+          revealNextAnswer(submit);
+        }
       }
 
       form.addEventListener('submit', event => {
         event.preventDefault();
+        submit.removeAttribute('data-ready');
         const {results, correct, total, unanswered} = gradeExerciseFields(fields, content.scoreBy, maxAnswer);
         for (const input of form.querySelectorAll('.ans-input')) {
           const result = results[input.dataset.index];
@@ -183,15 +277,32 @@ pageTypes.exercise = function exercisePage(config, content) {
         }
       });
 
-      const keypad = mountExerciseKeypad(root.getElementById('exercise-keypad'), {
-        maxNumber: maxAnswer,
-        symbols,
-        onNumber: write, onSymbol: write, onClear: () => write('')
-      });
+      const keypadRoot = root.getElementById('exercise-keypad');
+      let keypad;
+      function selectKeypad(field) {
+        let mode = 'default';
+        if (field?.type === 'comparison') mode = 'comparison';
+        else if (field?.digits || field?.type === 'relation') mode = 'digits';
+        else if (continuous && field?.type === 'picture') mode = 'picture';
+        if (keypadRoot.dataset.mode === mode) return;
+        keypadRoot.dataset.mode = mode;
+        const options = mode === 'comparison' ? {maxNumber: null, symbols: ['<', '=', '>']} :
+          mode === 'digits' ? {maxNumber: 9} :
+          {maxNumber: maxAnswer, symbols: continuous && mode !== 'picture' ? [] : symbols};
+        keypad = mountExerciseKeypad(keypadRoot, {
+          ...options, clearLabel: continuous ? '⌫' : '清除',
+          onNumber: write, onSymbol: write, onClear: backspace
+        });
+      }
+      selectKeypad();
       change.addEventListener('click', newBatch);
       newBatch();
       return {
         onKeyDown(event) {
+          if (continuous && event.key === 'Backspace' && selection.active) {
+            event.preventDefault();
+            backspace();
+          }
           if (event.key.toLowerCase() === 'r' && !event.repeat) newBatch();
         }
       };

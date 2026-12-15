@@ -169,9 +169,14 @@ function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchL
 
   function lockScroll() {
     const host = root.host;
-    const scrollingElement = host.scrollHeight > host.clientHeight ? host : root.ownerDocument.scrollingElement;
-    if (!scrollingElement) return;
-    const {style} = scrollingElement;
+    // 窄屏由整页滚动。给 html 改 overflow 会把滚动位置归零，导致指尖和落点错开。
+    // 触屏已由 data-drag 的 touch-action 限制，在这里单独拦截滚轮。
+    if (host.scrollHeight <= host.clientHeight) {
+      const preventWheel = event => event.preventDefault();
+      view.addEventListener('wheel', preventWheel, {passive: false});
+      return () => view.removeEventListener('wheel', preventWheel);
+    }
+    const {style} = host;
     const properties = ['overflow-x', 'overflow-y'];
     const previous = properties.map(property => ({
       property, value: style.getPropertyValue(property), priority: style.getPropertyPriority(property)

@@ -32,7 +32,7 @@ function mountExerciseKeypad(root, {
 
   const numbers = document.createElement('div');
   numbers.className = 'keypad-grid';
-  const lastNumber = maxNumber > 10 ? exerciseKeypadMax : maxNumber;
+  const lastNumber = maxNumber === null ? -1 : maxNumber > 10 ? exerciseKeypadMax : maxNumber;
   for (let number = 0; number <= lastNumber; number++) {
     numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
       () => onNumber(number)));
@@ -40,19 +40,21 @@ function mountExerciseKeypad(root, {
 
   setTitle(title);
   root.textContent = '';
-  root.append(heading, numbers);
+  root.appendChild(heading);
+  if (lastNumber >= 0) root.appendChild(numbers);
   if (symbols.length) {
     const operators = document.createElement('div');
     operators.className = 'op-keypad';
+    const names = {'<': '小于', '=': '等于', '>': '大于', '+': '加', '−': '减'};
     for (const symbol of symbols) {
-      operators.appendChild(makeButton(symbol, 'btn op-key', '输入符号 ' + symbol,
+      operators.appendChild(makeButton(symbol, 'btn op-key', '输入符号 ' + (names[symbol] ?? symbol),
         () => onSymbol(symbol)));
     }
     root.appendChild(operators);
   }
   if (onClear) {
-    const clear = makeButton(clearLabel, 'btn key key-clear', '清除', onClear);
-    (symbols.length ? root : numbers).appendChild(clear);
+    const clear = makeButton(clearLabel, 'btn key key-clear', clearLabel === '⌫' ? '退格' : '清除', onClear);
+    (symbols.length || lastNumber < 0 ? root : numbers).appendChild(clear);
   }
   if (hint) {
     const footer = document.createElement('div');

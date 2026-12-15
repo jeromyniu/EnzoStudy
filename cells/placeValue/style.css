@@ -45,14 +45,6 @@
 
 .place-bundles-diagram > .place-group { inline-size: 6.75rem; }
 
-.place-tray {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--place-tray-columns, 5), var(--place-dot-size));
-  gap: var(--place-dot-gap);
-  padding: 8px;
-}
-
 .place-bundle-tray {
   grid-template-columns: repeat(var(--place-tray-columns, 5), 12px);
   gap: 4px;
@@ -62,16 +54,6 @@
   block-size: 6px;
   border-radius: 2px;
   background: var(--section-mark);
-}
-
-.place-tray .ten-dot { width: 100%; }
-
-.place-outline {
-  position: absolute;
-  inset: 0;
-  border: 2px dashed var(--border-strong);
-  border-radius: 12px;
-  pointer-events: none;
 }
 
 .place-blank, .place-empty { aspect-ratio: 1; }

@@ -1,0 +1,212 @@
+:host { container: hundred / inline-size; }
+.lecture-page { container-type: inline-size; --button-pressed-filter: none; }
+.hundred-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 148px 84px 112px 96px;
+  justify-content: center;
+  gap: 8px;
+}
+.actions .btn { padding-inline: 4px; white-space: nowrap; }
+.hundred-tabs .btn { font-size: 18px; padding-inline: 14px; }
+.hundred-tabs.examples {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  max-width: 840px;
+  margin-inline: auto;
+  gap: 5px;
+}
+.hundred-tabs.examples .btn {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+.hundred-tabs .btn[aria-pressed="true"] {
+  background: var(--section-soft);
+  color: var(--section-text);
+  border-color: var(--section-action-border);
+  box-shadow: inset 0 -3px var(--section-action-border);
+}
+.hundred-board {
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.hundred-board .place-model {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 380px;
+  max-width: 570px;
+  gap: 12px;
+}
+.math-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  border: 2px solid var(--border-control);
+  border-radius: 16px;
+  padding: 6px 4px;
+  /* 为九组十以及拆出的可移动组预留空间，切换步骤时不挤动下面两行。 */
+  min-height: 176px;
+  font-size: 23px;
+  background: var(--surface-inset);
+}
+.math-zone.tray {
+  grid-column: 1 / -1;
+  position: relative;
+  justify-content: center;
+  min-height: 102px;
+  padding-inline: 32px;
+}
+.math-zone.tray strong {
+  position: absolute;
+  inset-inline-start: 5%;
+  font-size: 28px;
+  line-height: 1;
+}
+.math-zone[data-drop] {
+  border-color: var(--section-action-border);
+  border-style: dashed;
+  color: var(--section-text);
+  background: var(--section-surface);
+}
+.math-zone[data-drag-over] {
+  outline: 3px solid var(--section-action-border);
+  background: var(--section-soft);
+}
+.math-pieces {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tray .math-pieces { flex: 0 1 auto; }
+.pieces, .study-drag-ghost {
+  --piece: 17px;
+  --place-dot-size: 9px;
+  --place-dot-gap: 3px;
+  --tray-pad: 5px;
+}
+.pieces {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(var(--columns), max-content);
+  justify-content: center;
+}
+.math-pieces.pieces { align-content: center; }
+.math-pieces.pieces > .pieces { display: contents; }
+.piece { display: grid; place-items: center; }
+.dots .piece { width: var(--piece); aspect-ratio: 1; }
+.piece .ten-dot { width: 100%; }
+.piece .place-tray { padding: var(--tray-pad); }
+.piece .place-outline { border-radius: 8px; }
+button.piece {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  touch-action: none;
+}
+button.piece::before { content: ""; position: absolute; inset: -3px; }
+button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.piece.moved, .target .piece:not(.filled) .ten-dot { visibility: hidden; }
+.target.dots .piece:not(.filled) {
+  outline: 2px dashed var(--border-control);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.move-group {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  min-width: 48px;
+  padding: 7px;
+  border-radius: 12px;
+  border: 2px solid var(--diagram-secondary);
+  background: var(--info-soft);
+  touch-action: none;
+}
+
+.hundred-board .vertical-math {
+  flex: 0 0 auto;
+  padding: 10px 18px;
+  border-radius: 16px;
+  border: 2px solid var(--border-control);
+  font-size: 36px;
+  line-height: 1.2;
+}
+.math-line {
+  display: grid;
+  grid-template-columns: .9em 1.55em 1.55em;
+  text-align: center;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.math-line.place-label b, .math-line.carry-note b { font-size: .55em; }
+.math-line.carry-note { min-height: .74em; color: var(--diagram-secondary); }
+.result-line { margin-top: 4px; border-top: 3px solid var(--border-strong); color: var(--section-text); }
+@container (max-width: 710px) {
+  .hundred-tabs.examples { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 450px; }
+  .hundred-tabs.examples.paired { grid-auto-flow: column; grid-template-rows: repeat(2, auto); }
+}
+@container (max-width: 600px) {
+  .hundred-tabs { gap: 5px; }
+  .hundred-tabs .btn { padding-inline: 7px; font-size: 16px; }
+  .hundred-tabs.examples .btn { font-size: 16px; }
+  .hundred-board .vertical-math { font-size: 28px; padding-block: 4px; }
+  .hundred-board .place-model { gap: 8px; }
+  .hundred-board { gap: 10px; }
+}
+
+@container (max-width: 470px) {
+  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions .btn { padding-inline: 1px; }
+}
+@container (max-width: 360px) {
+  .hundred-tabs.examples { gap: 3px; }
+  .hundred-tabs:first-child .btn { padding-inline: 5px; }
+}
+@container (max-width: 304px) {
+  .actions .btn { font-size: 15px; }
+  .hundred-tabs.examples .btn { font-size: 15px; letter-spacing: -.4px; }
+}
+@container (max-width: 268px) {
+  .hundred-tabs.examples, .hundred-tabs.examples.paired {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+  .hundred-tabs.examples .btn:nth-child(9) { grid-column: 2; }
+}
+
+/* 拖影挂在讲台卡片外，按同一个宿主宽度缩放教具和拖影。 */
+@container hundred (max-width: 590px) {
+  .pieces, .study-drag-ghost { --place-dot-size: 8px; --place-dot-gap: 2px; --tray-pad: 4px; --piece: 15px; gap: 4px; }
+  .move-group { padding: 4px; }
+}
+@container hundred (max-width: 470px) {
+  .math-zone { min-height: 188px; }
+  .math-zone.tray { min-height: 114px; }
+  .math-zone.tray strong { inset-inline-start: 3%; }
+  .pieces.bundles { grid-template-columns: repeat(min(2, var(--columns)), max-content); }
+}
+@container hundred (max-width: 360px) {
+  .pieces, .study-drag-ghost { --place-dot-size: 7px; --tray-pad: 3px; --piece: 14px; gap: 3px; }
+  .piece .place-outline { border-width: 1px; border-radius: 6px; }
+}
+@container hundred (max-width: 316px) {
+  .pieces, .study-drag-ghost { --place-dot-size: 6px; --place-dot-gap: 1px; }
+  .move-group { padding: 3px; }
+}

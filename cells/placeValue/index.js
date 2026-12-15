@@ -1,5 +1,5 @@
 cells.placeValue = {
-  styles: ['shared/lecture.css', 'cells/placeValue/style.css'],
+  styles: ['shared/lecture.css', 'shared/place-tray.css', 'cells/placeValue/style.css'],
   template: cellTemplates.placeValue,
 
   mount(shadowRoot, window) {

@@ -1,0 +1,21 @@
+/* 十位与个位、100 以内加减法共用的圆点分组。 */
+.place-tray {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--place-tray-columns, 5), var(--place-dot-size, 9px));
+  gap: var(--place-dot-gap, 3px);
+  padding: 8px;
+}
+
+.place-tray .ten-dot {
+  width: var(--place-dot-size, 9px);
+  height: var(--place-dot-size, 9px);
+}
+
+.place-outline {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  pointer-events: none;
+}

@@ -224,19 +224,122 @@ async function testPages() {
   check(exchange.querySelector('input').matches('.selected') && !exchangeScore(), '交换律换题选中首空');
 
   const combined = await visit('comprehensive');
-  const symbol = combined.querySelector('.op-input');
+  const answerWith = value => {
+    const button = [...combined.querySelectorAll('.key, .op-key')].find(key => key.textContent === String(value));
+    check(button && !button.disabled, '键盘可输入 ' + value);
+    button.click();
+  };
+  const combinedScore = () => {
+    combined.querySelector('[data-submit]').click();
+    return combined.getElementById('score').textContent;
+  };
+  const comparisons = [...combined.querySelectorAll('.comparison-grid .calc-item')];
+  const symbol = comparisons[0].querySelector('.op-input');
+  check(comparisons.length === 6 && combined.querySelectorAll('.ans-input').length === 66, '综合练习共 66 空');
+  check(combined.querySelector('.ans-input.selected') === combined.querySelector('.ans-input'), '综合自动定位首空');
+  check(combined.querySelectorAll('.visual-q input').length === 24 &&
+    combined.querySelectorAll('.quantity-card input').length === 6, '看图给等号并腾出六空');
+  const sample = comprehensiveCalculations();
+  for (const op of ['+', '−']) {
+    const group = sample.filter(q => q[1] === op);
+    for (const index of [0, 2, 4]) check(group.filter(q => typeof q[index] === 'object').length === 2, '运算数和得数轮换');
+  }
+  const groups = [0, 0, 0];
+  for (const row of sample.filter(q => q[1] === '−')) {
+    const [a,,b,,c] = row.map(term => term.answer ?? term);
+    check(a - b === c, '综合减法可解');
+    groups[a <= 10 ? 0 : c >= 10 ? 1 : 2]++;
+  }
+  check(groups.join() === '2,2,2', '综合三档减法各两道');
+  const pair = combined.querySelector('[data-pair]');
+  pair.click();
+  check(pair.getAttribute('aria-pressed') === 'true', '点击圆点配对');
+  const addPiece = combined.querySelector('[data-adjust="1"]:enabled');
+  const board = addPiece.closest('.quantity-card');
+  const pieces = () => board.querySelectorAll('.quantity-column .quantity-piece:not([hidden])').length;
+  const originalCount = pieces();
+  addPiece.click();
+  check(pieces() === originalCount + 1 && board.querySelector('input.selected'), '可动手摆出较大数');
+  board.querySelector('[data-adjust="-1"]').click();
+  check(pieces() === originalCount, '增减可逆');
+  const removePiece = board.querySelector('[data-adjust="-1"]');
+  for (let i = 0; i < 10; ++i) removePiece.click();
+  check(removePiece.disabled && pieces() === 0 && !board.querySelector('.quantity-head .quantity-piece').hidden,
+    '拿完圆点仍保留题目图例');
+  for (let i = 0; i < 10; ++i) addPiece.click();
+  check(addPiece.disabled && pieces() === 9 && !board.querySelector('input').value, '最多九颗，动手不代填答案');
   symbol.click();
-  combined.querySelector('.op-key').click();
-  combined.querySelector('[data-submit]').click();
-  check(combined.getElementById('score').textContent.endsWith('/ 60'), '综合练习计分');
+  const symbolsShown = () => [...combined.querySelectorAll('.op-key')].map(key => key.textContent).join('');
+  check(symbolsShown() === '<=>' && !combined.querySelector('.keypad-grid'), '比大小只显示比较符号和清除');
+  const signs = comparisons.map(card => {
+    const a = Number(card.firstElementChild.textContent);
+    const b = Number(card.lastElementChild.textContent);
+    return a < b ? '<' : a === b ? '=' : '>';
+  });
+  check(new Set(signs).size === 3, '比大小每批覆盖三种关系');
+  for (const [i, sign] of signs.entries()) {
+    check(comparisons[i].querySelector('input.selected'), '比较题自动选格');
+    answerWith(sign);
+  }
+  check(combinedScore().endsWith('6 / 66'), '比较题逐空计分');
   checkExerciseFeedback(combined, true);
   symbol.click();
-  combined.querySelector('.op-key:last-child').click();
-  check(!combined.getElementById('score').textContent, '修改符号后撤销分数');
+  answerWith(signs[0] === '=' ? '<' : '=');
+  check(!combined.getElementById('score').textContent && combinedScore().endsWith('5 / 66') &&
+    symbol.matches('.wrong'), '修改符号撤销分数并重新判分');
+  symbol.click();
+  combined.querySelector('.key-clear').click();
+  check(combinedScore().endsWith('5 / 66') && !symbol.matches('.wrong'), '清空比较符号撤销错误');
+  answerWith(signs[0]);
+  const rows = [...combined.querySelectorAll('.pattern-row')];
+  check(rows.length === 6, '找规律保留六道');
+  const tenBox = rows[1].querySelector('input');
+  tenBox.click();
+  check(combined.querySelectorAll('.key:not(.key-clear)').length === 10 && !symbolsShown(), '两位数按位输入');
+  answerWith(2);
+  check(tenBox.value === '2' && tenBox.matches('.selected'), '十位输入后不跳格');
+  combined.querySelector('.key-clear').click();
+  check(!tenBox.value && tenBox.matches('.selected'), '可清除输入中的十位');
+  answerWith(6);
+  answerWith(2);
+  combined.querySelector('.key-clear').click();
+  check(tenBox.value === '6' && tenBox.matches('.selected[data-partial]'), '跨格退格保留十位');
+  combinedScore();
+  check(!tenBox.matches('.wrong, .correct'), '只填十位算漏填');
+  key('Backspace');
+  check(!tenBox.value, '键盘退格清除十位');
+  for (const row of rows.slice(1)) {
+    const start = Number(row.children[0].textContent);
+    const step = Number(row.children[1].textContent) - start;
+    let crossed = false;
+    for (const [i, cell] of [...row.children].entries()) {
+      const n = start + i * step;
+      const box = cell.querySelector('input');
+      check(n >= 10 && n <= 99 && step >= 1 && step <= 3, '两位数数列范围');
+      if (i && n % 10 < step) {
+        check(box && !row.children[i - 1].querySelector('input'), '进位前可见，进位后必填');
+        crossed = true;
+      }
+      if (!box) {
+        check(Number(cell.textContent) === n, '给出的数符合步长');
+        continue;
+      }
+      check(box.matches('.selected'), '两位数填完自动选中下一个空');
+      answerWith(Math.floor(n / 10));
+      answerWith(n % 10);
+      check(box.value === String(n), '十位和个位拼成一个数');
+    }
+    check(crossed, '两位数数列必须进位');
+  }
+  check(symbolsShown() === '+−' && combinedScore().endsWith('16 / 66'), '回到看图题恢复原键盘，两位数按空计分');
+  tenBox.click();
+  answerWith(9);
+  answerWith(9);
+  check(tenBox.value === '99' && combinedScore().endsWith('15 / 66'), '重填两位数替换原值');
+  tenBox.click();
   key('r');
-  check(!symbol.isConnected && first.isConnected, '仅活动页换题');
-
-  check(combined.querySelectorAll('.ans-input').length === 60, '综合练习共 60 空');
+  check(!symbol.isConnected && first.isConnected && !symbolsShown() && combined.querySelector('.ans-input').matches('.selected') &&
+    !combined.querySelector('.correct, .wrong'), '换题清除进度，恢复原键盘');
   const pattern = combined.querySelector('.pattern-row');
   const [firstBlank, secondBlank] = pattern.querySelectorAll('input');
   pattern.click();
@@ -250,6 +353,27 @@ async function testPages() {
   secondBlank.focus();
   check(secondBlank.matches('.selected'), '焦点切换选格');
   check(document.querySelectorAll('script[src$="pages/exercise.js"]').length === 1, '练习渲染器只加载一次');
+
+  const partial = combined.querySelector('[data-digits="2"]');
+  partial.click();
+  answerWith(3);
+  const lastAnswer = [...combined.querySelectorAll('.ans-input')].pop();
+  lastAnswer.click();
+  answerWith(1);
+  check(combined.querySelector('.selected') === combined.querySelector('.ans-input'), '最后一空后回到第一处漏答');
+  for (const cell of combined.querySelectorAll('.ans-input')) {
+    if (cell === partial || cell === lastAnswer) continue;
+    cell.click();
+    if (cell.matches('.op-input')) combined.querySelector('.op-key').click();
+    else {
+      answerWith(1);
+      if (cell.dataset.digits === '2') answerWith(1);
+    }
+  }
+  check(partial.matches('.selected[data-partial]') && !combined.querySelector('[data-ready]'), '漏填个位时定位半格');
+  answerWith(0);
+  check(partial.value === '30' && combined.querySelector('[data-ready]') && !combined.getElementById('score').textContent,
+    '填完 66 空提示提交但不自动批改');
 
   const patterns = await visit('findPattern');
   const hint = patterns.querySelector('[data-pattern-hint]');
@@ -362,8 +486,9 @@ async function testPages() {
   const part = selector => manual.querySelector(selector);
   const countDots = id => manual.querySelectorAll('#subtract-' + id + ' .ten-dot').length;
   function dropDot() {
-    const source = part('[data-drag]');
-    const place = part('#subtract-removed .ten-cell:empty');
+    dragBetween(part('[data-drag]'), part('#subtract-removed .ten-cell:empty'));
+  }
+  function dragBetween(source, place) {
     const pointer = (type, node) => {
       const box = node.getBoundingClientRect();
       node.dispatchEvent(new PointerEvent(type, {bubbles: true, composed: true, isPrimary: true,
@@ -401,6 +526,127 @@ async function testPages() {
   const previousTotal = part('#subtract-total').textContent;
   part('#subtract-new').click();
   check(previousTotal !== part('#subtract-total').textContent && !countDots('removed'), '讲台换题');
+
+  const hundred = await visit('hundredMath');
+  const hundredPart = selector => hundred.querySelector(selector);
+  const switchLevel = level => hundredPart(`[data-level="${level}"]`).click();
+  const boardLayout = () => [...hundred.querySelectorAll('#hundred-total, .math-zone, .vertical-math, .actions button')]
+    .map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(',')).join('|');
+  const exampleLabels = () => [...hundred.querySelectorAll('[data-example]')].map(button => button.textContent);
+  function freshExamples(previous) {
+    const labels = exampleLabels();
+    check(labels.length === 10 && new Set(labels).size === 10 &&
+      labels.every(label => !previous.includes(label)), '同组及相邻两组不重复');
+    check(hundredPart('[data-example="0"][aria-pressed="true"]') && hundredPart('[data-drag]'), '新组从首题开始');
+    return labels;
+  }
+  for (const level of hundredLessons.keys()) {
+    if (level) switchLevel(level);
+    const labels = freshExamples([]);
+    const problems = labels.map(label => {
+      const [, a, op, b] = label.match(/^(\d+)([+−])(\d+)$/);
+      return [Number(a), op === '+' ? Number(b) : -Number(b)];
+    });
+    if (level === 0) {
+      for (let i = 0; i < problems.length; i += 2) {
+        const [a, b] = problems[i];
+        check(a === problems[i + 1][0] && b * 10 === problems[i + 1][1], '几和几十成对对照');
+      }
+    }
+    for (const [i, [a, b]] of problems.entries()) {
+      const units = a % 10 + b % 10;
+      check(a + b >= 10 && a + b <= 99 && (units < 0 || units >= 10) === (level === 1 || (level === 2 && i >= 4)),
+        '随机例题符合当前进退位要求');
+      hundredPart(`[data-example="${i}"]`).click();
+      const frames = hundredSteps(a, b);
+      const layout = boardLayout();
+      for (const step of frames) {
+        check(!hundredPart('.hundred-steps') && !hundredPart('.ten').textContent.trim() &&
+          !hundredPart('.one').textContent.trim(), '数位区只显示教具，省去底部步骤文字');
+        check(hundredPart('.tray strong')?.textContent === (b > 0 ? '＋' : '−') && boardLayout() === layout,
+          '换十及完成时保留操作区，数位框和按钮位置不变');
+        const tens = hundred.querySelectorAll('.ten .piece:not(.target .piece)').length;
+        const ones = hundred.querySelectorAll('.one .piece:not(.target .piece)').length;
+        check(tens === step.tens && ones === step.ones, '十位与个位教具同步');
+        const bundles = hundred.querySelectorAll('.bundles .place-tray');
+        check([...bundles].every(tray => tray.querySelectorAll('.ten-dot').length === 10 &&
+          tray.querySelector('.place-outline') && getComputedStyle(tray).gridTemplateColumns.split(' ').length === 5),
+          '十位每组十颗圆点，排成两行并圈起');
+        // 落点是空框。只检查实际的十，避免有 DOM 却没有画出圆点。
+        const actualTens = hundred.querySelectorAll('.ten .place-tray:not(.target .place-tray)');
+        check(actualTens.length === tens, '十位与圆点组数相等');
+        for (const tray of actualTens) {
+          const dots = tray.querySelectorAll('.ten-dot.green');
+          const outline = tray.querySelector('.place-outline');
+          check(outline.offsetWidth > 0 && outline.offsetHeight > 0 &&
+            getComputedStyle(outline).borderStyle === 'dashed', '十位虚线框有尺寸');
+          check(dots.length === 10 && [...dots].every(dot =>
+            dot.offsetWidth > 0 && dot.offsetHeight > 0 && getComputedStyle(dot).visibility === 'visible') &&
+            dots[0].offsetTop === dots[4].offsetTop && dots[5].offsetTop > dots[0].offsetTop,
+            '十位每组实际显示两排各五颗绿点');
+        }
+        if (step.from) {
+          const moves = step.exchange ? 1 : step.count;
+          for (let n = 0; n < moves; n++) {
+            const source = hundredPart('[data-drag]');
+            const target = hundredPart('[data-drop]');
+            check(source.closest('.' + step.from) && target.matches('.' + step.to), '按正确数位搬移');
+            const ten = step.exchange || step.from === 'ten' || step.to === 'ten';
+            check(source.querySelectorAll('.ten-dot').length === (ten ? 10 : 1), '一次只拖一个一或一个十');
+            dragBetween(source, target);
+            check(boardLayout() === layout, '每次落位都保持布局稳定');
+            if (n + 1 < moves) {
+              check(hundred.querySelectorAll('[data-drag]').length === moves - n - 1 &&
+                hundred.querySelectorAll('.target .filled').length === n + 1, '落位后保留已搬数量');
+              const place = ten ? 'ten' : 'one';
+              const value = (ten ? step.tens : step.ones) + (step.from === 'tray' ? 1 : -1) * (n + 1);
+              check(Number(hundredPart('.' + place).getAttribute('aria-label').match(/\d+/)[0]) === value,
+                '每落一颗或一组同步更新数位');
+            }
+          }
+        }
+      }
+      check(hundredPart('#hundred-total').textContent.endsWith('= ' + (a + b)) &&
+        !hundredPart('[data-drag]') && hundredPart('#hundred-go').disabled &&
+        hundredPart('#hundred-go').textContent === '✓', '加减讲台完成 ' + a + ' / ' + b);
+      if (level === 2) check(hundredPart('.result-line').textContent === String(a + b), '竖式结果对齐');
+    }
+    hundredPart('#hundred-next').click();
+    const afterLast = freshExamples(labels);
+    hundredPart('#hundred-shuffle').click();
+    const shuffled = freshExamples(afterLast);
+    switchLevel((level + 1) % 3);
+    switchLevel(level);
+    freshExamples(shuffled);
+  }
+  switchLevel(1);
+  const beforeReset = exampleLabels();
+  const multiple = beforeReset.findIndex(text => /[+][3-9]$/.test(text));
+  hundredPart(`[data-example="${multiple}"]`).click();
+  const unitCount = hundred.querySelectorAll('[data-drag]').length;
+  dragBetween(hundredPart('[data-drag]'), hundredPart('[data-drop]'));
+  hundredPart('#hundred-go').click();
+  check(hundred.querySelectorAll('.ten-dot-moving').length === 1 && hundredPart('.ten-dot-moving.blue') &&
+    hundredPart('#hundred-go').textContent.includes(String(unitCount - 1)), '手动后从剩余圆点逐颗演示');
+  hundredPart('#hundred-reset').click();
+  hundredPart('[data-drag]').click();
+  check(hundredPart('.ten-dot-moving') && hundredPart('#hundred-go').disabled, '点击播放步骤，避免重复搬点');
+  hundredPart('#hundred-reset').click();
+  check(!hundredPart('.ten-dot-moving') && !hundredPart('#hundred-go').disabled &&
+    exampleLabels().join() === beforeReset.join(), '重置取消当前动画并保留原题');
+  switchLevel(0);
+  hundredPart('[data-example="1"]').click();
+  hundredPart('#hundred-go').click();
+  check(hundred.querySelectorAll('.ten-dot-moving').length === 1 &&
+    hundred.querySelectorAll('.place-tray.ten-dot-moving .green').length === 10, '十位每次带框搬一整组');
+  await visit('addsub');
+  await delay(10);
+  check(!hundredPart('.ten-dot-moving') && !hundredPart('#hundred-go').disabled, '切页中断讲解');
+
+  await visit('hundredMath');
+  check(hundredPart('[data-level="0"][aria-pressed="true"]'), '返回讲台保持当前小节');
+  switchLevel(1);
+  freshExamples(beforeReset);
 
   const originalSudoku = await visit('sudoku');
   originalSudoku.getElementById('restartBtn').click();
