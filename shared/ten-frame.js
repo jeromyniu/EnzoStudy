@@ -1,7 +1,8 @@
-function makeTenCell(document, color) {
-  const cell = document.createElement('span');
+function makeTenCell(document, color, interactive = false) {
+  const cell = document.createElement(interactive ? 'button' : 'span');
   cell.className = 'ten-cell';
-  cell.setAttribute('aria-hidden', 'true');
+  if (interactive) cell.type = 'button';
+  else cell.setAttribute('aria-hidden', 'true');
   if (color) {
     const dot = document.createElement('span');
     dot.className = 'ten-dot ' + color;

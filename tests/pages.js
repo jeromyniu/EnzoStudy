@@ -60,6 +60,36 @@ async function testPages() {
   ten.querySelector('[data-new-batch]').click();
   check(!sums[0].isConnected && !ten.querySelector('.selected, .wrong, .correct'), '新一组撤销旧选格和判分');
 
+  const crossing = await visit('subtractTenPractice');
+  const problems = makeCrossTenProblems();
+  check(problems.length === 36 && new Set(problems.map(p => p.outside + '/' + p.take)).size === 36 &&
+    problems.every(p => p.inside === 10 && p.outside > 0 && p.outside < p.take && p.take <= 9), '完整跨十减法题库');
+  const cards = [...crossing.querySelectorAll('.calc-item')];
+  check(cards.length === 10 && new Set(cards.map(card => card.textContent)).size === 10 &&
+    !crossing.querySelector('.ten-frame, .ten-tray'), '跨十口算题目独立且组内不重复');
+  const submitCrossing = () => crossing.querySelector('[data-submit]').click();
+  const scoreCrossing = () => crossing.getElementById('score').textContent;
+  submitCrossing();
+  check(scoreCrossing().includes('漏填 10') && !crossing.querySelector('.wrong'), '跨十减法空白未作答');
+  for (const [i, card] of cards.entries()) {
+    const [a, op, b, eq, answer] = card.children;
+    const difference = Number(a.textContent) - Number(b.textContent);
+    check(op.textContent === '−' && eq.textContent === '=' && Number(a.textContent) > 10 &&
+      difference > 0 && difference < 10 && answer.matches('input.selected'), '跨十减法只填得数并自动选格');
+    crossing.querySelectorAll('.key')[i ? difference : 0].click();
+  }
+  submitCrossing();
+  check(scoreCrossing().includes('9/10') && cards[0].querySelector('.wrong'), '跨十减法错答');
+  cards[0].click();
+  crossing.querySelectorAll('.key')[Number(cards[0].children[0].textContent) - Number(cards[0].children[2].textContent)].click();
+  check(!scoreCrossing() && !crossing.querySelector('.wrong'), '跨十改答清除旧判分');
+  submitCrossing();
+  submitCrossing();
+  check(scoreCrossing().includes('10/10'), '跨十减法正确判分');
+  crossing.querySelector('[data-new-batch]').click();
+  check(!cards[0].isConnected && !scoreCrossing() && crossing.querySelector('.ans-input').matches('.selected'),
+    '跨十换题重置');
+
   // 静态 JSON 和出题函数都可提供多解题，复用真实练习页和键盘。
   cells.sumTest = pageTypes.exercise({title: '和为 5'}, {
     maxAnswer: 5,
@@ -327,6 +357,50 @@ async function testPages() {
     await delay(10);
     check(!move.disabled && !root.querySelector('.ten-dot-moving'), '切页取消动画 ' + id);
   }
+
+  const manual = await visit('subtractTen');
+  const part = selector => manual.querySelector(selector);
+  const countDots = id => manual.querySelectorAll('#subtract-' + id + ' .ten-dot').length;
+  function dropDot() {
+    const source = part('[data-drag]');
+    const place = part('#subtract-removed .ten-cell:empty');
+    const pointer = (type, node) => {
+      const box = node.getBoundingClientRect();
+      node.dispatchEvent(new PointerEvent(type, {bubbles: true, composed: true, isPrimary: true,
+        clientX: box.left + box.width / 2, clientY: box.top + box.height / 2}));
+    };
+    pointer('pointerdown', source);
+    pointer('pointermove', place);
+    pointer('pointerup', place);
+  }
+  part('#subtract-reset').click();
+  const extra = countDots('outside');
+  const take = part('#subtract-removed').children.length;
+  check(!part('#subtract-frame [data-drag]') && countDots('frame') === 10 &&
+    part('#subtract-move').textContent === `先拿走 ${extra} 个`, '原演示按钮和手动搬点同屏');
+  part('#subtract-outside .ten-dot').click();
+  check(part('.ten-dot-moving') && part('#subtract-move').disabled, '点击圆点只启动一次搬移');
+  await visit('addsub');
+  await delay(10);
+  await visit('subtractTen');
+  check(!part('.ten-dot-moving') && countDots('outside') === extra, '切页取消尚未完成的手动动画');
+  for (let i = 0; i < extra; i++) {
+    dropDot();
+    if (i + 1 < extra) check(part('#subtract-move').textContent === `再拿走 ${extra - i - 1} 个`, '演示扣除已手动拿走的圆点');
+  }
+  check(countDots('frame') === 10 && countDots('removed') === extra &&
+    part('#subtract-removed-label').textContent === `拿走的圆点 · 已拿走 ${extra} / ${take} 个` &&
+    part('#subtract-move').textContent === `再拿走 ${take - extra} 个`, '拿完框外先停在十');
+  for (let i = extra; i < take; i++) dropDot();
+  check(countDots('removed') === take && countDots('frame') === 10 + extra - take &&
+    !part('[data-drag]') && part('#subtract-move').hidden &&
+    part('#subtract-total').textContent === `${10 + extra} − ${take} = 10 − ${take - extra} = ${10 + extra - take}`,
+    '完成后保留完整的原讲解算式');
+  part('#subtract-reset').click();
+  check(countDots('outside') === extra && !countDots('removed') && !part('.study-drag-ghost'), '重置恢复原题');
+  const previousTotal = part('#subtract-total').textContent;
+  part('#subtract-new').click();
+  check(previousTotal !== part('#subtract-total').textContent && !countDots('removed'), '讲台换题');
 
   const originalSudoku = await visit('sudoku');
   originalSudoku.getElementById('restartBtn').click();

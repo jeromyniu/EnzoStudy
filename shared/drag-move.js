@@ -1,9 +1,8 @@
 // Mount once per ShadowRoot. Sources and destinations use data-drag and data-drop.
 // The caller owns the move itself and can reject a destination before it is highlighted.
-function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost}) {
+function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchLift = 46}) {
   const view = root.ownerDocument.defaultView;
   const threshold = 8;
-  const touchLift = 46;
   const settleDuration = 180;
   let gesture = null;
   let settling = null;

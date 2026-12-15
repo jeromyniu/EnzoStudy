@@ -7,6 +7,7 @@ const CELL_CONFIG = {
   "inverseOperations": {"icon": "🔄", "title": "加减互逆", "desc": "一张分成图 · 四个算式"},
   "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 10以内减法"},
   "makeTenPractice": {"page": "exercise", "icon": "🔟", "title": "凑十填空", "desc": "填一填 · 两个数凑成 10"},
+  "subtractTenPractice": {"page": "exercise", "icon": "➖", "title": "跨十减法", "desc": "直接算 · 每组 10 题"},
   "timedAddsub": {"icon": "⏱️", "title": "加减法 · 计时", "desc": "每组 10 题 · 自动换题"},
   "commutativePractice": {"page": "exercise", "icon": "🔁", "title": "加法交换律练习", "desc": "交换加数 · 算式填空"},
   "comprehensive": {"page": "exercise", "icon": "🎯", "title": "综合练习", "desc": "分与合 · 找规律 · 看图列式"},

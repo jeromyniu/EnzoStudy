@@ -54,3 +54,14 @@
   background: transparent;
   border: 2px dashed var(--border-control);
 }
+
+/* 手动搬点沿用原有格子的外观，拖放时才标出落点。 */
+button.ten-cell {
+  padding: 0;
+  --button-pressed-filter: none;
+}
+button.ten-cell[data-drag] { touch-action: none; }
+.subtract-removed[data-drag-over], .subtract-removed .ten-cell[data-drag-over] {
+  outline: 3px solid var(--section-action-border);
+  outline-offset: -2px;
+}

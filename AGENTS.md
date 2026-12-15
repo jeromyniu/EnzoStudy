@@ -23,12 +23,12 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | --- | --- | --- |
 | 目录、加载与切页 | [加载器](shared/cells.js)、[应用外壳](shared/app.js) | 按需加载、样式隔离、挂载复用、重试、切页事件与当前页快捷键转发 |
 | 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js)、[横竖算式棋盘](shared/pages/crossword.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
-| 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
+| 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
 | 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern`，拖放、点选和键盘激活共用放置规则 |
 | 讲台布局与分步播放 | [lectureTemplate](shared/lecture-template.js)、[讲台样式](shared/lecture.css)、[registerSlides](shared/slides.js) | 自定义讲解复用讲台布局。按步骤展示图文、算式与重播可用幻灯片 |
-| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`flyTeachingNumber` 演示数字移位 |
+| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位 |
 | 配色、按钮与作答反馈 | [角色令牌](shared/theme.css)、[按钮反馈](shared/button-feedback.css)、[答案状态](shared/exercise-answer.css) | 复用栏目色、按压和焦点反馈、选中、对错边框及答错定位 |
 
 ## 新增同类页卡
@@ -37,8 +37,8 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 | page | 业务文件提供 | 参考 |
 | --- | --- | --- |
-| `exercise` | `maxAnswer` 和每批的 `questions()` 或静态 `questions` 数组，数字或符号表示已知项，`{answer: 值}` 表示待填项。默认按空计分，`scoreBy: 'question'` 按题计分。多组用 `sections`，每组含 `title`、`type`、`questions` | `makeTenPractice`、`addsub`、`commutativePractice`、`comprehensive` |
-| `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算 | `makeTen`、`subtractTen` |
+| `exercise` | `maxAnswer` 和每批的 `questions()` 或静态 `questions` 数组，数字或符号表示已知项，`{answer: 值}` 表示待填项。默认按空计分，`scoreBy: 'question'` 按题计分。多组用 `sections`，每组含 `title`、`type`、`questions` | `makeTenPractice`、`subtractTenPractice`、`addsub`、`commutativePractice`、`comprehensive` |
+| `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案 | `makeTen`、`subtractTen` |
 | `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
 练习的 `type` 可用 `equation`（默认算式）、`bond`（总数和两个部分）、`sequence`（数列）和 `picture`（提供 `left`、`right`、`operation`）。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
@@ -70,7 +70,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 - 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide})`。每页挂载一次，每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
-- 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。
+- 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。触屏拖影默认上移 46px，十格框等精确落格场景可传 `touchLift: 0`，让落点跟随指尖。
 - 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber` 在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
 
 ## 练习题卡与判分

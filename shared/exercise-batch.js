@@ -10,6 +10,17 @@ function shuffleExerciseItems(items) {
   return items;
 }
 
+// 讲台和口算共用全部 36 道十几减一位数且得数小于 10 的题。
+function makeCrossTenProblems() {
+  const problems = [];
+  for (let outside = 1; outside <= 8; outside++) {
+    for (let take = outside + 1; take <= 9; take++) {
+      problems.push({inside: 10, outside, take});
+    }
+  }
+  return problems;
+}
+
 function makeAddends(carryRate) {
   if (carryRate === undefined) return [exerciseRandomInt(1, 9), exerciseRandomInt(1, 9)];
   const carry = Math.random() < carryRate;
