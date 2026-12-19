@@ -5,6 +5,7 @@ const CELL_CONFIG = {
   "placeValue": {"icon": "🟩", "title": "认识十位和个位", "desc": "把十个一圈成一组"},
   "subtractTen": {"page": "ten-frame", "icon": "➖", "title": "跨十减法", "desc": "先减到 10"},
   "inverseOperations": {"icon": "🔄", "title": "加减互逆", "desc": "一张分成图 · 四个算式"},
+  "twoDigitAddSub": {"icon": "✂️", "title": "两位数加减", "desc": "先标十位和个位 · 不进退位", "dependencies": ["problems.js"]},
   "hundredMath": {"icon": "🧮", "title": "100 以内加减法", "desc": "加减几和几十 · 进退位 · 竖式", "dependencies": ["problems.js"]},
   "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 10以内减法"},
   "makeTenPractice": {"page": "exercise", "icon": "🔟", "title": "凑十填空", "desc": "填一填 · 两个数凑成 10"},

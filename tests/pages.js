@@ -527,6 +527,263 @@ async function testPages() {
   part('#subtract-new').click();
   check(previousTotal !== part('#subtract-total').textContent && !countDots('removed'), '讲台换题');
 
+  const two = await visit('twoDigitAddSub');
+  for (let round = 0; round < 30; round++) {
+    const problems = twoDigitProblems();
+    check(problems.length === 2 && problems[0][1] > 0 && problems[1][1] < 0, '两位数加减每组一加一减');
+    for (const [a, b] of problems) {
+      const abs = Math.abs(b);
+      check(a >= 10 && a <= 99 && abs >= 1 && abs <= 99, '两位数加减操作数范围');
+      check(abs < 10 || abs >= 10, '两位数加减支持一位数和两位数');
+      const steps = twoDigitSteps(a, b);
+      check(steps.length === 2 && steps[0].place === 'one' && steps[1].place === 'ten', '两位数加减先个位后十位');
+      check(steps.every(step => step.result >= 0 && step.result <= 9 &&
+        step.result === (b > 0 ? step.left + step.right : step.left - step.right)), '两位数加减不进退位');
+      check(steps[1].implicit === (abs < 10), '一位数在十位按 0 参与');
+      check(steps[0].result + steps[1].result * 10 === a + b, '两位数加减分位结果合起来');
+    }
+  }
+  const forms = {short: 0, long: 0};
+  let lastTwoGroup = [];
+  for (let round = 0; round < 40; round++) {
+    const group = twoDigitProblems(lastTwoGroup);
+    check(group.every(item => !lastTwoGroup.map(String).includes(String(item))), '两位数加减相邻两组不重复');
+    for (const [, b] of group) forms[Math.abs(b) < 10 ? 'short' : 'long']++;
+    lastTwoGroup = group;
+  }
+  check(forms.short > 0 && forms.long > 0, '两位数加减题库含一位数和两位数');
+
+  const twoPart = selector => two.querySelector(selector);
+  const twoParts = selector => [...two.querySelectorAll(selector)];
+  const twoDigits = () => twoParts('.two-digit');
+  const twoTags = () => twoParts('.two-tag').map(tag => tag.textContent.trim());
+  const twoLayout = () => twoParts('#two-tabs, #two-total, .two-stamps, #two-board, .actions button')
+    .map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(',')).join('|');
+  const twoProblem = () => [Number(twoPart('#two-total').dataset.a), Number(twoPart('#two-total').dataset.b)];
+  const wirePaths = place => twoParts(`#two-wires path.wire.${place}`);
+  const flushAnimations = async condition => {
+    for (let round = 0; round < 20 && !condition(); round++) {
+      for (const animation of two.getAnimations({subtree: true})) {
+        try { animation.finish(); } catch {}
+      }
+      await delay(0);
+    }
+    check(condition(), '等待两位数加减动画');
+  };
+  function markAllTwo() {
+    const [a, b] = twoProblem();
+    for (const place of ['ten', 'one']) {
+      if (twoPart(`[data-stamp="${place}"]`).getAttribute('aria-pressed') !== 'true') twoPart(`[data-stamp="${place}"]`).click();
+      for (const digit of twoDigitDigits(a, b).filter(item => item.place === place)) {
+        twoPart(`.two-digit[data-digit="${digit.key}"]`).click();
+      }
+    }
+  }
+  function findTwo(predicate) {
+    for (let round = 0; round < 60; round++) {
+      for (let i = 0; i < 2; i++) {
+        twoPart(`[data-problem="${i}"]`).click();
+        const pair = twoProblem();
+        if (predicate(...pair)) return pair;
+      }
+      twoPart('#two-shuffle').click();
+    }
+    throw new Error('找不到两位数加减题目');
+  }
+  async function finishPlace(place, expectedInputs, a, b) {
+    const step = twoDigitSteps(a, b).find(item => item.place === place);
+    const result = String(step.result);
+    await flushAnimations(() => {
+      const card = twoPart(`.place-card.${place}`);
+      const flight = twoPart('.teaching-wire-flight');
+      return card.querySelector('.card-src.left').textContent === String(step.left) &&
+        card.querySelector('.card-src.right').textContent === String(step.right) &&
+        card.querySelector('.card-result').textContent === result &&
+        wirePaths(place).length === expectedInputs + 1 &&
+        Boolean(flight) && flight.textContent.trim() === result;
+    });
+    const filledCard = twoPart(`.place-card.${place}`);
+    check(filledCard.querySelector('.card-src.left').textContent === String(step.left) &&
+      filledCard.querySelector('.card-src.right').textContent === String(step.right),
+      '两位数加减原算式数字沿箭头落入小算式空格 ' + place);
+    check(filledCard.querySelector('.card-result').textContent === result &&
+      filledCard.classList.contains('is-done') && !twoPart('.teaching-number-merge'),
+      '两位数加减小算式两个数字落位后直接展示结果 ' + place);
+    const resultTiming = twoPart('.teaching-wire-flight').getAnimations()[0]?.effect.getTiming();
+    check(!twoPart(`.result-digit[data-result="${place}"]`).classList.contains('is-done') &&
+      twoPart(`.place-card.${place}`).classList.contains('is-active') &&
+      twoPart('.teaching-wire-flight').textContent.trim() === result &&
+      resultTiming && resultTiming.duration === 1400 && resultTiming.easing === 'ease-in-out',
+      '两位数加减小算式结果沿箭头填向大算式 ' + place);
+    await flushAnimations(() => twoPart(`.result-digit[data-result="${place}"]`).classList.contains('is-done'));
+    check(twoPart(`.result-digit[data-result="${place}"]`).textContent === result &&
+      wirePaths(place).length === expectedInputs + 1 &&
+      twoParts(`#two-wires path.wire-halo`).length === wirePaths('one').length + wirePaths('ten').length,
+      '两位数加减得数按数位出现在等号后 ' + place);
+    await flushAnimations(() => twoPart('#two-go').textContent !== '…');
+  }
+
+  check(twoParts('[data-problem]').length === 2 && twoPart('[data-problem="0"]').getAttribute('aria-pressed') === 'true' &&
+    twoPart('[data-problem="1"]').getAttribute('aria-pressed') === 'false' &&
+    twoProblem()[1] > 0, '两位数加减默认演示加法');
+  check(twoDigits().length === twoDigitDigits(...twoProblem()).length &&
+    !twoTags().length && twoPart('#two-board').dataset.phase === 'mark' &&
+    twoPart('#two-go').disabled && twoPart('#two-go').textContent === '先标数位' &&
+    twoParts('.place-card').length === 2 && twoParts('.card-src.is-empty').length === 4 &&
+    twoParts('.result-digit').length === 2 && twoParts('.result-digit').every(digit => digit.textContent === '?') &&
+    !wirePaths('one').length && !wirePaths('ten').length, '两位数加减第一步仍是标记十位和个位');
+  const initialTwoLayout = twoLayout();
+  twoPart('.two-digit[data-digit="a-ten"]').click();
+  check(!twoTags().length, '两位数加减未选印章不标记');
+  const [sampleA, sampleB] = twoProblem();
+  const sampleDigits = twoDigitDigits(sampleA, sampleB);
+  const plainBorder = getComputedStyle(twoPart('.two-digit[data-digit="a-ten"]')).borderTopColor;
+  twoPart('[data-stamp="one"]').click();
+  check(getComputedStyle(twoPart('.two-digit[data-digit="a-ten"]')).borderTopStyle === 'dashed' &&
+    getComputedStyle(twoPart('.two-digit[data-digit="a-ten"]')).borderTopColor === plainBorder,
+    '两位数加减标记中未标数字保持灰色虚线');
+  const wrongSample = sampleDigits.find(digit => digit.place === 'ten');
+  twoPart(`.two-digit[data-digit="${wrongSample.key}"]`).click();
+  check(!twoTags().length && twoPart('#two-go').disabled, '两位数加减印章放错不标记');
+  for (const digit of sampleDigits.filter(item => item.place === 'one')) {
+    twoPart(`.two-digit[data-digit="${digit.key}"]`).click();
+  }
+  check(twoTags().length === sampleDigits.filter(item => item.place === 'one').length &&
+    twoTags().every(tag => tag === '个位'), '两位数加减个位数字标对');
+  twoPart('[data-stamp="ten"]').click();
+  for (const digit of sampleDigits.filter(item => item.place === 'ten')) {
+    twoPart(`.two-digit[data-digit="${digit.key}"]`).click();
+  }
+  check(twoTags().length === sampleDigits.length && twoPart('#two-board').dataset.phase === 'step' &&
+    twoLayout() === initialTwoLayout, '两位数加减标完进入连线计算且布局稳定');
+  check(twoPart('.place-card.is-active').dataset.place === 'one' &&
+    twoParts('.card-src.is-empty').length === 4 &&
+    twoParts('.card-src').every(slot => slot.textContent === '') &&
+    twoPart('.place-card.ten .card-src.right').classList.contains('is-implicit') === (Math.abs(sampleB) < 10),
+    '两位数加减标完后只影响原算式，小算式还没有数字');
+  twoPart('#two-reset').click();
+  check(twoPart('#two-board').dataset.phase === 'mark' && !twoTags().length &&
+    !wirePaths('one').length && twoLayout() === initialTwoLayout, '两位数加减重置回到标记前');
+  dragBetween(twoPart('[data-stamp="ten"]'), twoPart('.two-digit-wrap[data-digit="a-ten"]'));
+  check(twoTags().length === 1 && twoTags()[0] === '十位', '两位数加减可拖印章到数字');
+  twoPart('#two-reset').click();
+
+  for (let i = 0; i < 2; i++) {
+    twoPart(`[data-problem="${i}"]`).click();
+    const [a, b] = twoProblem();
+    check((i === 0) === (b > 0) && twoPart(`[data-problem="${i}"]`).getAttribute('aria-pressed') === 'true',
+      '两位数加减题签可切换');
+    markAllTwo();
+    check(twoPart('#two-board').dataset.phase === 'step' && twoLayout() === initialTwoLayout &&
+      twoPart('.place-card.is-active').dataset.place === 'one' && twoPart('#two-go').textContent === '▶ 算个位' &&
+      !twoPart('#two-go').disabled && twoParts('.card-src.is-empty').length === 4,
+      '两位数加减两题都能进入计算');
+  }
+  twoPart('[data-problem="0"]').click();
+  check(twoProblem()[1] > 0 && twoPart('#two-board').dataset.phase === 'mark' && !twoTags().length,
+    '两位数加减切回加法重新开始标记');
+
+  const [plusA, plusB] = findTwo((a, b) => b > 0);
+  markAllTwo();
+  const beforePlus = twoLayout();
+  twoPart('#two-go').click();
+  check(twoPart('#two-go').disabled && wirePaths('one').length === 1 &&
+    twoParts('#two-wires path.wire-halo').length === 1, '两位数加减先画出个位第一个数字的引线');
+  await flushAnimations(() => twoParts('.teaching-wire-flight').length === 1);
+  const dropTiming = twoPart('.teaching-wire-flight').getAnimations()[0]?.effect.getTiming();
+  check(wirePaths('one').length === 1 && twoPart('.teaching-wire-flight').textContent.trim() === String(plusA % 10) &&
+    dropTiming && dropTiming.duration === 1400 && dropTiming.easing === 'ease-in-out',
+    '两位数加减个位第一个数字先沿箭头落向小算式空格 ' + plusA + ' / ' + plusB);
+  await flushAnimations(() => {
+    const card = twoPart('.place-card.one');
+    return card.querySelector('.card-src.left').textContent === String(plusA % 10) &&
+      card.querySelector('.card-src.right').textContent === '' && wirePaths('one').length === 2;
+  });
+  check(!twoPart('.place-card.one .card-src.left').classList.contains('is-empty') &&
+    twoPart('.place-card.one .card-src.left').textContent === String(plusA % 10) &&
+    twoPart('.place-card.one .card-src.right').textContent === '' &&
+    twoPart('.place-card.one .card-src.right').classList.contains('is-empty') &&
+    wirePaths('one').length === 2, '两位数加减第一个数字落位后填入第一个空格 ' + plusA + ' / ' + plusB);
+  await finishPlace('one', 2, plusA, plusB);
+  check(twoPart('.place-card.ten.is-active') && twoPart('#two-go').textContent === '▶ 算十位' &&
+    !twoPart('#two-go').disabled && twoPart('.result-digit[data-result="ten"]').textContent === '?' &&
+    twoLayout() === beforePlus, '两位数加减个位算完再算十位');
+  const tenInputs = Math.abs(plusB) < 10 ? 1 : 2;
+  twoPart('#two-go').click();
+  check(wirePaths('ten').length === 1 && twoPart('.place-card.ten .card-src.left').textContent === '',
+    '两位数加减十位先画第一个数字的引线');
+  await flushAnimations(() => twoParts('.teaching-wire-flight').length === 1);
+  check(wirePaths('ten').length === 1 &&
+    twoPart('.teaching-wire-flight').textContent.trim() === String(Math.floor(plusA / 10)),
+    '两位数加减十位先落第一个数字 ' + plusA + ' / ' + plusB);
+  await finishPlace('ten', tenInputs, plusA, plusB);
+  await flushAnimations(() => twoPart('#two-board').dataset.phase === 'done' && twoPart('#two-go').textContent === '✓');
+  check(twoPart('#two-go').disabled && twoPart('#two-next').classList.contains('ui-button--primary') &&
+    twoParts('.result-digit').map(el => el.textContent).join('') === String(plusA + plusB) &&
+    twoPart('#two-total').textContent.replace(/\s+/g, '').endsWith('=' + (plusA + plusB)) &&
+    wirePaths('one').length === 3 && wirePaths('ten').length === tenInputs + 1 &&
+    twoLayout() === beforePlus, '两位数加减加法完成 ' + plusA + ' + ' + plusB);
+
+  const [minusA, minusB] = findTwo((a, b) => b < 0);
+  markAllTwo();
+  twoPart('#two-go').click();
+  await finishPlace('one', 2, minusA, minusB);
+  const minusTenInputs = Math.abs(minusB) < 10 ? 1 : 2;
+  twoPart('#two-go').click();
+  await finishPlace('ten', minusTenInputs, minusA, minusB);
+  await flushAnimations(() => twoPart('#two-board').dataset.phase === 'done' && twoPart('#two-go').textContent === '✓');
+  check(twoParts('.result-digit').map(el => el.textContent).join('') === String(minusA + minusB) &&
+    wirePaths('one').length === 3 && wirePaths('ten').length === minusTenInputs + 1,
+    '两位数加减减法完成 ' + minusA + ' ' + minusB);
+
+  const [shortA, shortB] = findTwo((a, b) => Math.abs(b) < 10);
+  check(twoDigits().length === 3 && twoDigitDigits(shortA, shortB).every(digit => digit.key !== 'b-ten'),
+    '两位数加减一位数只标三个数字');
+  markAllTwo();
+  check(twoParts('.card-src.is-empty').length === 4 &&
+    twoPart('.place-card.ten .card-src.right').textContent === '' &&
+    twoParts('.card-src.is-implicit').length === 1, '两位数加减一位数标记后小算式仍为空');
+  twoPart('#two-go').click();
+  await finishPlace('one', 2, shortA, shortB);
+  check(twoPart('.place-card.ten .card-src.right').textContent === '', '两位数加减十位开始前一位数不提前出现');
+  twoPart('#two-go').click();
+  check(wirePaths('ten').length === 1, '两位数加减一位数十位只从原算式的一个数字引线');
+  await flushAnimations(() => twoParts('.teaching-wire-flight').length === 1);
+  check(twoPart('.teaching-wire-flight').textContent.trim() === String(Math.floor(shortA / 10)),
+    '两位数加减一位数十位只落原算式的一个数字');
+  await finishPlace('ten', 1, shortA, shortB);
+  check(twoPart('.place-card.ten .card-src.right').textContent === '0' &&
+    twoPart('.place-card.ten .card-src.right').classList.contains('is-implicit'),
+    '两位数加减一位数十位按 0 参与');
+  await flushAnimations(() => twoPart('#two-board').dataset.phase === 'done' && twoPart('#two-go').textContent === '✓');
+  check(twoParts('.result-digit').map(el => el.textContent).join('') === String(shortA + shortB) &&
+    wirePaths('one').length === 3 && wirePaths('ten').length === 2,
+    '两位数加减一位数完成 ' + shortA + ' ' + shortB);
+
+  twoPart('#two-shuffle').click();
+  markAllTwo();
+  twoPart('#two-go').click();
+  await flushAnimations(() => twoParts('.teaching-wire-flight').length === 1);
+  check(twoPart('#two-go').disabled && wirePaths('one').length === 1 &&
+    twoParts('.teaching-wire-flight').length === 1, '两位数加减落位动画进行中');
+  twoPart('#two-reset').click();
+  check(!wirePaths('one').length && !wirePaths('ten').length && !twoParts('.teaching-wire-flight').length &&
+    twoPart('#two-board').dataset.phase === 'mark' && !twoTags().length &&
+    twoParts('.card-src.is-empty').length === 4 && twoLayout() === initialTwoLayout,
+    '两位数加减重置取消落位回到标记');
+  markAllTwo();
+  twoPart('#two-go').click();
+  await flushAnimations(() => twoPart('.teaching-wire-flight'));
+  await visit('addsub');
+  await delay(10);
+  check(!twoPart('.teaching-wire-flight') && !twoPart('#two-go').disabled &&
+    twoPart('#two-board').dataset.phase === 'step' && twoPart('.place-card.one.is-active'),
+    '两位数加减切页中断动画');
+  await visit('twoDigitAddSub');
+  check(twoProblem()[1] > 0 && twoPart('[data-problem="0"]').getAttribute('aria-pressed') === 'true' &&
+    twoPart('#two-board').dataset.phase === 'mark' && !twoTags().length && !wirePaths('one').length &&
+    twoLayout() === initialTwoLayout, '两位数加减返回重新开始');
+
   const hundred = await visit('hundredMath');
   const hundredPart = selector => hundred.querySelector(selector);
   const switchLevel = level => hundredPart(`[data-level="${level}"]`).click();

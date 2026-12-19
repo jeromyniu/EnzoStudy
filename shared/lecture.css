@@ -70,3 +70,14 @@
   color: var(--section-text);
   pointer-events: none;
 }
+.teaching-wire-flight {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

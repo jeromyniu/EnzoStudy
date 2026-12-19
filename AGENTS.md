@@ -35,7 +35,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则 |
 | 讲台布局与分步播放 | [lectureTemplate](shared/lecture-template.js)、[讲台样式](shared/lecture.css)、[registerSlides](shared/slides.js) | 自定义讲解复用讲台布局。按步骤展示图文、算式与重播可用幻灯片 |
-| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js)、[圆点分组](shared/place-tray.css) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位 |
+| 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js)、[圆点分组](shared/place-tray.css) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位，`drawTeachingWire` 按路径绘制引线，`moveTeachingNumberAlong` 让数字沿路径落入目标格 |
 | 配色、按钮与作答反馈 | [角色令牌](shared/theme.css)、[按钮反馈](shared/button-feedback.css)、[答案状态](shared/exercise-answer.css) | 复用栏目色、按压和焦点反馈、选中、对错边框及答错定位 |
 
 ## 新增同类页卡
@@ -79,6 +79,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 - 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide})`。每页挂载一次，每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
+- 两位数加减参考 `cells/twoDigitAddSub/`。每组 2 题（一道加法、一道减法），默认加法，题签可切换；每题随机取两位数加减两位数或两位数加减一位数，均不进位、不退位。先沿用十位、个位印章标记算式里实际出现的数字（一位数没有十位数字，不需要标记，错标只回弹）；标记只改变原算式，下方并排的十位、个位小算式仍为空槽。按先个位、后十位的顺序，点「▶ 算个位 / 算十位」或当前高亮卡片，各段动画串行执行：逐个来源数字先用 `drawTeachingWire` 画出引线，再用 `moveTeachingNumberAlong` 让它沿箭头落入小算式空格，落位后立即填入对应空格（一位数的隐式 0 随十位数字同时出现），第一个填好后再处理第二个；两个来源数字都落位后小算式直接显示结果，不再播放合并动画；随后从结果格上方画出引线，用 `moveTeachingNumberAlong` 把小算式结果沿箭头移到等号后大算式的对应数位。来源引线与结果引线共用同一条曲线函数，来源箭头落在对应空格的外侧上方，箭头固定在用户坐标中，避免同一张卡的两个箭头重合。一位数在十位小算式里用虚线 0 参与运算，不画来源引线，也不提前出现。数字标签和结果只用角色令牌。
 - 100 以内加减法参考 `cells/hundredMath/`。每组 10 道随机例题。该页与「认识十位和个位」都在 `styles` 中显式加载 `shared/place-tray.css`，共用 `.place-tray` 和 `.place-outline`，每组两排、每排 5 颗圆点，用 `--place-dot-size` 和 `--place-dot-gap` 调整大小与间距。用 `hundredSteps` 生成各步。点选或拖放一次移一颗个位圆点或一整组十位圆点，合十与拆十各移动一整组。演示用 `moveTenDot` 依次搬完当前步骤剩余的教具，每次落位更新数位和剩余数量。拖动沿用公共落位动画，不再重复播放搬移。
 - 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。触屏拖影默认上移 46px，十格框等精确落格场景可传 `touchLift: 0`，让落点跟随指尖。
 - 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber: null` 可只显示符号键和清除键，数字上限在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
@@ -145,6 +146,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |
+| 教学数字移位 | `shared/ten-frame.js` 的 `flyTeachingNumber` | 来源数字脉冲 `380ms ease-in-out`，副本飞入目标槽 `1500ms ease-in-out`，完成或取消时移除副本。 |
+| 绘制教学引线 | `shared/ten-frame.js` 的 `drawTeachingWire` | 路径沿 `stroke-dashoffset` 在 `650ms ease-in-out` 内画出；完成或取消后清除临时虚线偏移，由页卡按状态重绘或移除路径。 |
+| 数字沿箭头落位 | `shared/ten-frame.js` 的 `moveTeachingNumberAlong` | 复制来源数字沿采样曲线在 `1400ms ease-in-out` 内移动并缩放到目标字号；完成或取消时移除副本，由页卡显示目标格数字。 |
 | 拖放图形 | `shared/drag-move.js`、`shared/drag-move.css` | 越过 8px 开始拖动。拾取缩放至 1.04，`120ms ease-out`，拖影直接跟随。放下或回退时移到目标中心并淡出，`180ms ease-out`。取消或切页时立即清理拖影和监听。 |
 | 移除图形 | `shared/drag-move.css` 的 `study-move-removed` | 移除后原位轮廓在 `180ms ease-out` 内淡至 .35。 |
 | 折叠外壳侧栏 | `shared/app.css` 的 `.app`、`shared/app.js` 的 `setCollapsed` | `280ms` 网格列过渡。 |

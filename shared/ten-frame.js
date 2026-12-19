@@ -183,3 +183,63 @@ async function flyTeachingNumber(source, slot, signal, value = source.textConten
     flight.remove();
   }
 }
+
+// Draw an SVG path from its start to its end over 650ms ease-in-out. The path
+// keeps its final stroke after completion; on cancellation or completion the
+// temporary dash offsets are cleared so callers can redraw or remove it.
+async function drawTeachingWire(path, signal, duration = 650) {
+  if (signal?.aborted || typeof path.getTotalLength !== 'function' || typeof path.animate !== 'function') return;
+  const length = path.getTotalLength();
+  if (!length) return;
+  path.style.strokeDasharray = `${length}`;
+  path.style.strokeDashoffset = `${length}`;
+  try {
+    const animation = path.animate([
+      { strokeDashoffset: length },
+      { strokeDashoffset: 0 }
+    ], { duration, easing: 'ease-in-out', fill: 'both' });
+    await finishTeachingAnimations([animation], signal);
+  } finally {
+    path.style.removeProperty('stroke-dasharray');
+    path.style.removeProperty('stroke-dashoffset');
+  }
+}
+
+// Move a copy of a digit along sampled points (stage coordinates) over 1400ms
+// ease-in-out, scaling from the source size to the target size. The copy is
+// removed on completion or cancellation; the caller reveals the target after.
+async function moveTeachingNumberAlong(points, source, target, stage, signal, duration = 1400) {
+  if (signal?.aborted || points.length < 2 || typeof stage.animate !== 'function') return;
+  const document = stage.ownerDocument;
+  const window = document.defaultView;
+  const sourceRect = source.getBoundingClientRect();
+  const sourceStyle = window.getComputedStyle(source);
+  const targetStyle = window.getComputedStyle(target);
+  const scaleEnd = parseFloat(targetStyle.fontSize) / parseFloat(sourceStyle.fontSize);
+  const flight = document.createElement('span');
+  flight.className = 'teaching-wire-flight';
+  flight.textContent = source.textContent.trim();
+  flight.setAttribute('aria-hidden', 'true');
+  flight.style.width = `${sourceRect.width}px`;
+  flight.style.height = `${sourceRect.height}px`;
+  flight.style.fontSize = sourceStyle.fontSize;
+  flight.style.fontWeight = sourceStyle.fontWeight;
+  flight.style.color = sourceStyle.color;
+  stage.append(flight);
+  const frames = points.map((point, index) => {
+    const t = index / (points.length - 1);
+    const scale = 1 + (scaleEnd - 1) * t;
+    return {
+      transform: `translate3d(${point.x - sourceRect.width / 2}px, ${point.y - sourceRect.height / 2}px, 0) scale(${scale})`
+    };
+  });
+  const removeFlight = () => flight.remove();
+  signal?.addEventListener('abort', removeFlight, {once: true});
+  try {
+    const animation = flight.animate(frames, { duration, easing: 'ease-in-out', fill: 'both' });
+    await finishTeachingAnimations([animation], signal);
+  } finally {
+    signal?.removeEventListener('abort', removeFlight);
+    flight.remove();
+  }
+}

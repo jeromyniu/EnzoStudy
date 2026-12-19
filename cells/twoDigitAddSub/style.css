@@ -1,0 +1,254 @@
+:host { container: two-digit / inline-size; }
+.lecture-page { container-type: inline-size; --button-pressed-filter: none; }
+
+.two-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.two-tab { padding: 6px 16px; font-size: 16px; font-weight: 700; }
+.two-tab[aria-pressed="true"] {
+  background: var(--section-soft);
+  border-color: var(--section-action-border);
+  color: var(--section-text);
+  box-shadow: inset 0 -3px var(--section-action-border);
+}
+
+.two-stage { position: relative; }
+.two-expr, .two-stamps, .two-work { position: relative; z-index: 1; }
+.two-wires {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.two-wires .wire { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.two-wires .wire.ten { stroke: var(--section-action-border); }
+.two-wires .wire.one { stroke: var(--diagram-secondary); }
+.two-wires .wire-halo { fill: none; stroke: var(--surface-card); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.two-wires .wire-arrow.ten { stroke: var(--section-action-border); }
+.two-wires .wire-arrow.one { stroke: var(--diagram-secondary); }
+
+.two-expr {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+.two-number { display: flex; align-items: flex-end; gap: 2px; }
+.two-digit-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mark-slot { display: grid; place-items: center; height: 28px; min-width: 44px; }
+.two-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.two-tag i { display: block; flex: none; width: 8px; height: 8px; }
+.two-tag.ten { background: var(--section-soft); color: var(--section-text); border-color: var(--section-action-border); }
+.two-tag.ten i { border-radius: 2px; background: currentColor; }
+.two-tag.one { background: var(--info-soft); color: var(--info-text); border-color: var(--diagram-secondary); }
+.two-tag.one i { border-radius: 50%; background: currentColor; }
+
+.two-digit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 50px;
+  padding: 0;
+  border: 2px solid var(--border-control);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+.two-digit.is-marked.ten { border-color: var(--section-action-border); background: var(--section-soft); color: var(--section-text); }
+.two-digit.is-marked.one { border-color: var(--diagram-secondary); background: var(--info-soft); color: var(--info-text); }
+/* 标记过程中，未标记的数字保持灰色虚线，不随所选印章变色。 */
+.lecture-page[data-stamp="ten"] .two-digit:not(.is-marked),
+.lecture-page[data-stamp="one"] .two-digit:not(.is-marked) { border-style: dashed; border-color: var(--border-control); }
+.two-op {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.two-result { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 84px; height: 50px; }
+.result-digit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 46px;
+  border: 2px dashed var(--border-control);
+  border-radius: 11px;
+  background: var(--surface-card);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.result-digit.is-done { border-style: solid; }
+.result-digit.is-done.ten { border-color: var(--section-action-border); background: var(--section-soft); color: var(--section-text); }
+.result-digit.is-done.one { border-color: var(--diagram-secondary); background: var(--info-soft); color: var(--info-text); }
+
+.two-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-bottom: 10px;
+}
+.two-stamps.is-hidden { visibility: hidden; }
+.two-stamps[data-hint] { outline: 3px solid var(--focus-ring); outline-offset: 4px; border-radius: 16px; }
+.two-stamp { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.two-stamp[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; }
+.two-stamp.ten[aria-pressed="true"] { background: var(--section-soft); border-color: var(--section-action-border); color: var(--section-text); }
+.two-stamp.one[aria-pressed="true"] { background: var(--info-soft); border-color: var(--diagram-secondary); color: var(--info-text); }
+.stamp-icon { display: inline-grid; flex: none; }
+.stamp-icon.bundle {
+  grid-template-columns: repeat(2, 1fr);
+  place-items: center;
+  gap: 3px;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--section-mark);
+}
+.stamp-icon.bundle i { display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--surface-card); }
+.stamp-icon.dot { place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--diagram-secondary); }
+.stamp-icon.dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--surface-card); }
+
+.two-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 118px;
+  margin: 0 auto;
+}
+.place-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 10px 8px;
+  border: 2px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--surface-inset);
+}
+.place-card.is-done { background: var(--surface-card); }
+.place-card.ten.is-active { border-color: var(--section-action-border); background: var(--section-surface); cursor: pointer; }
+.place-card.one.is-active { border-color: var(--diagram-secondary); background: var(--info-soft); cursor: pointer; }
+.place-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-body);
+}
+.place-card.ten .place-badge { color: var(--section-text); }
+.place-card.one .place-badge { color: var(--info-text); }
+.card-flow { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.card-src, .card-result {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 2px solid var(--border-control);
+  border-radius: 10px;
+  background: var(--surface-card);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.place-card.ten .card-src { border-color: var(--section-action-border); color: var(--section-text); }
+.place-card.one .card-src { border-color: var(--diagram-secondary); color: var(--info-text); }
+.card-src.is-empty { border-style: dashed; border-color: var(--border-subtle); }
+.card-src.is-implicit { border-style: dashed; border-color: var(--border-control); color: var(--text-muted); }
+.card-result { border-style: dashed; color: var(--text-muted); }
+.place-card.ten .card-result { color: var(--section-text); }
+.place-card.one .card-result { color: var(--info-text); }
+.place-card.is-done .card-result { border-style: solid; }
+.place-card.ten.is-done .card-result { border-color: var(--section-action-border); background: var(--section-soft); }
+.place-card.one.is-done .card-result { border-color: var(--diagram-secondary); background: var(--info-soft); }
+.card-op { display: grid; place-items: center; font-size: 20px; font-weight: 800; color: var(--text-muted); }
+
+.actions {
+  display: grid;
+  grid-template-columns: 148px 84px 112px 96px;
+  justify-content: center;
+  gap: 8px;
+}
+.actions .btn { padding-inline: 4px; white-space: nowrap; }
+
+@container (max-width: 590px) {
+  .two-work { gap: 10px; }
+}
+@container (max-width: 470px) {
+  .two-tab { padding: 5px 12px; font-size: 14px; }
+  .two-expr { gap: 5px; }
+  .two-digit { width: 34px; height: 42px; font-size: 26px; }
+  .mark-slot { min-width: 34px; height: 24px; }
+  .two-tag { height: 20px; padding: 0 3px; gap: 3px; font-size: 11px; }
+  .two-op { height: 42px; font-size: 20px; }
+  .two-result { min-width: 68px; height: 42px; gap: 3px; }
+  .result-digit { width: 32px; height: 42px; border-radius: 9px; font-size: 24px; }
+  .two-stamps { gap: 6px; }
+  .two-stamp { gap: 6px; padding-inline: 10px; font-size: 15px; }
+  .two-work { gap: 8px; min-height: 108px; }
+  .place-card { gap: 6px; min-height: 108px; padding: 6px 4px; border-radius: 14px; }
+  .place-badge { gap: 4px; font-size: 13px; }
+  .card-flow { gap: 3px; }
+  .card-src, .card-result { width: 30px; height: 38px; border-radius: 8px; font-size: 19px; }
+  .card-op { font-size: 15px; }
+  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions .btn { padding-inline: 1px; }
+}
+@container (max-width: 360px) {
+  .two-digit { width: 32px; height: 38px; font-size: 24px; }
+  .mark-slot { min-width: 32px; height: 22px; }
+  .two-tag { height: 19px; padding: 0 3px; }
+  .two-op { height: 38px; font-size: 18px; }
+  .two-result { min-width: 62px; height: 38px; }
+  .result-digit { width: 30px; height: 38px; font-size: 22px; }
+  .place-badge { font-size: 12px; }
+  .card-flow { gap: 2px; }
+  .card-src, .card-result { width: 28px; height: 34px; font-size: 18px; }
+  .card-op { font-size: 14px; }
+}
