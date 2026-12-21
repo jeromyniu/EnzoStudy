@@ -45,7 +45,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | page | 业务文件提供 | 参考 |
 | --- | --- | --- |
 | `exercise` | `maxAnswer` 和每批的 `questions()` 或静态 `questions` 数组，数字或符号表示已知项，`{answer: 值}` 表示待填项。默认按空计分，`scoreBy: 'question'` 按题计分。多组用 `sections`，每组含 `title`、`type`、`questions` | `makeTenPractice`、`subtractTenPractice`、`addsub`、`commutativePractice`、`comprehensive` |
-| `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案 | `makeTen`、`subtractTen` |
+| `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案。可选 `algorithms` 提供多种算法（每项含 `id`、`label` 和 `steps(problem)`），首项默认生效，操作区末尾显示切换按钮，切换时保留当前题目并重置进度；搬点步骤可用 `from: 'frame' | 'outside'` 指明来源，省略时先框外、后框内 | `makeTen`、`subtractTen` |
 | `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
 练习的 `type` 可用 `equation`（默认算式）、`comparison`（用 `[左数, 右数]` 生成比大小题，选中时只提供小于、等于、大于和清除键）、`bond`（总数和两个部分）、`sequence`（数列）、`picture`（提供 `left`、`right`、`operation`，设 `fixedEquals: true` 可预填等号）和 `relation`（两排圆点比较）。数列中的 `{answer: 30, digits: 2}` 使用 0～9 键逐位输入，填满两位才跳格。固定长度的输入不受整数字键上限约束。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。

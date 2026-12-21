@@ -527,6 +527,65 @@ async function testPages() {
   part('#subtract-new').click();
   check(previousTotal !== part('#subtract-total').textContent && !countDots('removed'), '讲台换题');
 
+  const algorithmButton = () => part('#subtract-algorithm');
+  const lecturePage = manual.querySelector('.lecture-page');
+  check(algorithmButton() && algorithmButton().textContent === '换用：先拆十' &&
+    algorithmButton().getAttribute('aria-label') === '换用先拆十' && lecturePage.dataset.algorithm === 'ones',
+    '跨十减法默认先算个位并提供算法切换按钮');
+  const beforeSwitch = part('#subtract-total').textContent;
+  algorithmButton().click();
+  const breakExtra = countDots('outside');
+  const breakTake = part('#subtract-removed').children.length;
+  const breakRemain = 10 - breakTake;
+  check(part('#subtract-total').textContent === beforeSwitch && lecturePage.dataset.algorithm === 'break-ten' &&
+    algorithmButton().textContent === '换用：先算个位' &&
+    algorithmButton().getAttribute('aria-label') === '换用先算个位' &&
+    !countDots('removed') && countDots('frame') === 10 && countDots('outside') === breakExtra &&
+    Boolean(part('#subtract-frame [data-drag]')) && !part('#subtract-outside [data-drag]') &&
+    part('#subtract-move').textContent === `从十格框拿走 ${breakTake} 个`,
+    '切换到先拆十保留原题并从十格框搬点');
+  dropDot();
+  check(countDots('frame') === 9 && countDots('removed') === 1 &&
+    part('#subtract-removed-label').textContent === `拿走的圆点 · 已拿走 1 / ${breakTake} 个` &&
+    part('#subtract-move').textContent === `再拿走 ${breakTake - 1} 个`, '先拆十手动从十格框拿走一颗');
+  for (let i = 1; i < breakTake; i++) dropDot();
+  check(countDots('frame') === breakRemain && countDots('outside') === breakExtra &&
+    countDots('removed') === breakTake && !part('[data-drag]') &&
+    part('#subtract-move').hidden && !part('#subtract-result').hidden &&
+    part('#subtract-result').textContent === '看答案' &&
+    part('#subtract-total').textContent === `${10 + breakExtra} − ${breakTake} = ${breakRemain} + ${breakExtra} = ？` &&
+    part('#subtract-step').textContent === `十格框里还剩 ${breakRemain} 个，框外还有 ${breakExtra} 个，合起来是几个？`,
+    '先拆十从十格框拿走减数后停在合并框外圆点');
+  part('#subtract-result').click();
+  check(part('#subtract-result').hidden && part('#subtract-move').hidden &&
+    part('#subtract-total').textContent ===
+      `${10 + breakExtra} − ${breakTake} = ${breakRemain} + ${breakExtra} = ${10 + breakExtra - breakTake}` &&
+    part('#subtract-step').textContent.includes(`10 − ${breakTake} = ${breakRemain}`),
+    '先拆十先算十减减数再加框外圆点');
+  algorithmButton().click();
+  check(lecturePage.dataset.algorithm === 'ones' && algorithmButton().textContent === '换用：先拆十' &&
+    !countDots('removed') && countDots('frame') === 10 && countDots('outside') === breakExtra &&
+    Boolean(part('#subtract-outside [data-drag]')) && !part('#subtract-frame [data-drag]') &&
+    part('#subtract-total').textContent === `${10 + breakExtra} − ${breakTake} = ？` &&
+    part('#subtract-move').textContent === `先拿走 ${breakExtra} 个` && part('#subtract-result').hidden,
+    '从先拆十切回先算个位仍用同一道题');
+  algorithmButton().click();
+  const breakTotal = part('#subtract-total').textContent;
+  part('#subtract-new').click();
+  check(part('#subtract-total').textContent !== breakTotal && lecturePage.dataset.algorithm === 'break-ten' &&
+    Boolean(part('#subtract-frame [data-drag]')) && !part('#subtract-outside [data-drag]') &&
+    !part('#subtract-move').hidden &&
+    part('#subtract-move').textContent === `从十格框拿走 ${part('#subtract-removed').children.length} 个`,
+    '换一题保留先拆十算法');
+  part('#subtract-move').click();
+  check(part('.ten-dot-moving') && algorithmButton().disabled, '先拆十演示中锁定算法切换');
+  await visit('addsub');
+  await delay(10);
+  await visit('subtractTen');
+  check(!part('.ten-dot-moving') && !algorithmButton().disabled && countDots('frame') === 10 &&
+    lecturePage.dataset.algorithm === 'break-ten', '切页取消先拆十演示并保留算法');
+  part('#subtract-reset').click();
+
   const two = await visit('twoDigitAddSub');
   for (let round = 0; round < 30; round++) {
     const problems = twoDigitProblems();

@@ -3,7 +3,7 @@ const CELL_CONFIG = {
   "commutativeAddition": {"icon": "🔁", "title": "加法交换律", "desc": "换个顺序，总数一样"},
   "makeTen": {"page": "ten-frame", "icon": "🔟", "title": "凑十法", "desc": "十格框动画"},
   "placeValue": {"icon": "🟩", "title": "认识十位和个位", "desc": "把十个一圈成一组"},
-  "subtractTen": {"page": "ten-frame", "icon": "➖", "title": "跨十减法", "desc": "先减到 10"},
+  "subtractTen": {"page": "ten-frame", "icon": "➖", "title": "跨十减法", "desc": "先算个位 · 先拆十"},
   "inverseOperations": {"icon": "🔄", "title": "加减互逆", "desc": "一张分成图 · 四个算式"},
   "missingNumber": {"icon": "❓", "title": "补上缺的数", "desc": "问号藏在哪里 · 看图找缺的数"},
   "twoDigitAddSub": {"icon": "✂️", "title": "两位数加减", "desc": "先标十位和个位 · 不进退位", "dependencies": ["problems.js"]},

@@ -2,6 +2,9 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
   const examples = content.examples();
   const subtract = examples[0].take !== undefined;
   const prefix = subtract ? 'subtract' : 'ten';
+  const algorithms = content.algorithms?.length
+    ? content.algorithms
+    : [{label: '', steps: problem => content.steps(problem)}];
   const template = lectureTemplate(esc(config.title), {
     content: `
       <p class="ten-total" id="${prefix}-total"></p>
@@ -25,7 +28,8 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
       <button class="btn ui-button ui-button--primary" id="${prefix}-move" type="button"></button>
       <button class="btn ui-button ui-button--primary" id="${prefix}-result" type="button" hidden></button>
       <button class="btn ui-button" id="${prefix}-reset" type="button">重置</button>
-      <button class="btn ui-button" id="${prefix}-new" type="button">换一题</button>`
+      <button class="btn ui-button" id="${prefix}-new" type="button">换一题</button>
+      ${algorithms.length > 1 ? `<button class="btn ui-button" id="${prefix}-algorithm" type="button"></button>` : ''}`
   });
 
   return {
@@ -33,6 +37,7 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
     template,
     mount(root) {
       const get = id => root.getElementById(prefix + '-' + id);
+      const page = root.querySelector('.lecture-page');
       const frame = get('frame');
       const outside = get('outside');
       const removed = get('removed');
@@ -40,7 +45,19 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
       const result = get('result');
       const reset = get('reset');
       const next = get('new');
+      const algorithmButton = get('algorithm');
       let problem, steps, stage, moved, playback;
+      let algorithmIndex = 0;
+
+      const algorithm = () => algorithms[algorithmIndex];
+
+      function updateAlgorithm() {
+        if (!algorithmButton) return;
+        const target = algorithms[(algorithmIndex + 1) % algorithms.length];
+        algorithmButton.textContent = `换用：${target.label}`;
+        algorithmButton.setAttribute('aria-label', `换用${target.label}`);
+        page.dataset.algorithm = algorithm().id ?? '';
+      }
 
       function focusAction() {
         if (!root.host.hidden) root.querySelector('.actions button:not([hidden])').focus();
@@ -62,9 +79,30 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
         }
       }
 
+      // 步骤可用 from 指明本步从哪一组搬圆点；旧步骤默认先框外、后框内。
+      function activeGroup() {
+        if (!subtract) return null;
+        const step = steps[stage];
+        if (step.from === 'frame') return frame;
+        if (step.from === 'outside') return outside;
+        return step.move ? (stage === 0 ? outside : frame) : null;
+      }
+
+      function sourceDot(group) {
+        if (group === frame) return Array.from(frame.querySelectorAll('.ten-dot')).pop();
+        if (group === outside) return outside.querySelector('.ten-dot');
+        return outside.querySelector('.ten-dot') ?? Array.from(frame.querySelectorAll('.ten-dot')).pop();
+      }
+
+      function setControlsDisabled(disabled) {
+        for (const button of [move, result, reset, next, algorithmButton]) {
+          if (button) button.disabled = disabled;
+        }
+      }
+
       function updateTargets() {
         if (!subtract) return;
-        const active = stage === 0 ? outside : frame;
+        const active = activeGroup();
         for (const group of [frame, outside]) {
           for (const [index, cell] of [...group.children].entries()) {
             cell.disabled = !!playback || stage === steps.length - 1 || group !== active || !cell.firstElementChild;
@@ -100,7 +138,7 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
       function newProblem() {
         const choices = examples.length > 1 ? examples.filter(item => item !== problem) : examples;
         problem = choices[exerciseRandomInt(0, choices.length - 1)];
-        steps = content.steps(problem);
+        steps = algorithm().steps(problem);
         resetProblem();
       }
 
@@ -112,12 +150,11 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
         const count = cell ? 1 : required - moved;
         playback = new AbortController();
         const {signal} = playback;
-        move.disabled = result.disabled = reset.disabled = next.disabled = true;
+        setControlsDisabled(true);
         updateTargets();
         try {
           for (let i = 0; i < count; i++) {
-            const source = cell?.firstElementChild ?? outside.querySelector('.ten-dot') ??
-              Array.from(frame.querySelectorAll('.ten-dot')).pop();
+            const source = cell?.firstElementChild ?? sourceDot(activeGroup());
             const destination = target && target !== removed ? target : (removed ?? frame).querySelector('.ten-cell:empty');
             // 拖放组件已播放跟手和落位动画，直接将原圆点放入目标格。
             if (target) destination.appendChild(source);
@@ -132,7 +169,7 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
           }
         } finally {
           playback = null;
-          move.disabled = result.disabled = reset.disabled = next.disabled = false;
+          setControlsDisabled(false);
           if (signal.aborted && !subtract) resetProblem();
           else renderStep();
           if (!cell) focusAction();
@@ -158,6 +195,16 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
         focusAction();
       };
       next.onclick = newProblem;
+      if (algorithmButton) {
+        algorithmButton.onclick = () => {
+          if (playback) return;
+          algorithmIndex = (algorithmIndex + 1) % algorithms.length;
+          steps = algorithm().steps(problem);
+          updateAlgorithm();
+          resetProblem();
+        };
+      }
+      updateAlgorithm();
       newProblem();
     }
   };
