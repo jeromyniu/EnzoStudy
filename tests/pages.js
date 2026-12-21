@@ -996,6 +996,357 @@ async function testPages() {
   switchLevel(1);
   freshExamples(beforeReset);
 
+  // 补上缺的数讲台
+  let missing = await visit('missingNumber');
+  const missingRemount = async () => {
+    await visit('addsub');
+    const host = mounted.get('missingNumber');
+    if (host) {
+      host.host.remove();
+      mounted.delete('missingNumber');
+    }
+    return visit('missingNumber');
+  };
+  const missingRoundLevels = [1, 1, 1, 2, 2, 3, 3, 3, 4, 4];
+  const missingRoundForms = ['add-first', 'add-second', 'sub-subtrahend', 'sub-minuend', 'sub-minuend', 'add-first', 'add-second', 'sub-subtrahend', 'sub-minuend', 'sub-minuend'];
+  const missingRoundKeys = new Set();
+  const missingRoundFirsts = new Set();
+  for (let round = 0; round < 80; round++) {
+    const specs = missingRound();
+    const items = specs.map(spec => missingProblem(spec.form, spec.b, spec.c, spec.level));
+    check(specs.length === 10 && specs.map(spec => spec.level).join() === missingRoundLevels.join() &&
+      specs.map(spec => spec.form).join() === missingRoundForms.join(), '补上缺的数第一轮结构');
+    check(items.every(item => {
+      const numbers = item.tokens.filter(value => /^\d+$/.test(value)).map(Number);
+      const okMath = item.form === 'sub-minuend' ? item.b + item.c === item.answer : item.answer + item.b === item.c;
+      return okMath && item.answer > 0 && item.answer <= 20 && item.whole > 0 && item.whole <= 20 &&
+        item.left > 0 && item.left <= 20 && item.right > 0 && item.right <= 20 && item.tokens.length === 5 &&
+        item.tokens.filter(value => value === '?').length === 1 && numbers.every(value => value <= 20) &&
+        item.newEq[item.newResultIdx] === '□';
+    }), '补上缺的数第一轮数值范围');
+    const bond = index => `${items[index].whole}/${items[index].left}/${items[index].right}`;
+    check(bond(0) === bond(1) && bond(1) === bond(2) && bond(5) === bond(6) && bond(6) === bond(7),
+      '补上缺的数关①③三题共用一张图');
+    check(items[3].whole === items[4].whole && items[3].left === items[4].right && items[3].right === items[4].left &&
+      items[3].left !== items[3].right, '补上缺的数关②两题同一组数左右互换');
+    check(items[8].whole === items[9].whole && items[8].left === items[9].right && items[8].right === items[9].left &&
+      items[8].left !== items[8].right, '补上缺的数关④两题同一组数左右互换');
+    check(items[0].whole >= 5 && items[0].whole <= 10 && items[3].whole >= 5 && items[3].whole <= 10 &&
+      items[5].whole >= 11 && items[5].whole <= 18 && items[8].whole >= 11 && items[8].whole <= 20 &&
+      items[0].left >= 2 && items[0].right >= 2 && items[3].left >= 2 && items[3].right >= 2 &&
+      items[5].left >= 2 && items[5].right >= 2 && items[8].left >= 2 && items[8].right >= 2 && items[8].right <= 11,
+      '补上缺的数各关数域与份数下限');
+    missingRoundKeys.add(specs.map(spec => `${spec.form}|${spec.b}|${spec.c}`).join(';'));
+    missingRoundFirsts.add(items[0].tokens.join(' '));
+  }
+  check(missingRoundKeys.size >= 60 && missingRoundFirsts.size >= 8, '补上缺的数第一轮每次进入随机生成');
+  const missingFreshFirsts = new Set();
+  for (let i = 0; i < 6; i++) {
+    missing = await missingRemount();
+    missingFreshFirsts.add([...missing.querySelectorAll('#missing-tokens .missing-token')].map(token => token.textContent).join(' '));
+  }
+  check(missingFreshFirsts.size >= 2, '补上缺的数重新进入第一题随机');
+  const originalMissingRandomForRound = missingRandom;
+  const stubMissingLegacyRound = () => {
+    const values = [0.7, 0.4, 0.2, 0.7, 0.05, 0.6, 0.55, 0.9];
+    missingRandom = () => values.length ? values.shift() : 0;
+  };
+  stubMissingLegacyRound();
+  const missingLegacyRound = missingRound();
+  check(missingLegacyRound.map(spec => missingProblem(spec.form, spec.b, spec.c).tokens.join(' ')).join('|') ===
+    '? + 4 = 9|4 + ? = 9|9 − ? = 4|? − 3 = 6|? − 6 = 3|? + 6 = 11|6 + ? = 11|11 − ? = 6|? − 6 = 11|? − 11 = 6' &&
+    missingLegacyRound.map(spec => missingProblem(spec.form, spec.b, spec.c).answer).join() === '5,5,5,9,9,5,5,5,17,17',
+    '补上缺的数固定随机序列复现第一轮');
+  stubMissingLegacyRound();
+  try {
+    missing = await missingRemount();
+  } finally {
+    missingRandom = originalMissingRandomForRound;
+  }
+  const missingForms = {1: ['add-first', 'add-second', 'sub-subtrahend'], 2: ['sub-minuend'], 3: ['add-first', 'add-second', 'sub-subtrahend'], 4: ['sub-minuend']};
+  for (let level = 1; level <= 4; level++) {
+    for (let round = 0; round < 30; round++) {
+      const spec = makeMissingRandom(level);
+      const item = missingProblem(spec.form, spec.b, spec.c);
+      const numbers = item.tokens.filter(value => /^\d+$/.test(value)).map(Number);
+      const okMath = item.form === 'sub-minuend' ? item.b + item.c === item.answer : item.answer + item.b === item.c;
+      check(missingForms[level].includes(item.form) && okMath && item.answer > 0 && item.answer <= 20 &&
+        item.whole <= 20 && item.tokens.length === 5 && item.tokens.filter(value => value === '?').length === 1 &&
+        numbers.every(value => value <= 20) && item.newEq[item.newResultIdx] === '□' &&
+        item.phrases.check.includes(String(item.answer)) && !item.phrases.move2.includes(String(item.answer)),
+        '补上缺的数随机题 ' + level);
+    }
+  }
+  const missingBound16 = missingProblem('add-first', 2, 18);
+  check(missingBound16.tokens.join(' ') === '? + 2 = 18' && missingBound16.answer === 16 && missingBound16.left === 16 &&
+    missingBound16.newEq.join(' ') === '18 − 2 = □', '补上缺的数 16 颗边界');
+  const missingBound20 = missingProblem('sub-minuend', 9, 11);
+  check(missingBound20.tokens.join(' ') === '? − 9 = 11' && missingBound20.answer === 20 && missingBound20.whole === 20,
+    '补上缺的数 20 颗边界');
+  const missingBound10 = missingProblem('sub-minuend', 11, 6);
+  check(missingBound10.tokens.join(' ') === '? − 11 = 6' && missingBound10.answer === 17 &&
+    missingBound10.left === 11 && missingBound10.right === 6, '补上缺的数第 10 题 11 颗左份');
+  const missingVarBase = missingProblem('add-first', 6, 11);
+  const missingVarSet = missingVariants(missingVarBase);
+  const missingVarKeys = missingVarSet.map(item => item.key).join('|');
+  check(missingVarSet.map(item => item.tokens.join(' ')).join('|') === '? + 6 = 11|6 + ? = 11|11 − ? = 6|? − 5 = 6' &&
+    missingVarSet.every(item => item.whole === 11 && item.left === 5 && item.right === 6) &&
+    missingVarSet.every(item => missingVariants(item).map(item => item.key).join('|') === missingVarKeys),
+    '补上缺的数四个变体共用一张图');
+  check(missingVariants(missingProblem('sub-minuend', 6, 11)).map(item => item.tokens.join(' ')).join('|') ===
+    '? + 11 = 17|11 + ? = 17|17 − ? = 11|? − 6 = 11' &&
+    missingVariants(missingBound16).every(item => item.whole <= 20 && item.left <= 20 && item.right <= 20 && item.answer <= 20),
+    '补上缺的数缺总数变体与 20 以内边界');
+  const missingAllPhrases = ['add-first', 'add-second', 'sub-subtrahend', 'sub-minuend']
+    .map(form => Object.values(missingPhrases(missingProblem(form, 6, 11))).join(' ')).join(' ');
+  check(!/整体|部分|未知数|被减数|减数|差|逆运算|互逆|方程|移项|变号/.test(missingAllPhrases),
+    '补上缺的数文案无禁用术语');
+  check(missingPhrases(missingProblem('sub-subtrahend', 6, 11)).move2 === '那拿走了几颗？' &&
+    missingPhrases(missingProblem('add-first', 4, 9)).move2 === '剩下的就是问号那一份。',
+    '补上缺的数搬运旁白不报答案');
+
+  const missingPage = () => missing.querySelector('#missing-page');
+  const mPart = selector => missing.querySelector(selector);
+  const mParts = selector => [...missing.querySelectorAll(selector)];
+  const mTokens = () => mParts('#missing-tokens .missing-token');
+  const mNewTokens = () => mParts('#missing-new-eq .missing-token');
+  const mEqText = () => mTokens().map(token => token.textContent).join(' ');
+  const mNewText = () => mNewTokens().map(token => token.textContent).join(' ');
+  const mVariants = () => mParts('#missing-variants .missing-variant');
+  const mVariantTexts = () => mVariants().map(item => item.textContent).join('|');
+  const mActiveVariant = () => mVariants().findIndex(item => item.getAttribute('aria-pressed') === 'true');
+  const mPhase = () => missingPage().dataset.phase;
+  const mStep = () => missingPage().dataset.step;
+  const mSay = () => mPart('#missing-say').textContent;
+  const mDiagramLabel = () => mPart('#missing-diagram').getAttribute('aria-label');
+  const mDots = selector => mPart(selector).querySelectorAll('.ten-dot').length;
+  const waitFor = async (predicate, label, timeout = 12000) => {
+    const started = Date.now();
+    while (!predicate()) {
+      if (Date.now() - started > timeout) throw new Error('等待超时：' + label);
+      for (const animation of missing.getAnimations({subtree: true})) {
+        try { animation.finish(); } catch (error) {}
+      }
+      await delay(10);
+    }
+  };
+  // 无头环境下不产生真实帧，用递增时间戳驱动共享搬点函数的 requestAnimationFrame。
+  const originalRequestAnimationFrame = window.requestAnimationFrame;
+  let missingFrameTime = 0;
+  window.requestAnimationFrame = callback => window.setTimeout(() => {
+    missingFrameTime += 2000;
+    callback(missingFrameTime);
+  }, 0);
+
+  check(mStep() === '0' && !mPhase(), '补上缺的数默认第 0 步');
+  check(mParts('.missing-step').every(item => item.dataset.state === 'todo') && !missing.querySelector('[aria-current="step"]'),
+    '补上缺的数默认步标签');
+  check(mTokens().length === 5 && mEqText() === '? + 4 = 9' && mTokens()[0].getAttribute('aria-label') === '问号',
+    '补上缺的数默认算式');
+  check(mSay().includes('先看这道题') && mDiagramLabel() === '绿框和蓝框，还没有填数' &&
+    getComputedStyle(mPart('.missing-new-card')).visibility === 'hidden' && !mPart('#missing-check'),
+    '补上缺的数默认图示与旁白');
+  check(mDots('#missing-whole-dots') === 9 && mPart('#missing-whole-dots').dataset.frames === '1' &&
+    getComputedStyle(missing.getElementById('missing-frame-b')).display === 'none' &&
+    mPart('#missing-next').textContent === '下一步' && mPart('#missing-play').textContent === '连续播放' &&
+    mPart('#missing-new').textContent === '换一题', '补上缺的数默认圆点与按钮');
+  check(mPart('#missing-page').firstElementChild.classList.contains('missing-variants') &&
+    mPart('#missing-variants').getAttribute('role') === 'group' &&
+    mPart('#missing-variants').getAttribute('aria-label') === '同一张图的几种问法' &&
+    mVariantTexts() === '? + 4 = 9|4 + ? = 9|9 − ? = 4|? − 5 = 4' && mActiveVariant() === 0 &&
+    mVariants().filter(item => item.dataset.active === 'true').length === 1,
+    '补上缺的数顶部列出同一张图的四个变体');
+  mVariants()[1].click();
+  check(mEqText() === '4 + ? = 9' && mStep() === '0' && !mPhase() && mActiveVariant() === 1 &&
+    mVariantTexts() === '? + 4 = 9|4 + ? = 9|9 − ? = 4|? − 5 = 4' &&
+    mDots('#missing-whole-dots') === 9 && mSay().includes('先看这道题') &&
+    mPart('#missing-next').textContent === '下一步', '补上缺的数点顶部变体切换题目');
+  mVariants()[3].click();
+  check(mEqText() === '? − 5 = 4' && mActiveVariant() === 3 && mStep() === '0' && mPhase() === undefined &&
+    mDots('#missing-whole-dots') === 0 && mDots('#missing-left-dots') === 5 && mDots('#missing-right-dots') === 4 &&
+    mTokens()[0].getAttribute('aria-label') === '问号' && mTokens()[2].dataset.role === 'part',
+    '补上缺的数切到缺总数变体');
+  mVariants()[0].click();
+  check(mEqText() === '? + 4 = 9' && mStep() === '0' && !mPhase() && mActiveVariant() === 0,
+    '补上缺的数切回第一个变体');
+
+  mPart('#missing-next').click();
+  check(mStep() === '1' && mParts('.missing-step')[0].dataset.state === 'active' &&
+    mSay().includes('又添上 4，变成 9'), '补上缺的数第 1 步');
+  mPart('#missing-next').click();
+  check(mStep() === '2' && mTokens()[4].dataset.role === 'whole' && mTokens()[0].dataset.role === 'part' &&
+    mTokens()[2].dataset.role === 'part' && mSay().includes('等号后面的 9 是合完的总数') &&
+    mDiagramLabel() === '绿框是全部，两个蓝框是两份', '补上缺的数第 2 步找全部');
+  mPart('#missing-next').click();
+  await waitFor(() => mStep() === '3' && mPart('#missing-whole-number').textContent === '9' &&
+    mPart('#missing-left-number').textContent === '?' && mPart('#missing-right-number').textContent === '4' &&
+    !mPart('#missing-next').classList.contains('disabled'), '补上缺的数第 1 题第 3 步');
+  check(mSay() === '③ 请进框里：绿框里是 9，左边的蓝框是问号，右边的蓝框是 4。',
+    '补上缺的数第 3 步旁白按图上位置');
+  mPart('#missing-next').click();
+  check(mStep() === '4' && mPhase() === '4a' && mNewText() === '9 − 4 = □' && mEqText() === '? + 4 = 9' &&
+    mSay().includes('问号在蓝框') && !mSay().includes('5') && mNewTokens()[4].getAttribute('aria-label') === '方框' &&
+    mNewTokens()[4].dataset.role === 'result' && !mNewText().includes('5') && !mDiagramLabel().includes('5'),
+    '补上缺的数第 4 步先提问不报答案');
+  await waitFor(() => mPhase() === '4b', '第 1 题 4b');
+  check(mSay() === '这 4 颗是添上的，先放到一边。' && !mSay().includes('5'), '补上缺的数第 4 步第一次搬运旁白');
+  await waitFor(() => mPhase() === '4c', '第 1 题 4c');
+  check(mDots('#missing-right-dots') === 4 && mDots('#missing-whole-dots') === 5 &&
+    mSay() === '剩下的就是问号那一份。' && !mSay().includes('5') &&
+    mNewText() === '9 − 4 = □' && mEqText() === '? + 4 = 9' && !mDiagramLabel().includes('5'),
+    '补上缺的数第 4 步第二次搬运旁白不报答案');
+  await waitFor(() => mPhase() === '4d', '第 1 题 4d');
+  check(mNewText() === '9 − 4 = 5' && mNewTokens()[4].hasAttribute('data-solved') && mNewTokens()[4].dataset.role === 'part' &&
+    mEqText() === '? + 4 = 9', '补上缺的数第 4 步圆点落稳后揭晓');
+  await waitFor(() => mPhase() === 'done', '第 1 题完成');
+  check(mEqText() === '5 + 4 = 9' && mTokens()[0].hasAttribute('data-solved') && mTokens()[0].dataset.role === 'part' &&
+    mNewTokens()[4].dataset.role === 'part' &&
+    getComputedStyle(mTokens()[0]).color === getComputedStyle(mNewTokens()[4]).color &&
+    getComputedStyle(mTokens()[0]).color !== getComputedStyle(mTokens()[4]).color &&
+    mPart('#missing-left-number').textContent === '5' && mPart('#missing-left-number').hasAttribute('data-solved') &&
+    mSay() === '把 5 放回问号里，读一读：5 添上 4，变成 9，对上了！' &&
+    mDiagramLabel() === '绿框是 9，左边的蓝框是 5，右边的蓝框是 4' &&
+    mDots('#missing-whole-dots') === 0 && mDots('#missing-left-dots') === 5 && mDots('#missing-right-dots') === 4 &&
+    mPart('#missing-next').textContent === '从头看' && mPart('#missing-play').textContent === '连续重播' &&
+    mParts('.missing-step')[3].dataset.state === 'active', '补上缺的数第 1 题完成态');
+
+  mPart('#missing-play').click();
+  check(mPart('#missing-next').classList.contains('disabled') && mPart('#missing-play').classList.contains('disabled') &&
+    mPart('#missing-next').getAttribute('aria-disabled') === 'true' && mStep() === '3' && mEqText() === '? + 4 = 9',
+    '补上缺的数完成态直接连续重播');
+  await waitFor(() => mPhase() === '4a', '连续重播进入第 4 步', 12000);
+  await waitFor(() => mPhase() === 'done', '连续重播完成', 12000);
+  check(mEqText() === '5 + 4 = 9' && mNewText() === '9 − 4 = 5' &&
+    mSay() === '把 5 放回问号里，读一读：5 添上 4，变成 9，对上了！', '补上缺的数同一道题再次完整播完');
+  mPart('#missing-next').click();
+  check(mStep() === '0' && !mPhase() && mEqText() === '? + 4 = 9' && !mTokens()[0].hasAttribute('data-solved') &&
+    getComputedStyle(mPart('.missing-new-card')).visibility === 'hidden' &&
+    mPart('#missing-next').textContent === '下一步' && mPart('#missing-play').textContent === '连续播放',
+    '补上缺的数从头看只复位当前题');
+
+  mPart('#missing-play').click();
+  check(mPart('#missing-next').classList.contains('disabled') && mPart('#missing-play').getAttribute('aria-disabled') === 'true',
+    '补上缺的数播放中禁用推进');
+  await waitFor(() => mPhase() === '4b', '取消测试进入 4b', 12000);
+  await visit('addsub');
+  await delay(10);
+  await visit('missingNumber');
+  check(!missing.querySelector('.ten-dot-moving') && !missing.querySelector('.teaching-number-flight') &&
+    mStep() === '0' && !mPhase() && mEqText() === '? + 4 = 9' &&
+    !mPart('#missing-next').classList.contains('disabled') && mPart('#missing-next').getAttribute('aria-disabled') === 'false',
+    '补上缺的数切页取消播放并复位');
+
+  mPart('#missing-play').click();
+  await waitFor(() => mPhase() === '4b', '变体切换取消播放进入 4b', 12000);
+  mVariants()[1].click();
+  await delay(10);
+  check(mEqText() === '4 + ? = 9' && mStep() === '0' && !mPhase() && mActiveVariant() === 1 &&
+    !missing.querySelector('.ten-dot-moving') && !missing.querySelector('.teaching-number-flight') &&
+    !mPart('#missing-next').classList.contains('disabled') && mPart('#missing-next').getAttribute('aria-disabled') === 'false' &&
+    mPart('#missing-play').getAttribute('aria-disabled') === 'false',
+    '补上缺的数播放中点变体取消并切换');
+  mVariants()[0].click();
+  check(mEqText() === '? + 4 = 9' && mStep() === '0' && !mPhase() && mActiveVariant() === 0,
+    '补上缺的数播放取消后切回原题');
+
+  for (let i = 0; i < 5; i++) mPart('#missing-new').click();
+  check(mVariantTexts() === '? + 6 = 11|6 + ? = 11|11 − ? = 6|? − 5 = 6' && mActiveVariant() === 0,
+    '补上缺的数第 6 题顶部四个变体');
+  mVariants()[3].click();
+  check(mEqText() === '? − 5 = 6' && mStep() === '0' && mActiveVariant() === 3 &&
+    mDots('#missing-whole-dots') === 0 && mDots('#missing-left-dots') === 5 && mDots('#missing-right-dots') === 6 &&
+    mPart('#missing-whole-number').textContent === '', '补上缺的数第 6 题切到缺总数变体');
+  mVariants()[0].click();
+  check(mEqText() === '? + 6 = 11' && mStep() === '0' && mActiveVariant() === 0, '补上缺的数第 6 题切回原题');
+  const missingTrio = [];
+  for (let q = 0; q < 3; q++) {
+    mPart('#missing-next').click();
+    mPart('#missing-next').click();
+    mPart('#missing-next').click();
+    await waitFor(() => mStep() === '3' && mPart('#missing-whole-number').textContent === '11' &&
+      mPart('#missing-left-number').textContent === '?' && mPart('#missing-right-number').textContent === '6' &&
+      !mPart('#missing-next').classList.contains('disabled'), '同图口令 ' + q);
+    missingTrio.push({
+      eq: mEqText(), say: mSay(),
+      left: mPart('#missing-left-number').textContent, right: mPart('#missing-right-number').textContent
+    });
+    if (q < 2) mPart('#missing-new').click();
+  }
+  check(missingTrio.map(item => item.eq).join('|') === '? + 6 = 11|6 + ? = 11|11 − ? = 6',
+    '补上缺的数第 6～8 题顺序');
+  check(missingTrio.every(item => item.say === '③ 请进框里：绿框里是 11，左边的蓝框是问号，右边的蓝框是 6。' &&
+    item.left === '?' && item.right === '6'), '补上缺的数第 6～8 题同图口令');
+
+  mPart('#missing-next').click();
+  check(mStep() === '4' && mPhase() === '4a' && mEqText() === '11 − ? = 6' && mNewText() === '11 − 6 = □' &&
+    mSay() === '问号在蓝框。一共有 11 颗，先找一找还剩几颗？' && !mSay().includes('5') &&
+    mNewTokens()[4].getAttribute('aria-label') === '方框' && !mNewText().includes('5') && !mDiagramLabel().includes('5'),
+    '补上缺的数第 8 题 4a 提问不报答案');
+  await waitFor(() => mPhase() === '4b', '第 8 题 4b');
+  check(mSay() === '这 6 颗是留下来的，先放到一边。' && !mSay().includes('5'), '补上缺的数第 8 题 4b');
+  await waitFor(() => mPhase() === '4c', '第 8 题 4c');
+  check(mDots('#missing-right-dots') === 6 && mDots('#missing-whole-dots') === 5 &&
+    mSay() === '那拿走了几颗？' && !mSay().includes('5') && mNewText() === '11 − 6 = □' &&
+    mEqText() === '11 − ? = 6' && !mDiagramLabel().includes('5'), '补上缺的数第 8 题 4c 只提问不报答案');
+  await waitFor(() => mPhase() === '4d', '第 8 题 4d');
+  check(mNewText() === '11 − 6 = 5' && mNewTokens()[4].hasAttribute('data-solved') && mNewTokens()[4].dataset.role === 'part' &&
+    mEqText() === '11 − ? = 6', '补上缺的数第 8 题 4d 揭晓');
+  await waitFor(() => mPhase() === 'done', '第 8 题完成');
+  check(mEqText() === '11 − 5 = 6' && mTokens()[2].hasAttribute('data-solved') && mTokens()[2].dataset.role === 'part' &&
+    getComputedStyle(mTokens()[2]).color === getComputedStyle(mNewTokens()[4]).color &&
+    mPart('#missing-left-number').textContent === '5' && mPart('#missing-left-number').hasAttribute('data-solved') &&
+    mDots('#missing-left-dots') === 5 && mDots('#missing-right-dots') === 6 && mDots('#missing-whole-dots') === 0 &&
+    mSay() === '把 5 放回问号里，读一读：11 颗，拿走 5 颗，还剩 6 颗，对上了！' &&
+    mDiagramLabel() === '绿框是 11，左边的蓝框是 5，右边的蓝框是 6', '补上缺的数第 8 题完成态');
+
+  mPart('#missing-new').click();
+  mPart('#missing-new').click();
+  check(mEqText() === '? − 11 = 6' && mStep() === '0' && mDots('#missing-left-dots') === 11 &&
+    mDots('#missing-right-dots') === 6 && mDots('#missing-whole-dots') === 0 &&
+    mPart('#missing-whole-dots').dataset.frames === '2', '补上缺的数第 10 题 11 颗左份');
+  mPart('#missing-next').click();
+  mPart('#missing-next').click();
+  mPart('#missing-next').click();
+  await waitFor(() => mStep() === '3' && mPart('#missing-left-number').textContent === '11' &&
+    mPart('#missing-right-number').textContent === '6' && mPart('#missing-whole-number').textContent === '?' &&
+    !mPart('#missing-next').classList.contains('disabled'), '第 10 题第 3 步');
+  check(mSay() === '③ 请进框里：绿框里是问号，左边的蓝框是 11，右边的蓝框是 6。', '补上缺的数第 10 题第 3 步旁白');
+  mPart('#missing-next').click();
+  check(mPhase() === '4a' && mNewText() === '11 + 6 = □' && mSay().includes('问号在绿框'), '补上缺的数第 10 题 4a');
+  await waitFor(() => mPhase() === 'done', '第 10 题完成', 12000);
+  check(mEqText() === '17 − 11 = 6' && mNewText() === '11 + 6 = 17' && mNewTokens()[4].dataset.role === 'whole' &&
+    mTokens()[0].dataset.role === 'whole' &&
+    getComputedStyle(mTokens()[0]).color === getComputedStyle(mNewTokens()[4]).color &&
+    getComputedStyle(mTokens()[0]).color !== getComputedStyle(mTokens()[2]).color &&
+    mPart('#missing-whole-number').textContent === '17' && mPart('#missing-whole-number').hasAttribute('data-solved') &&
+    mDots('#missing-whole-dots') === 17 && mDots('#missing-left-dots') === 0 && mDots('#missing-right-dots') === 0 &&
+    mSay() === '把 17 放回问号里，读一读：17 颗，拿走 11 颗，还剩 6 颗，对上了！', '补上缺的数第 10 题完成态');
+
+  const originalMissingRandom = missingRandom;
+  const missingSequence = [0.6, 0.99, 0, 0];
+  missingRandom = () => missingSequence.length ? missingSequence.shift() : 0;
+  try {
+    mPart('#missing-new').click();
+  } finally {
+    missingRandom = originalMissingRandom;
+  }
+  check(mEqText() === '? + 2 = 18' && mStep() === '0' && mDots('#missing-whole-dots') === 18,
+    '补上缺的数随机边界题 ? + 2 = 18');
+  mPart('#missing-next').click();
+  mPart('#missing-next').click();
+  mPart('#missing-next').click();
+  await waitFor(() => mStep() === '3' && mPart('#missing-left-number').textContent === '?' &&
+    mPart('#missing-right-number').textContent === '2' && mPart('#missing-whole-number').textContent === '18' &&
+    !mPart('#missing-next').classList.contains('disabled'), '边界题第 3 步');
+  mPart('#missing-next').click();
+  await waitFor(() => mPhase() === 'done', '边界题完成', 12000);
+  check(mEqText() === '16 + 2 = 18' && mNewText() === '18 − 2 = 16' &&
+    mDots('#missing-left-dots') === 16 && mDots('#missing-right-dots') === 2 && mDots('#missing-whole-dots') === 0,
+    '补上缺的数 16 颗托盘容量');
+  check(mPart('#missing-left-dots').scrollWidth <= mPart('#missing-left-dots').clientWidth + 1,
+    '补上缺的数 16 颗托盘不溢出');
+  window.requestAnimationFrame = originalRequestAnimationFrame;
+
   const originalSudoku = await visit('sudoku');
   originalSudoku.getElementById('restartBtn').click();
   for (const digit of sudokuPuzzles['4_easy'][0].flat()) {

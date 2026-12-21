@@ -1,0 +1,391 @@
+.missing-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.missing-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.missing-variants-label {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.missing-variant-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.missing-variant {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-inset);
+  color: var(--text-body);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.missing-variant:hover {
+  border-color: var(--border-strong);
+}
+
+.missing-variant:focus-visible {
+  outline: 2px solid var(--section-action-border);
+  outline-offset: 2px;
+}
+
+.missing-variant[data-active="true"] {
+  border-color: var(--section-action-border);
+  background: var(--section-soft);
+  color: var(--section-text);
+}
+
+.missing-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missing-step {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.missing-step[data-state="done"] {
+  color: var(--text-body);
+}
+
+.missing-step[data-state="active"] {
+  border-color: var(--section-action-border);
+  background: var(--section-soft);
+  color: var(--section-text);
+  font-weight: 700;
+}
+
+.missing-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--surface-card);
+}
+
+.missing-label {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.missing-equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-body);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.missing-token {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.2em;
+  min-block-size: 1.8em;
+  padding: 0 0.12em;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  line-height: 1;
+}
+
+.missing-token[data-role="op"],
+.missing-token[data-role="eq"] {
+  min-inline-size: 1em;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.missing-token[data-unknown] {
+  border-style: dashed;
+}
+
+.missing-page[data-emphasis="op"] .missing-token[data-role="op"] {
+  border-color: var(--border-strong);
+  background: var(--surface-inset);
+}
+
+.missing-page[data-roles="on"] .missing-token[data-role="whole"] {
+  border-color: var(--section-action-border);
+  background: var(--section-soft);
+  color: var(--section-text);
+}
+
+.missing-page[data-roles="on"] .missing-token[data-role="part"] {
+  border-color: var(--diagram-secondary);
+  background: var(--diagram-secondary-soft);
+  color: var(--diagram-secondary);
+}
+
+.missing-page[data-roles="on"] .missing-token[data-role="op"],
+.missing-page[data-roles="on"] .missing-token[data-role="eq"] {
+  color: var(--text-muted);
+}
+
+.missing-page[data-roles="on"] .missing-token[data-role][data-solved] {
+  border-style: solid;
+}
+
+.missing-diagram {
+  padding-block: 8px 10px;
+}
+
+.missing-diagram .missing-bond {
+  --missing-dot-size: clamp(15px, 4.2vw, 16px);
+  max-width: 18rem;
+  margin: 0 auto;
+}
+
+.missing-whole-quantity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.missing-whole-dots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  min-block-size: calc(var(--missing-dot-size) * 4 + 24px);
+}
+
+.missing-frame {
+  display: grid;
+  grid-template-columns: repeat(5, var(--missing-dot-size));
+  gap: 3px;
+}
+
+.missing-whole-dots[data-frames="1"] .missing-frame:nth-child(2) {
+  display: none;
+}
+
+.missing-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.missing-part-dots {
+  display: grid;
+  grid-template-columns: repeat(5, var(--missing-dot-size));
+  gap: 3px;
+  justify-content: center;
+  align-content: start;
+  min-block-size: calc(var(--missing-dot-size) * 4 + 9px);
+}
+
+.missing-part-dots .ten-cell {
+  border-color: transparent;
+  background: transparent;
+}
+
+.missing-page .ten-dot {
+  background: var(--text-muted);
+}
+
+.missing-role-label {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  visibility: hidden;
+}
+
+.missing-whole-quantity .missing-role-label {
+  color: var(--section-text);
+}
+
+.missing-part .missing-role-label {
+  color: var(--diagram-secondary);
+}
+
+.missing-page[data-roles="on"] .missing-role-label {
+  visibility: visible;
+}
+
+.missing-diagram .number-bond-number {
+  position: relative;
+  width: 52px;
+  height: 46px;
+  border: 2px dashed var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--text-body);
+}
+
+.missing-diagram .number-bond-branches {
+  height: 18px;
+}
+
+.missing-page[data-roles="on"] .missing-whole-quantity .number-bond-number {
+  border: 2px solid var(--section-action-border);
+  background: var(--section-soft);
+  color: var(--section-text);
+}
+
+.missing-page[data-roles="on"] .missing-part .number-bond-number {
+  border: 2px solid var(--diagram-secondary);
+  background: var(--diagram-secondary-soft);
+  color: var(--diagram-secondary);
+}
+
+.missing-page[data-roles="on"] .missing-unknown .number-bond-number {
+  border-style: dashed;
+  outline: 2px dashed currentColor;
+  outline-offset: 3px;
+}
+
+.missing-page[data-roles="on"] .missing-unknown .number-bond-number[data-solved] {
+  border-style: solid;
+  outline-style: solid;
+}
+
+.missing-page[data-roles="on"] .missing-whole-quantity.missing-unknown .number-bond-number[data-solved] {
+  box-shadow: 0 0 0 5px var(--section-soft);
+}
+
+.missing-page[data-roles="on"] .missing-part.missing-unknown .number-bond-number[data-solved] {
+  box-shadow: 0 0 0 5px var(--diagram-secondary-soft);
+}
+
+.missing-say {
+  min-block-size: calc(3.2em + 22px);
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--section-surface);
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.missing-new-card {
+  visibility: hidden;
+}
+
+.missing-page[data-step="4"] .missing-new-card {
+  visibility: visible;
+}
+
+.missing-token[data-result] {
+  border-style: dashed;
+}
+
+.missing-token[data-result][data-solved] {
+  border-style: solid;
+}
+
+.lecture-page:has(.missing-page) .actions {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.lecture-page:has(.missing-page) .actions .ui-button {
+  min-inline-size: 7.5em;
+}
+
+@media (min-width: 600px) {
+  .missing-variant-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .missing-diagram .missing-bond {
+    --missing-dot-size: clamp(13px, 3.8vw, 16px);
+  }
+
+  .missing-variant {
+    font-size: 14px;
+  }
+
+  .missing-equation {
+    gap: 6px;
+    font-size: 22px;
+  }
+
+  .missing-say {
+    font-size: 13px;
+  }
+
+  .missing-step {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+
+  .lecture-page:has(.missing-page) .actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .lecture-page:has(.missing-page) .actions .ui-button {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .lecture-page:has(.missing-page) {
+    width: calc(100% - 12px);
+    padding-inline: 8px;
+  }
+
+  .missing-equation {
+    gap: 4px;
+    font-size: 20px;
+  }
+
+  .missing-card {
+    padding: 8px 8px;
+  }
+
+  .missing-variant {
+    font-size: 13px;
+  }
+}
