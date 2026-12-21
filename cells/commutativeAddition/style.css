@@ -4,7 +4,6 @@
   display: grid;
   gap: 12px;
   max-width: 35rem;
-  margin-top: 14px;
 }
 
 .commutative-groups { align-items: stretch; }
