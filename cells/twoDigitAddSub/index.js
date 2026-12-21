@@ -20,7 +20,7 @@ cells.twoDigitAddSub = {
     const PLACE_NAME = {ten: '十位', one: '个位'};
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const previousProblems = [];
-    let group, index, marks, mistakes, stamp, phase, stepIndex, dropped, computed, placed, inputDrawn, outputDrawn, motion, busy, hintTimer;
+    let group, index, marks, mistakes, stamp, phase, stepIndex, dropped, assigned, computed, placed, inputDrawn, outputDrawn, motion, busy, hintTimer;
 
     const glyph = place => place === 'ten'
       ? '<span class="stamp-icon bundle" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
@@ -31,6 +31,34 @@ cells.twoDigitAddSub = {
     const rowDone = place => Boolean(computed?.[place]);
     const digitPlaced = place => Boolean(placed?.[place]);
     const expressionLabel = ([a, b]) => `${a} ${b > 0 ? '+' : '−'} ${Math.abs(b)}`;
+
+    const isPlus = () => group[index][1] > 0;
+    const digitByKey = key => currentDigits().find(item => item.key === key);
+    const isAssigned = (place, key) => assigned?.[place]?.left === key || assigned?.[place]?.right === key;
+    const otherSide = side => side === 'left' ? 'right' : 'left';
+
+    // 加法两条来源线可互换；减法仍需按原来的左右顺序。
+    function pendingDigit(place, key) {
+      if (phase !== 'step' || currentPlace() !== place || computed?.[place]) return false;
+      if (isAssigned(place, key)) return false;
+      if (isPlus()) return ['left', 'right'].some(side => !dropped?.[place]?.[side]);
+      const side = inputPairs(place).find(([item]) => item === key)?.[1];
+      return Boolean(side) && !dropped?.[place]?.[side];
+    }
+
+    function valueFor(place, side) {
+      const key = assigned?.[place]?.[side];
+      if (key === 'implicit') return 0;
+      if (key) return digitByKey(key)?.value ?? '';
+      return '';
+    }
+
+    function implicitFor(place, side) {
+      const key = assigned?.[place]?.[side];
+      if (key === 'implicit') return true;
+      if (key) return false;
+      return side === 'right' && Boolean(placeStep(place).implicit);
+    }
 
     function announce(text) {
       status.textContent = text;
@@ -55,21 +83,23 @@ cells.twoDigitAddSub = {
       const digitHtml = key => {
         const digit = digits[key];
         const marked = marks[key] === digit.place;
-        const label = marked
+        const draggable = pendingDigit(digit.place, key);
+        const baseLabel = marked
           ? `${digit.number} 的数字 ${digit.value}，已标为${PLACE_NAME[digit.place]}`
           : `${digit.number} 的数字 ${digit.value}，还没标记`;
+        const label = draggable ? `${baseLabel}，拖到下面的${PLACE_NAME[digit.place]}算式` : baseLabel;
         const tag = marked
           ? `<span class="two-tag ${digit.place}"><i aria-hidden="true"></i>${PLACE_NAME[digit.place]}</span>`
           : '';
         return `<span class="two-digit-wrap" data-drop data-digit="${key}">
           <span class="mark-slot">${tag}</span>
-          <button type="button" class="two-digit${marked ? ' is-marked ' + digit.place : ''}" data-digit="${key}" aria-label="${label}">${digit.value}</button>
+          <button type="button" class="two-digit${marked ? ' is-marked ' + digit.place : ''}" data-digit="${key}"${draggable ? ' data-drag' : ''} aria-label="${label}">${digit.value}</button>
         </span>`;
       };
       const resultHtml = ['ten', 'one'].map(place => {
         const done = digitPlaced(place);
         const value = done ? placeStep(place).result : '?';
-        return `<span class="result-digit ${place}${done ? ' is-done' : ''}" data-result="${place}" aria-label="${PLACE_NAME[place]}的得数">${value}</span>`;
+        return `<span class="result-digit ${place}${done ? ' is-done' : ''}" data-result="${place}" data-drop aria-label="${PLACE_NAME[place]}的得数">${value}</span>`;
       }).join('');
       const done = phase === 'done';
       total.dataset.a = String(a);
@@ -93,8 +123,8 @@ cells.twoDigitAddSub = {
         button.setAttribute('aria-pressed', String(inMark && stamp === button.dataset.stamp));
       }
       clear.disabled = !inMark || !Object.keys(marks).length;
-      if (inMark && stamp) page.dataset.stamp = stamp;
-      else delete page.dataset.stamp;
+      if (inMark && stamp) page.dataset.activeStamp = stamp;
+      else delete page.dataset.activeStamp;
     }
 
     function cardHtml(place) {
@@ -106,23 +136,25 @@ cells.twoDigitAddSub = {
       const ready = filledSide('left') && filledSide('right');
       const computedDone = rowDone(place);
       const sign = plus ? '+' : '−';
-      const source = (side, value, implicit = false) => {
+      const source = side => {
         const classes = ['card-src', side];
         if (!filledSide(side)) classes.push('is-empty');
-        if (implicit) classes.push('is-implicit');
-        return `<span class="${classes.join(' ')}" aria-hidden="true">${filledSide(side) ? value : ''}</span>`;
+        if (implicitFor(place, side)) classes.push('is-implicit');
+        const value = valueFor(place, side);
+        return `<span class="${classes.join(' ')}" data-drop aria-hidden="true">${value === '' ? '' : String(value)}</span>`;
       };
+      const resultDraggable = phase === 'step' && computedDone && !digitPlaced(place);
       const label = ready
         ? `${PLACE_NAME[place]}：${step.left} ${plus ? '加' : '减'} ${step.right} 等于 ${computedDone ? step.result : '几'}`
         : `${PLACE_NAME[place]}算式，等待数字`;
       return `<section class="place-card ${place}${isActive ? ' is-active' : ''}${computedDone ? ' is-done' : ''}" data-place="${place}" aria-label="${label}">
         <span class="place-badge">${glyph(place)}<span>${PLACE_NAME[place]}</span></span>
         <div class="card-flow" aria-hidden="true">
-          ${source('left', step.left)}
+          ${source('left')}
           <span class="card-op">${sign}</span>
-          ${source('right', step.right, step.implicit)}
+          ${source('right')}
           <span class="card-op">=</span>
-          <span class="card-result">${computedDone ? step.result : '?'}</span>
+          <span class="card-result" data-drop${resultDraggable ? ' data-drag' : ''}>${computedDone ? step.result : '?'}</span>
         </div>
       </section>`;
     }
@@ -135,24 +167,32 @@ cells.twoDigitAddSub = {
     // Fill one slot in place as soon as its digit lands, so the first digit is
     // visible before the next digit starts moving; the implicit 0 of a one-digit
     // second operand appears together with the tens digit.
-    function markDropped(place, side) {
+    function markDropped(place, side, key) {
+      assigned[place] = assigned[place] || {};
       dropped[place] = dropped[place] || {};
+      assigned[place][side] = key;
       dropped[place][side] = true;
       const absB = Math.abs(group[index][1]);
-      if (place === 'ten' && absB < 10 && side === 'left') dropped[place].right = true;
+      if (place === 'ten' && absB < 10) {
+        const other = otherSide(side);
+        assigned[place][other] = 'implicit';
+        dropped[place][other] = true;
+      }
       const card = board.querySelector(`.place-card[data-place="${place}"]`);
       if (!card) return;
-      const step = placeStep(place);
       const plus = group[index][1] > 0;
-      for (const [which, value] of [['left', step.left], ['right', step.right]]) {
+      for (const which of ['left', 'right']) {
         if (!dropped[place][which]) continue;
         const slot = card.querySelector(`.card-src.${which}`);
         if (!slot) continue;
         slot.classList.remove('is-empty');
-        slot.textContent = String(value);
+        slot.classList.toggle('is-implicit', assigned[place][which] === 'implicit');
+        slot.textContent = String(valueFor(place, which));
       }
       if (dropped[place].left && dropped[place].right) {
-        card.setAttribute('aria-label', `${PLACE_NAME[place]}：${step.left} ${plus ? '加' : '减'} ${step.right} 等于 几`);
+        const left = valueFor(place, 'left');
+        const right = valueFor(place, 'right');
+        card.setAttribute('aria-label', `${PLACE_NAME[place]}：${left} ${plus ? '加' : '减'} ${right} 等于 几`);
       }
     }
 
@@ -242,16 +282,6 @@ cells.twoDigitAddSub = {
       return pairs;
     }
 
-    function inputSpecs(place) {
-      const specs = [];
-      for (const [key, side] of inputPairs(place)) {
-        const start = digitAnchor(key);
-        const end = cardTileAnchor(place, side);
-        if (start && end) specs.push(wirePathD(start, end));
-      }
-      return specs;
-    }
-
     function centerInStage(element) {
       const stageRect = stage.getBoundingClientRect();
       const rect = element.getBoundingClientRect();
@@ -302,19 +332,18 @@ cells.twoDigitAddSub = {
       if (!stageRect.width) return;
       wires.setAttribute('viewBox', `0 0 ${Math.round(stageRect.width)} ${Math.round(stageRect.height)}`);
       for (const place of ['one', 'ten']) {
-        if (inputDrawn?.[place]) for (const d of inputSpecs(place)) addWire(d, place);
+        for (const side of ['left', 'right']) {
+          const key = assigned?.[place]?.[side];
+          if (!key || key === 'implicit' || !inputDrawn?.[place]?.[side]) continue;
+          const start = digitAnchor(key);
+          const end = cardTileAnchor(place, side);
+          if (start && end) addWire(wirePathD(start, end), place);
+        }
         if (outputDrawn?.[place]) {
           const d = outputSpec(place);
           if (d) addWire(d, place);
         }
       }
-    }
-
-    function animateWires(specs, place, signal) {
-      return Promise.all(specs.flatMap(d => {
-        const {halo, wire} = addWire(d, place);
-        return [drawTeachingWire(halo, signal), drawTeachingWire(wire, signal)];
-      }));
     }
 
     function render() {
@@ -341,22 +370,26 @@ cells.twoDigitAddSub = {
     function startCalculation() {
       stepIndex = 0;
       dropped = {one: {left: false, right: false}, ten: {left: false, right: false}};
+      assigned = {one: {left: null, right: null}, ten: {left: null, right: null}};
       computed = {one: false, ten: false};
       placed = {one: false, ten: false};
-      inputDrawn = {one: false, ten: false};
+      inputDrawn = {one: {left: false, right: false}, ten: {left: false, right: false}};
       outputDrawn = {one: false, ten: false};
       phase = 'step';
       render();
       announceStep();
     }
 
+    function shake(element) {
+      if (!element) return;
+      element.removeAttribute('data-answer-shake');
+      void element.offsetWidth;
+      element.setAttribute('data-answer-shake', '');
+      element.addEventListener('animationend', () => element.removeAttribute('data-answer-shake'), {once: true});
+    }
+
     function flashWrong(key) {
-      const button = total.querySelector(`.two-digit[data-digit="${key}"]`);
-      if (!button) return;
-      button.removeAttribute('data-answer-shake');
-      void button.offsetWidth;
-      button.setAttribute('data-answer-shake', '');
-      button.addEventListener('animationend', () => button.removeAttribute('data-answer-shake'), {once: true});
+      shake(total.querySelector(`.two-digit-wrap[data-digit="${key}"]`));
     }
 
     function stampDigit(key, chosen) {
@@ -396,7 +429,11 @@ cells.twoDigitAddSub = {
         drawWires();
       };
       renderActions();
-      for (const [key, side] of inputPairs(place)) {
+      for (const [key, canonical] of inputPairs(place)) {
+        if (isAssigned(place, key)) continue;
+        const side = isPlus() && dropped?.[place]?.[canonical]
+          ? otherSide(canonical)
+          : canonical;
         const start = digitAnchor(key);
         const end = cardTileAnchor(place, side);
         if (start && end) {
@@ -406,6 +443,7 @@ cells.twoDigitAddSub = {
             stop();
             return;
           }
+          inputDrawn[place][side] = true;
         }
         const source = total.querySelector(`.two-digit[data-digit="${key}"]`);
         const target = board.querySelector(`.place-card[data-place="${place}"] .card-src.${side}`);
@@ -416,10 +454,10 @@ cells.twoDigitAddSub = {
             stop();
             return;
           }
-          markDropped(place, side);
+          markDropped(place, side, key);
         }
       }
-      inputDrawn[place] = true;
+      inputDrawn[place] = {left: true, right: true};
       computed[place] = true;
       render();
       const output = outputSpec(place);
@@ -460,6 +498,76 @@ cells.twoDigitAddSub = {
       else go.focus({preventScroll: true});
     }
 
+    // Manual drag of a source digit. 加法两条来源可互换，减法仍按左右顺序；
+    // 落进任一空槽后立即填入，两个空槽都填好时直接显示结果。
+    function dropDigit(source, target) {
+      if (busy || motion || phase !== 'step') return;
+      const place = currentPlace();
+      if (!place) return;
+      const key = source.dataset.digit;
+      const digit = digitByKey(key);
+      const card = board.querySelector(`.place-card[data-place="${place}"]`);
+      const side = target.classList.contains('left') ? 'left'
+        : target.classList.contains('right') ? 'right' : null;
+      const validTarget = card && target.closest('.place-card') === card &&
+        target.matches('.card-src[data-drop]') && side && !dropped?.[place]?.[side];
+      if (!digit || digit.place !== place || !pendingDigit(place, key) || !validTarget) {
+        shake(target);
+        announce('放错位置了，拖到下面的空格里');
+        return;
+      }
+      const canonical = inputPairs(place).find(([item]) => item === key)?.[1];
+      if (!isPlus() && side !== canonical) {
+        shake(target);
+        announce('放错位置了，拖到对应的空格里');
+        return;
+      }
+      inputDrawn[place][side] = true;
+      markDropped(place, side, key);
+      const filled = dropped[place].left && dropped[place].right;
+      if (filled) computed[place] = true;
+      render();
+      const step = placeStep(place);
+      const plus = group[index][1] > 0;
+      announce(filled
+        ? `${PLACE_NAME[place]}：${step.left} ${plus ? '加' : '减'} ${step.right} 等于 ${step.result}`
+        : `${PLACE_NAME[place]}放对一个数字，再拖另一个数字`);
+    }
+
+    async function placeResultByDrag(place) {
+      motion = new AbortController();
+      const {signal} = motion;
+      busy = true;
+      outputDrawn[place] = true;
+      placed[place] = true;
+      stepIndex++;
+      if (stepIndex >= STEPS.length) phase = 'done';
+      render();
+      announceStep();
+      const resultDigit = total.querySelector(`.result-digit[data-result="${place}"]`);
+      if (resultDigit) await emphasizeTeachingNumber(resultDigit, signal);
+      if (signal.aborted || motion?.signal !== signal) return;
+      motion = null;
+      busy = false;
+      render();
+      if (phase === 'done') next.focus({preventScroll: true});
+      else go.focus({preventScroll: true});
+    }
+
+    // Manual drag of the step-expression result into the answer place of the
+    // original expression; a wrong place shakes that place instead.
+    function dropResult(source, target) {
+      if (busy || motion || phase !== 'step') return;
+      const place = source.closest('.place-card')?.dataset.place;
+      const expected = place && total.querySelector(`.result-digit[data-result="${place}"]`);
+      if (place && place === currentPlace() && computed?.[place] && !placed?.[place] && target === expected) {
+        placeResultByDrag(place);
+        return;
+      }
+      shake(target);
+      announce('放错位置了，拖到得数对应的数位');
+    }
+
     function cancel() {
       drag.cancel();
       if (motion) {
@@ -480,6 +588,7 @@ cells.twoDigitAddSub = {
       phase = 'mark';
       stepIndex = 0;
       dropped = null;
+      assigned = null;
       computed = null;
       placed = null;
       inputDrawn = null;
@@ -498,15 +607,44 @@ cells.twoDigitAddSub = {
       choose(0);
     }
 
+    const SLOT_TARGETS = '.card-src[data-drop], .card-result[data-drop], .result-digit[data-drop]';
     const drag = mountDragMove(root, {
       touchLift: 0,
-      canDrop: (source, target) => phase === 'mark' && !busy && !motion &&
-        source.matches('[data-stamp]') && target.matches('.two-digit-wrap[data-drop]'),
+      canDrag: source => {
+        if (busy || motion) return false;
+        if (phase === 'mark') return source.matches('[data-stamp]');
+        if (phase !== 'step') return false;
+        if (source.matches('.two-digit')) {
+          const place = currentPlace();
+          const key = source.dataset.digit;
+          return Boolean(place) && pendingDigit(place, key);
+        }
+        if (source.matches('.card-result')) {
+          const place = source.closest('.place-card')?.dataset.place;
+          return place === currentPlace() && Boolean(computed?.[place]) && !placed?.[place];
+        }
+        return false;
+      },
+      canDrop: (source, target) => {
+        if (busy || motion) return false;
+        if (phase === 'mark') return source.matches('[data-stamp]') && target.matches('.two-digit-wrap[data-drop]');
+        if (phase !== 'step') return false;
+        if (source.matches('.two-digit') || source.matches('.card-result')) return target.matches(SLOT_TARGETS);
+        return false;
+      },
       onDrop: (source, target) => {
-        const chosen = source.dataset.stamp;
-        stamp = chosen;
-        renderStamps();
-        stampDigit(target.dataset.digit, chosen);
+        if (source.matches('[data-stamp]')) {
+          const chosen = source.dataset.stamp;
+          stamp = chosen;
+          renderStamps();
+          stampDigit(target.dataset.digit, chosen);
+          return;
+        }
+        if (source.matches('.two-digit')) {
+          dropDigit(source, target);
+          return;
+        }
+        if (source.matches('.card-result')) dropResult(source, target);
       }
     });
 

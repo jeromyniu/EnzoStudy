@@ -1,6 +1,6 @@
 // Mount once per ShadowRoot. Sources and destinations use data-drag and data-drop.
 // The caller owns the move itself and can reject a destination before it is highlighted.
-function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchLift = 46}) {
+function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhost, touchLift = 46}) {
   const view = root.ownerDocument.defaultView;
   const threshold = 8;
   const settleDuration = 180;
@@ -22,7 +22,7 @@ function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchL
     if (gesture || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     const source = event.target.closest('[data-drag]');
-    if (!source || source.disabled) return;
+    if (!source || source.disabled || (canDrag && !canDrag(source))) return;
     clearSettling();
     gesture = {
       source, id: event.pointerId, startX: event.clientX, startY: event.clientY,
@@ -46,10 +46,22 @@ function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchL
     updateTarget(event);
   }
 
+  function fixedOrigin() {
+    const probe = root.ownerDocument.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;';
+    root.append(probe);
+    const rect = probe.getBoundingClientRect();
+    probe.remove();
+    return {x: rect.left, y: rect.top};
+  }
+
   function startMove() {
     const {source} = gesture;
     gesture.started = true;
     gesture.from = source.getBoundingClientRect();
+    // 宿主启用容器 containment 时，Shadow DOM 内的 fixed 以宿主为包含块。
+    // 量出真实原点，避免拖影与指针错位。
+    gesture.fixedOrigin = fixedOrigin();
     gesture.restoreScroll = lockScroll();
     if (showGhost?.(source) === false) {
       gesture.lift = 0;
@@ -120,8 +132,9 @@ function mountDragMove(root, {canDrop, onDrop, onTargetChange, showGhost, touchL
   }
 
   function positionGhost(current, x, y) {
-    const left = x - current.from.width / 2;
-    const top = y - current.from.height / 2;
+    const origin = current.fixedOrigin ?? {x: 0, y: 0};
+    const left = x - origin.x - current.from.width / 2;
+    const top = y - origin.y - current.from.height / 2;
     current.ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`;
   }
 

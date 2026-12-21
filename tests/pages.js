@@ -666,6 +666,11 @@ async function testPages() {
     !wirePaths('one').length && twoLayout() === initialTwoLayout, '两位数加减重置回到标记前');
   dragBetween(twoPart('[data-stamp="ten"]'), twoPart('.two-digit-wrap[data-digit="a-ten"]'));
   check(twoTags().length === 1 && twoTags()[0] === '十位', '两位数加减可拖印章到数字');
+  dragBetween(twoPart('[data-stamp="ten"]'), twoPart('.two-digit-wrap[data-digit="a-one"]'));
+  check(twoTags().length === 1 && twoTags()[0] === '十位' &&
+    twoPart('.two-digit-wrap[data-digit="a-one"]').hasAttribute('data-answer-shake') &&
+    !twoPart('.two-digit[data-digit="a-one"]').classList.contains('is-marked'),
+    '两位数加减印章拖错位置时对应数字抖动且不标记');
   twoPart('#two-reset').click();
 
   for (let i = 0; i < 2; i++) {
@@ -759,6 +764,92 @@ async function testPages() {
   check(twoParts('.result-digit').map(el => el.textContent).join('') === String(shortA + shortB) &&
     wirePaths('one').length === 3 && wirePaths('ten').length === 2,
     '两位数加减一位数完成 ' + shortA + ' ' + shortB);
+
+  twoPart('#two-shuffle').click();
+  const [dragA, dragB] = findTwo((a, b) => b > 0 && b >= 10 && a % 10 !== b % 10);
+  markAllTwo();
+  const dragCard = place => twoPart(`.place-card[data-place="${place}"]`);
+  const dragSlot = (place, side) => dragCard(place).querySelector(`.card-src.${side}`);
+  const pointerAt = (type, node, x, y) => node.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, isPrimary: true, button: 0, clientX: x, clientY: y
+  }));
+  const ghostSource = twoPart('.two-digit[data-digit="a-one"]');
+  const sourceBox = ghostSource.getBoundingClientRect();
+  const targetBox = dragSlot('one', 'left').getBoundingClientRect();
+  const gx = targetBox.left + targetBox.width / 2;
+  const gy = targetBox.top + targetBox.height / 2;
+  pointerAt('pointerdown', ghostSource, sourceBox.left + sourceBox.width / 2, sourceBox.top + sourceBox.height / 2);
+  pointerAt('pointermove', two, gx, gy);
+  const ghostRect = two.querySelector('.study-drag-ghost')?.getBoundingClientRect();
+  check(ghostRect && Math.abs(ghostRect.left + ghostRect.width / 2 - gx) <= 1 &&
+    Math.abs(ghostRect.top + ghostRect.height / 2 - gy) <= 1, '两位数加减拖影中心跟随指针');
+  pointerAt('pointercancel', two, gx, gy);
+  two.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true, detail: 1}));
+  check(twoPart('.two-digit[data-digit="a-one"]').hasAttribute('data-drag') &&
+    twoPart('.two-digit[data-digit="b-one"]').hasAttribute('data-drag') &&
+    !twoPart('.two-digit[data-digit="a-ten"]').hasAttribute('data-drag') &&
+    !twoPart('.two-digit[data-digit="b-ten"]').hasAttribute('data-drag') &&
+    dragSlot('one', 'left').hasAttribute('data-drop') && dragSlot('ten', 'left').hasAttribute('data-drop') &&
+    twoPart('.result-digit[data-result="one"]').hasAttribute('data-drop'),
+    '两位数加减当前数位来源数字可拖到空格和得数位');
+  dragBetween(twoPart('.two-digit[data-digit="a-one"]'), dragSlot('ten', 'left'));
+  check(dragSlot('ten', 'left').hasAttribute('data-answer-shake') &&
+    dragSlot('ten', 'left').textContent === '' && dragSlot('ten', 'left').classList.contains('is-empty') &&
+    dragSlot('one', 'left').textContent === '' && !wirePaths('one').length &&
+    !dragCard('one').classList.contains('is-done'), '两位数加减来源数字拖错数位时对应位置抖动');
+  dragBetween(twoPart('.two-digit[data-digit="a-one"]'), dragSlot('one', 'right'));
+  check(dragSlot('one', 'right').textContent === String(dragA % 10) &&
+    !dragSlot('one', 'right').classList.contains('is-empty') &&
+    dragSlot('one', 'left').classList.contains('is-empty') &&
+    wirePaths('one').length === 1 && dragCard('one').querySelector('.card-result').textContent === '?' &&
+    !twoPart('.two-digit[data-digit="a-one"]').hasAttribute('data-drag') &&
+    twoPart('.two-digit[data-digit="b-one"]').hasAttribute('data-drag') &&
+    !twoPart('.teaching-wire-flight'), '两位数加法来源数字可拖到分步算式的任一空位');
+  dragBetween(twoPart('.two-digit[data-digit="b-one"]'), dragSlot('one', 'right'));
+  check(dragSlot('one', 'right').hasAttribute('data-answer-shake') &&
+    dragSlot('one', 'right').textContent === String(dragA % 10) &&
+    dragSlot('one', 'left').classList.contains('is-empty') &&
+    wirePaths('one').length === 1, '两位数加减拖到已填的空格抖动且不覆盖');
+  dragBetween(twoPart('.two-digit[data-digit="b-one"]'), dragSlot('one', 'left'));
+  const dragResult = String(dragA % 10 + Math.abs(dragB) % 10);
+  check(dragSlot('one', 'left').textContent === String(Math.abs(dragB) % 10) &&
+    dragSlot('one', 'right').textContent === String(dragA % 10) &&
+    dragCard('one').querySelector('.card-result').textContent === dragResult &&
+    dragCard('one').classList.contains('is-done') &&
+    wirePaths('one').length === 2 && !twoPart('.teaching-wire-flight') && !twoPart('.teaching-number-merge') &&
+    dragCard('one').querySelector('.card-result').hasAttribute('data-drag') &&
+    twoPart('.result-digit[data-result="one"]').textContent === '?' &&
+    twoPart('.result-digit[data-result="one"]').hasAttribute('data-drop'),
+    '两位数加法交换两个来源位置仍直接显示结果');
+  dragBetween(dragCard('one').querySelector('.card-result'), twoPart('.result-digit[data-result="ten"]'));
+  check(twoPart('.result-digit[data-result="ten"]').hasAttribute('data-answer-shake') &&
+    !twoPart('.result-digit[data-result="one"]').classList.contains('is-done') &&
+    twoPart('.result-digit[data-result="one"]').textContent === '?' &&
+    dragCard('one').querySelector('.card-result').hasAttribute('data-drag') &&
+    wirePaths('one').length === 2, '两位数加减结果拖错数位时对应得数位抖动');
+  dragBetween(dragCard('one').querySelector('.card-result'), twoPart('.result-digit[data-result="one"]'));
+  check(twoPart('.result-digit[data-result="one"]').textContent === dragResult &&
+    twoPart('.result-digit[data-result="one"]').classList.contains('is-done') &&
+    wirePaths('one').length === 3 && twoPart('.place-card.is-active').dataset.place === 'ten' &&
+    twoPart('.two-digit[data-digit="a-ten"]').hasAttribute('data-drag') &&
+    !dragCard('one').querySelector('.card-result').hasAttribute('data-drag') &&
+    !twoPart('.teaching-wire-flight'), '两位数加减手动把结果拖到得数位');
+  await flushAnimations(() => twoPart('#two-go').textContent === '▶ 算十位' && !twoPart('#two-go').disabled);
+  twoPart('#two-reset').click();
+  check(twoPart('#two-board').dataset.phase === 'mark' && !twoTags().length && !wirePaths('one').length,
+    '两位数加减重置回到标记前');
+  markAllTwo();
+  dragBetween(twoPart('.two-digit[data-digit="a-one"]'), dragSlot('one', 'left'));
+  twoPart('#two-go').click();
+  await flushAnimations(() => twoPart('.teaching-wire-flight'));
+  check(twoPart('.teaching-wire-flight').textContent.trim() === String(Math.abs(dragB) % 10) &&
+    dragSlot('one', 'left').textContent === String(dragA % 10),
+    '两位数加减手动拖一个数字后演示只搬剩余数字');
+  await flushAnimations(() => twoPart('.result-digit[data-result="one"]').classList.contains('is-done') &&
+    twoPart('#two-go').textContent === '▶ 算十位' && !twoPart('#two-go').disabled);
+  check(twoPart('.result-digit[data-result="one"]').textContent === dragResult &&
+    wirePaths('one').length === 3 && twoPart('.place-card.is-active').dataset.place === 'ten',
+    '两位数加减手动与演示混用完成个位');
 
   twoPart('#two-shuffle').click();
   markAllTwo();

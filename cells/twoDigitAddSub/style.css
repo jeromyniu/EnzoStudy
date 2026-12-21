@@ -34,6 +34,15 @@
 .two-wires .wire-arrow.ten { stroke: var(--section-action-border); }
 .two-wires .wire-arrow.one { stroke: var(--diagram-secondary); }
 
+.two-digit-wrap[data-drag-over] .mark-slot,
+.card-src[data-drag-over],
+.card-result[data-drag-over],
+.result-digit[data-drag-over] {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
 .two-expr {
   display: flex;
   align-items: flex-end;
@@ -84,8 +93,8 @@
 .two-digit.is-marked.ten { border-color: var(--section-action-border); background: var(--section-soft); color: var(--section-text); }
 .two-digit.is-marked.one { border-color: var(--diagram-secondary); background: var(--info-soft); color: var(--info-text); }
 /* 标记过程中，未标记的数字保持灰色虚线，不随所选印章变色。 */
-.lecture-page[data-stamp="ten"] .two-digit:not(.is-marked),
-.lecture-page[data-stamp="one"] .two-digit:not(.is-marked) { border-style: dashed; border-color: var(--border-control); }
+.lecture-page[data-active-stamp="ten"] .two-digit:not(.is-marked),
+.lecture-page[data-active-stamp="one"] .two-digit:not(.is-marked) { border-style: dashed; border-color: var(--border-control); }
 .two-op {
   display: grid;
   place-items: center;
