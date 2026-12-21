@@ -1,7 +1,7 @@
 .missing-page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
   max-width: 40rem;
   margin: 0 auto;
 }
@@ -9,27 +9,20 @@
 .missing-variants {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.missing-variants-label {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
 }
 
 .missing-variant-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 
 .missing-variant {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 34px;
-  padding: 4px 6px;
+  min-block-size: 30px;
+  padding: 2px 6px;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   background: var(--surface-inset);
@@ -62,19 +55,19 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .missing-step {
-  padding: 3px 10px;
+  padding: 2px 9px;
   border: 1px solid transparent;
   border-radius: 999px;
   color: var(--text-muted);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -90,17 +83,17 @@
 }
 
 .missing-card {
-  padding: 10px 12px;
+  padding: 7px 10px;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-card);
 }
 
 .missing-label {
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
   text-align: center;
 }
 
@@ -117,6 +110,7 @@
 }
 
 .missing-token {
+  position: relative;
   display: inline-grid;
   place-items: center;
   min-inline-size: 2.2em;
@@ -167,7 +161,7 @@
 }
 
 .missing-diagram {
-  padding-block: 8px 10px;
+  padding-block: 4px 6px;
 }
 
 .missing-diagram .missing-bond {
@@ -180,33 +174,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .missing-whole-dots {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  justify-content: flex-end;
-  min-block-size: calc(var(--missing-dot-size) * 4 + 24px);
-}
-
-.missing-frame {
   display: grid;
   grid-template-columns: repeat(5, var(--missing-dot-size));
   gap: 3px;
-}
-
-.missing-whole-dots[data-frames="1"] .missing-frame:nth-child(2) {
-  display: none;
+  justify-content: center;
 }
 
 .missing-part {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -216,7 +198,6 @@
   gap: 3px;
   justify-content: center;
   align-content: start;
-  min-block-size: calc(var(--missing-dot-size) * 4 + 9px);
 }
 
 .missing-part-dots .ten-cell {
@@ -228,11 +209,23 @@
   background: var(--text-muted);
 }
 
+.missing-page .teaching-number-flight {
+  color: inherit;
+}
+
 .missing-role-label {
   color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.3;
   visibility: hidden;
+}
+
+.missing-whole-quantity .missing-role-label {
+  margin-block-end: 5px;
+}
+
+.missing-part .missing-role-label {
+  margin-block-start: 5px;
 }
 
 .missing-whole-quantity .missing-role-label {
@@ -257,7 +250,7 @@
 }
 
 .missing-diagram .number-bond-branches {
-  height: 18px;
+  height: 22px;
 }
 
 .missing-page[data-roles="on"] .missing-whole-quantity .number-bond-number {
@@ -292,9 +285,9 @@
 }
 
 .missing-say {
-  min-block-size: calc(3.2em + 22px);
+  min-block-size: calc(3.2em + 12px);
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   background: var(--section-surface);
@@ -322,7 +315,7 @@
 
 .lecture-page:has(.missing-page) .actions {
   justify-content: center;
-  margin-top: 16px;
+  margin-top: 10px;
 }
 
 .lecture-page:has(.missing-page) .actions .ui-button {
@@ -354,7 +347,7 @@
   }
 
   .missing-step {
-    padding: 3px 8px;
+    padding: 2px 8px;
     font-size: 12px;
   }
 
@@ -387,5 +380,96 @@
 
   .missing-variant {
     font-size: 13px;
+  }
+}
+
+/* 平板横屏 / 桌面：两栏布局，左列题目与分合图，右列旁白与新算式，充分利用横向空间 */
+@media (min-width: 1000px) {
+  .missing-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "variants variants"
+      "steps steps"
+      "original say"
+      "diagram newcard";
+    column-gap: 14px;
+    row-gap: 8px;
+    max-width: none;
+  }
+
+  .missing-variants {
+    grid-area: variants;
+  }
+
+  .missing-steps {
+    grid-area: steps;
+  }
+
+  .missing-original {
+    grid-area: original;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: calc(3 * 1.6em + 26px);
+    font-size: 16px;
+  }
+
+  .missing-say {
+    grid-area: say;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .missing-diagram {
+    grid-area: diagram;
+  }
+
+  .missing-new-card {
+    grid-area: newcard;
+    align-self: start;
+  }
+
+  .missing-card {
+    padding: 10px 14px;
+  }
+
+  .missing-diagram {
+    padding-block: 8px 10px;
+  }
+
+  .missing-diagram .missing-bond {
+    --missing-dot-size: clamp(16px, 1.5vw, 20px);
+    max-width: 22rem;
+  }
+
+  .missing-equation {
+    gap: 8px;
+    font-size: clamp(24px, 2vw, 30px);
+  }
+
+  .missing-say {
+    min-block-size: calc(3 * 1.6em + 26px);
+    padding: 12px 14px;
+    font-size: 16px;
+  }
+
+  .missing-variant {
+    min-block-size: 34px;
+    font-size: 15px;
+  }
+
+  .missing-step {
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+
+  .lecture-page:has(.missing-page) .actions {
+    margin-top: 12px;
+  }
+
+  .lecture-page:has(.missing-page) .actions .ui-button {
+    min-inline-size: 9em;
   }
 }

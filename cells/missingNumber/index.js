@@ -78,7 +78,7 @@ function missingProblem(form, b, c, level = 0) {
   } else {
     throw new Error('未知的题型 ' + form);
   }
-  if (!(answer > 0) || left <= 0 || right <= 0 || whole <= 0 || whole > 20) {
+  if (!(answer > 0) || left <= 0 || right <= 0 || whole <= 0 || whole > 10) {
     throw new Error('题目数值超出范围');
   }
   const problem = {
@@ -101,53 +101,42 @@ function missingVariants(problem) {
 
 function missingRound() {
   const round = [];
+  const group = (level, c, b) => {
+    round.push({level, form: 'add-first', b, c});
+    round.push({level, form: 'add-second', b, c});
+    round.push({level, form: 'sub-subtrahend', b, c});
+  };
+  const pair = (level, b, c) => {
+    round.push({level, form: 'sub-minuend', b, c});
+    round.push({level, form: 'sub-minuend', b: c, c: b});
+  };
+  const pickSecond = first => {
+    let second = missingInt(2, first <= 5 ? 9 - first : 10 - first);
+    if (first <= 5 && second >= first) second += 1;
+    return second;
+  };
+
   const c1 = missingInt(5, 10);
-  const b1 = missingInt(2, c1 - 2);
-  round.push({level: 1, form: 'add-first', b: b1, c: c1});
-  round.push({level: 1, form: 'add-second', b: b1, c: c1});
-  round.push({level: 1, form: 'sub-subtrahend', b: b1, c: c1});
-
+  group(1, c1, missingInt(2, c1 - 2));
   const b2 = missingInt(2, 8);
-  let c2 = missingInt(2, b2 <= 5 ? 9 - b2 : 10 - b2);
-  if (b2 <= 5 && c2 >= b2) c2 += 1;
-  round.push({level: 2, form: 'sub-minuend', b: b2, c: c2});
-  round.push({level: 2, form: 'sub-minuend', b: c2, c: b2});
-
-  const c3 = missingInt(11, 18);
-  const b3 = missingInt(2, 9);
-  round.push({level: 3, form: 'add-first', b: b3, c: c3});
-  round.push({level: 3, form: 'add-second', b: b3, c: c3});
-  round.push({level: 3, form: 'sub-subtrahend', b: b3, c: c3});
-
-  const b4 = missingInt(2, 9);
-  let c4 = b4 >= 6 ? missingInt(11 - b4, 10) : missingInt(11 - b4, 11);
-  if (b4 >= 6 && c4 >= b4) c4 += 1;
-  round.push({level: 4, form: 'sub-minuend', b: b4, c: c4});
-  round.push({level: 4, form: 'sub-minuend', b: c4, c: b4});
+  pair(2, b2, pickSecond(b2));
+  const c3 = missingInt(5, 10);
+  group(1, c3, missingInt(2, c3 - 2));
+  const b4 = missingInt(2, 8);
+  pair(2, b4, pickSecond(b4));
   return round;
 }
 
 function makeMissingRandom(level) {
-  const forms = ['add-first', 'add-second', 'sub-subtrahend'];
-  if (level === 1) {
-    const c = missingInt(5, 10);
-    const b = missingInt(2, c - 2);
-    return {form: forms[missingInt(0, 2)], b, c};
-  }
   if (level === 2) {
     const b = missingInt(2, 8);
     const c = missingInt(2, 10 - b);
     return {form: 'sub-minuend', b, c};
   }
-  if (level === 3) {
-    const c = missingInt(11, 18);
-    const b = missingInt(2, 9);
-    return {form: forms[missingInt(0, 2)], b, c};
-  }
-  const b = missingInt(2, 9);
-  const low = Math.max(2, 11 - b);
-  const c = missingInt(low, 11);
-  return {form: 'sub-minuend', b, c};
+  const forms = ['add-first', 'add-second', 'sub-subtrahend'];
+  const c = missingInt(5, 10);
+  const b = missingInt(2, c - 2);
+  return {form: forms[missingInt(0, 2)], b, c};
 }
 
 cells.missingNumber = {
@@ -166,7 +155,6 @@ cells.missingNumber = {
     const leftPart = shadowRoot.getElementById('missing-left-part');
     const rightPart = shadowRoot.getElementById('missing-right-part');
     const wholeDots = shadowRoot.getElementById('missing-whole-dots');
-    const frames = [shadowRoot.getElementById('missing-frame-a'), shadowRoot.getElementById('missing-frame-b')];
     const leftDots = shadowRoot.getElementById('missing-left-dots');
     const rightDots = shadowRoot.getElementById('missing-right-dots');
     const wholeNumber = shadowRoot.getElementById('missing-whole-number');
@@ -231,12 +219,6 @@ cells.missingNumber = {
       return `绿框${wholeWord}，左边的蓝框${leftWord}，右边的蓝框是 ${p.right}`;
     }
 
-    function makeTrayCells(container, count) {
-      const cells = Array.from({length: count}, () => makeTenCell(document));
-      container.replaceChildren(...cells);
-      return cells;
-    }
-
     function markSteps(active) {
       steps.forEach((item, index) => {
         const state = active === 0 ? 'todo' : index + 1 < active ? 'done' : index + 1 === active ? 'active' : 'todo';
@@ -278,7 +260,11 @@ cells.missingNumber = {
       }).join('');
       newBox.innerHTML = p.newEq.map((value, index) => {
         const result = index === p.newResultIdx;
-        const role = result ? 'result' : value === '=' ? 'eq' : value === '−' || value === '+' ? 'op' : 'num';
+        let role = 'part';
+        if (result) role = 'result';
+        else if (value === '=') role = 'eq';
+        else if (value === '−' || value === '+') role = 'op';
+        else if (p.unknown !== 'whole' && index === 0) role = 'whole';
         const attrs = result ? ' data-result aria-label="方框"' : '';
         return `<span class="missing-token" data-token-index="${index}" data-role="${role}"${attrs}>${value}</span>`;
       }).join('');
@@ -291,24 +277,15 @@ cells.missingNumber = {
       leftPart.classList.toggle('missing-unknown', p.unknown === 'left');
       rightPart.classList.remove('missing-unknown');
 
-      const frameCount = (p.unknown === 'whole' ? p.answer : p.whole) > 10 ? '2' : '1';
-      wholeDots.dataset.frames = frameCount;
       const wholeFilled = p.unknown === 'whole' ? 0 : p.whole;
-      board.wholeCells = Array.from({length: 20}, (_, index) =>
-        index < wholeFilled ? makeTenCell(document, 'green') : makeTenCell(document));
-      frames[0].replaceChildren(...board.wholeCells.slice(0, 10));
-      frames[1].replaceChildren(...board.wholeCells.slice(10, 20));
-      leftDots.replaceChildren();
-      rightDots.replaceChildren();
-      if (p.unknown === 'whole') {
-        board.leftCells = Array.from({length: p.left}, () => makeTenCell(document, 'green'));
-        board.rightCells = Array.from({length: p.right}, () => makeTenCell(document, 'green'));
-        leftDots.replaceChildren(...board.leftCells);
-        rightDots.replaceChildren(...board.rightCells);
-      } else {
-        board.leftCells = [];
-        board.rightCells = [];
-      }
+      const fillCells = count => Array.from({length: 10}, (_, index) =>
+        index < count ? makeTenCell(document, 'green') : makeTenCell(document));
+      board.wholeCells = fillCells(wholeFilled);
+      board.leftCells = fillCells(p.unknown === 'whole' ? p.left : 0);
+      board.rightCells = fillCells(p.unknown === 'whole' ? p.right : 0);
+      wholeDots.replaceChildren(...board.wholeCells);
+      leftDots.replaceChildren(...board.leftCells);
+      rightDots.replaceChildren(...board.rightCells);
 
       markSteps(0);
       page.dataset.step = '0';
@@ -389,20 +366,18 @@ cells.missingNumber = {
       page.dataset.phase = '4b';
       say.textContent = p.phrases.move1;
       if (p.unknown === 'whole') {
-        await moveNumberBondDots(board.leftCells, board.wholeCells.slice(0, p.left), signal);
+        await moveNumberBondDots(board.leftCells.slice(0, p.left), board.wholeCells.slice(0, p.left), signal);
       } else {
-        const destinations = makeTrayCells(rightDots, p.right);
-        await moveNumberBondDots(board.wholeCells.slice(0, p.right), destinations, signal);
+        await moveNumberBondDots(board.wholeCells.slice(0, p.right), board.rightCells.slice(0, p.right), signal);
       }
       if (signal.aborted) return false;
 
       page.dataset.phase = '4c';
       say.textContent = p.phrases.move2;
       if (p.unknown === 'whole') {
-        await moveNumberBondDots(board.rightCells, board.wholeCells.slice(p.left, p.left + p.right), signal);
+        await moveNumberBondDots(board.rightCells.slice(0, p.right), board.wholeCells.slice(p.left, p.left + p.right), signal);
       } else {
-        const destinations = makeTrayCells(leftDots, p.answer);
-        await moveNumberBondDots(board.wholeCells.slice(p.right, p.right + p.answer), destinations, signal);
+        await moveNumberBondDots(board.wholeCells.slice(p.right, p.right + p.answer), board.leftCells.slice(0, p.answer), signal);
       }
       if (signal.aborted) return false;
       if (!(await waitBeat(MISSING_THINK_PAUSE, signal))) return false;
@@ -416,15 +391,20 @@ cells.missingNumber = {
       await flyTeachingNumber(resultToken, target, signal);
       if (signal.aborted) return false;
 
-      page.dataset.phase = 'done';
       target.textContent = String(p.answer);
       target.setAttribute('data-solved', '');
+      diagram.setAttribute('aria-label', diagramLabel(p, true));
+
+      page.dataset.phase = '4e';
       const unknownToken = tokensBox.querySelector('[data-unknown]');
+      await flyTeachingNumber(target, unknownToken, signal);
+      if (signal.aborted) return false;
+
+      page.dataset.phase = 'done';
       unknownToken.textContent = String(p.answer);
       unknownToken.removeAttribute('aria-label');
       unknownToken.setAttribute('data-solved', '');
       say.textContent = p.phrases.check;
-      diagram.setAttribute('aria-label', diagramLabel(p, true));
       return true;
     }
 
@@ -478,7 +458,7 @@ cells.missingNumber = {
         applyProblem(missingProblem(spec.form, spec.b, spec.c, spec.level));
         return;
       }
-      const level = missingInt(1, 4);
+      const level = missingInt(1, 2);
       let candidate;
       for (let attempt = 0; attempt < 20; attempt++) {
         const randomSpec = makeMissingRandom(level);
