@@ -68,25 +68,21 @@
 }
 
 .commutative-number {
-  position: relative;
   min-width: 0;
   padding: .22em 0;
-  border: 1px dashed var(--border-control);
-  border-radius: 8px;
-  background: var(--surface-card);
-  color: var(--text-muted);
 }
 
 .commutative-number[data-color] {
-  border-style: solid;
-  border-color: var(--section-action-border);
-  color: var(--section-text);
+  --ln-border-style: solid;
+  --ln-border-color: var(--section-action-border);
+  --ln-bg: var(--section-soft);
+  --ln-ink: var(--section-text);
 }
 
 .commutative-number[data-color="blue"] {
-  border-color: var(--diagram-secondary);
-  background: var(--diagram-secondary-soft);
-  color: var(--info-text);
+  --ln-border-color: var(--diagram-secondary);
+  --ln-bg: var(--diagram-secondary-soft);
+  --ln-ink: var(--info-text);
 }
 
 .commutative-swap {

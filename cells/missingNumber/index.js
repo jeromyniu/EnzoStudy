@@ -250,13 +250,14 @@ cells.missingNumber = {
     function resetBoard() {
       const p = problem;
       renderVariants(p);
+      const tokenClass = role => `missing-token lecture-number${role === 'op' || role === 'eq' ? ' lecture-number--plain' : ''}`;
       tokensBox.innerHTML = p.tokens.map((value, index) => {
         let role = 'op';
         if (index === p.wholeIdx) role = 'whole';
         else if (p.partIdx.includes(index)) role = 'part';
         else if (value === '=') role = 'eq';
         const unknown = value === '?' ? ' data-unknown aria-label="问号"' : '';
-        return `<span class="missing-token" data-token-index="${index}" data-role="${role}"${unknown}>${value}</span>`;
+        return `<span class="${tokenClass(role)}" data-token-index="${index}" data-role="${role}"${unknown}>${value}</span>`;
       }).join('');
       newBox.innerHTML = p.newEq.map((value, index) => {
         const result = index === p.newResultIdx;
@@ -266,7 +267,7 @@ cells.missingNumber = {
         else if (value === '−' || value === '+') role = 'op';
         else if (p.unknown !== 'whole' && index === 0) role = 'whole';
         const attrs = result ? ' data-result aria-label="方框"' : '';
-        return `<span class="missing-token" data-token-index="${index}" data-role="${role}"${attrs}>${value}</span>`;
+        return `<span class="${tokenClass(role)}" data-token-index="${index}" data-role="${role}"${attrs}>${value}</span>`;
       }).join('');
 
       wholeNumber.textContent = '';
@@ -343,6 +344,7 @@ cells.missingNumber = {
         await flyTeachingNumber(source, item.target, signal);
         if (signal.aborted) return false;
         item.target.textContent = value;
+        item.target.setAttribute('data-solved', '');
       }
       diagram.setAttribute('aria-label', diagramLabel(p, false));
       return true;

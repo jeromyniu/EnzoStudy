@@ -1,5 +1,5 @@
-function numberBondNumber(value = '') {
-  return `<span class="number-bond-number">${value}</span>`;
+function numberBondNumber(value = '', { lecture = false } = {}) {
+  return `<span class="number-bond-number${lecture ? ' lecture-number' : ''}">${value}</span>`;
 }
 
 // The exercise can pass an input in place of any of the three number tiles.

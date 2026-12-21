@@ -1,10 +1,10 @@
 const commutativeEquation = name => `
   <p class="ten-total commutative-equation" id="commutative-${name}-equation">
-    <span class="commutative-number" data-addend>?</span>
+    <span class="commutative-number lecture-number" data-addend>?</span>
     <span>+</span>
-    <span class="commutative-number" data-addend>?</span>
+    <span class="commutative-number lecture-number" data-addend>?</span>
     <span>=</span>
-    <span class="commutative-number" data-total>?</span>
+    <span class="commutative-number lecture-number" data-total>?</span>
   </p>
 `;
 

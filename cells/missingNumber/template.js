@@ -19,7 +19,7 @@ cellTemplates.missingNumber = lectureTemplate(CELL_CONFIG.missingNumber.title, {
             <div class="missing-whole-quantity" id="missing-whole-quantity">
               <div class="missing-whole-dots" id="missing-whole-dots" aria-hidden="true"></div>
               <span class="missing-role-label" id="missing-whole-label">全部（一共）</span>
-              <span class="number-bond-number" id="missing-whole-number"></span>
+              <span class="number-bond-number lecture-number" id="missing-whole-number"></span>
             </div>
           </div>
           <svg class="number-bond-branches" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -27,12 +27,12 @@ cellTemplates.missingNumber = lectureTemplate(CELL_CONFIG.missingNumber.title, {
           </svg>
           <div class="number-bond-parts">
             <div class="missing-part" id="missing-left-part">
-              <span class="number-bond-number" id="missing-left-number"></span>
+              <span class="number-bond-number lecture-number" id="missing-left-number"></span>
               <span class="missing-role-label">部分</span>
               <div class="missing-part-dots" id="missing-left-dots" aria-hidden="true"></div>
             </div>
             <div class="missing-part" id="missing-right-part">
-              <span class="number-bond-number" id="missing-right-number"></span>
+              <span class="number-bond-number lecture-number" id="missing-right-number"></span>
               <span class="missing-role-label">部分</span>
               <div class="missing-part-dots" id="missing-right-dots" aria-hidden="true"></div>
             </div>

@@ -8,15 +8,19 @@
   place-items: center;
   width: 50px;
   height: 46px;
-  border: 2px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--surface-inset);
-  color: var(--text-body);
   font-size: 23px;
   font-weight: 700;
 }
 
-.number-bond-whole .number-bond-number {
+/* 未接入讲台数字格控件的分合图数字保留原视觉（练习页等）。 */
+.number-bond-number:not(.lecture-number) {
+  border: 2px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--text-body);
+}
+
+.number-bond-whole .number-bond-number:not(.lecture-number) {
   background: var(--section-soft);
 }
 

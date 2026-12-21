@@ -224,6 +224,15 @@ async function testPages() {
   check(exchange.querySelector('input').matches('.selected') && !exchangeScore(), '交换律换题选中首空');
 
   const combined = await visit('comprehensive');
+  const bondKnown = [...combined.querySelectorAll('.split-grid .number-bond-number')];
+  const bondInputs = [...combined.querySelectorAll('.split-grid .ans-input')];
+  check(bondKnown.length === 12 && bondInputs.length === 6 &&
+    bondKnown.every(node => !node.classList.contains('lecture-number') &&
+      getComputedStyle(node).borderTopWidth === '2px' &&
+      getComputedStyle(node).borderTopStyle === 'solid' &&
+      getComputedStyle(node).borderRadius === '6px') &&
+    bondInputs.every(node => node.offsetHeight > 0),
+    '练习页分合图已知数字保留原样式且不接入讲台控件');
   const answerWith = value => {
     const button = [...combined.querySelectorAll('.key, .op-key')].find(key => key.textContent === String(value));
     check(button && !button.disabled, '键盘可输入 ' + value);
@@ -1201,6 +1210,14 @@ async function testPages() {
     '补上缺的数默认步标签');
   check(mTokens().length === 5 && mEqText() === '? + 4 = 9' && mTokens()[0].getAttribute('aria-label') === '问号',
     '补上缺的数默认算式');
+  check(mTokens().every(token => token.classList.contains('lecture-number')) &&
+    mTokens().filter(token => token.dataset.role === 'op' || token.dataset.role === 'eq')
+      .every(token => token.classList.contains('lecture-number--plain')) &&
+    ['#missing-whole-number', '#missing-left-number', '#missing-right-number']
+      .every(selector => mPart(selector).classList.contains('lecture-number')) &&
+    getComputedStyle(mPart('#missing-left-number')).outlineStyle === 'none' &&
+    getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'dashed',
+    '补上缺的数数字格接入讲台数字格控件且初始不显示外圈');
   check(mSay().includes('先看这道题') && mDiagramLabel() === '绿框和蓝框，还没有填数' &&
     getComputedStyle(mPart('.missing-new-card')).visibility === 'hidden' && !mPart('#missing-check'),
     '补上缺的数默认图示与旁白');
@@ -1243,17 +1260,42 @@ async function testPages() {
   check(mStep() === '2' && mTokens()[4].dataset.role === 'whole' && mTokens()[0].dataset.role === 'part' &&
     mTokens()[2].dataset.role === 'part' && mSay().includes('等号后面的 9 是合完的总数') &&
     mDiagramLabel() === '绿框是全部，两个蓝框是两份', '补上缺的数第 2 步找全部');
+  check(getComputedStyle(mPart('#missing-left-number')).outlineStyle === 'dashed' &&
+    getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'dashed' &&
+    !mPart('#missing-right-number').hasAttribute('data-solved') &&
+    getComputedStyle(mPart('#missing-right-number')).borderTopStyle === 'dashed' &&
+    getComputedStyle(mTokens()[0]).borderTopStyle === 'dashed' &&
+    getComputedStyle(mTokens()[0]).color !== getComputedStyle(mTokens()[4]).color,
+    '补上缺的数揭晓角色后空白格为彩色虚线并出现外圈');
   mPart('#missing-next').click();
   await waitFor(() => mStep() === '3' && mPart('#missing-whole-number').textContent === '9' &&
     mPart('#missing-left-number').textContent === '?' && mPart('#missing-right-number').textContent === '4' &&
     !mPart('#missing-next').classList.contains('disabled'), '补上缺的数第 1 题第 3 步');
   check(mSay() === '③ 请进框里：绿框里是 9，左边的蓝框是问号，右边的蓝框是 4。',
     '补上缺的数第 3 步旁白按图上位置');
+  check(mPart('#missing-whole-number').hasAttribute('data-solved') &&
+    mPart('#missing-right-number').hasAttribute('data-solved') &&
+    !mPart('#missing-left-number').hasAttribute('data-solved') &&
+    getComputedStyle(mPart('#missing-whole-number')).borderTopStyle === 'solid' &&
+    getComputedStyle(mPart('#missing-right-number')).borderTopStyle === 'solid' &&
+    getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'dashed' &&
+    getComputedStyle(mPart('#missing-left-number')).outlineStyle === 'dashed',
+    '补上缺的数第 3 步已知数字落稳后转实线，未知格保留虚线外圈');
+  const blueFlight = document.createElement('span');
+  blueFlight.className = 'teaching-number-flight';
+  mPart('#missing-right-number').appendChild(blueFlight);
+  check(getComputedStyle(blueFlight).color === getComputedStyle(mPart('#missing-right-number')).color &&
+    getComputedStyle(blueFlight).color === getComputedStyle(mTokens()[2]).color,
+    '补上缺的数蓝格飞行副本继承蓝色字色');
+  blueFlight.remove();
   mPart('#missing-next').click();
   check(mStep() === '4' && mPhase() === '4a' && mNewText() === '9 − 4 = □' && mEqText() === '? + 4 = 9' &&
     mSay().includes('问号在蓝框') && !mSay().includes('5') && mNewTokens()[4].getAttribute('aria-label') === '方框' &&
     mNewTokens()[4].dataset.role === 'result' && !mNewText().includes('5') && !mDiagramLabel().includes('5'),
     '补上缺的数第 4 步先提问不报答案');
+  check(getComputedStyle(mNewTokens()[4]).borderTopStyle === 'dashed' &&
+    getComputedStyle(mNewTokens()[4]).boxShadow === 'none',
+    '补上缺的数结果格未落位前保持虚线且无柔光');
   check(mNewTokens()[0].dataset.role === 'whole' && mNewTokens()[2].dataset.role === 'part' &&
     getComputedStyle(mNewTokens()[0]).backgroundColor === getComputedStyle(mTokens()[4]).backgroundColor &&
     getComputedStyle(mNewTokens()[0]).color === getComputedStyle(mTokens()[4]).color &&
@@ -1270,12 +1312,22 @@ async function testPages() {
   await waitFor(() => mPhase() === '4d', '第 1 题 4d');
   check(mNewText() === '9 − 4 = 5' && mNewTokens()[4].hasAttribute('data-solved') && mNewTokens()[4].dataset.role === 'part' &&
     mEqText() === '? + 4 = 9', '补上缺的数第 4 步圆点落稳后揭晓');
+  check(getComputedStyle(mNewTokens()[4]).borderTopStyle === 'solid' &&
+    getComputedStyle(mNewTokens()[4]).boxShadow === 'none' &&
+    !mPart('#missing-left-number').hasAttribute('data-solved') &&
+    getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'dashed',
+    '补上缺的数新算式结果先转实线且无柔光，分合图目标等待落位');
   await waitFor(() => mPhase() === '4e', '第 1 题 4e');
   check(mNewText() === '9 − 4 = 5' && mEqText() === '? + 4 = 9' && mTokens()[0].textContent === '?' &&
     !mTokens()[0].hasAttribute('data-solved') &&
     mPart('#missing-left-number').textContent === '5' && mPart('#missing-left-number').hasAttribute('data-solved') &&
     mDiagramLabel() === '绿框是 9，左边的蓝框是 5，右边的蓝框是 4',
     '补上缺的数先更新分合图再从分合图飞回原式');
+  check(getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'solid' &&
+    getComputedStyle(mPart('#missing-left-number')).boxShadow !== 'none' &&
+    getComputedStyle(mTokens()[0]).borderTopStyle === 'dashed' &&
+    getComputedStyle(mTokens()[0]).boxShadow === 'none',
+    '补上缺的数答案落到分合图后仅目标格有柔光，原题仍为虚线');
   await waitFor(() => mTokens()[0].querySelector('.teaching-number-flight'), '原题收到从分合图飞来的数字');
   check(mTokens()[0].hasAttribute('data-unknown') && mTokens()[0].getAttribute('aria-label') === '问号' &&
     !mTokens()[0].hasAttribute('data-solved') &&
@@ -1292,6 +1344,10 @@ async function testPages() {
     mDots('#missing-whole-dots') === 0 && mDots('#missing-left-dots') === 5 && mDots('#missing-right-dots') === 4 &&
     mPart('#missing-next').textContent === '从头看' && mPart('#missing-play').textContent === '连续重播' &&
     mParts('.missing-step')[3].dataset.state === 'active', '补上缺的数第 1 题完成态');
+  check(getComputedStyle(mTokens()[0]).borderTopStyle === 'solid' &&
+    getComputedStyle(mTokens()[0]).boxShadow === 'none' &&
+    getComputedStyle(mPart('#missing-left-number')).boxShadow !== 'none',
+    '补上缺的数原题回填后转实线，柔光只留在分合图目标格');
 
   mPart('#missing-play').click();
   check(mPart('#missing-next').classList.contains('disabled') && mPart('#missing-play').classList.contains('disabled') &&
@@ -1306,6 +1362,16 @@ async function testPages() {
     getComputedStyle(mPart('.missing-new-card')).visibility === 'hidden' &&
     mPart('#missing-next').textContent === '下一步' && mPart('#missing-play').textContent === '连续播放',
     '补上缺的数从头看只复位当前题');
+  check(['#missing-whole-number', '#missing-left-number', '#missing-right-number'].every(selector =>
+    mPart(selector).textContent === '' && !mPart(selector).hasAttribute('data-solved') &&
+    getComputedStyle(mPart(selector)).borderTopStyle === 'dashed' &&
+    getComputedStyle(mPart(selector)).outlineStyle === 'none' &&
+    getComputedStyle(mPart(selector)).boxShadow === 'none') &&
+    mTokens().filter(token => /^\d$/.test(token.textContent)).every(token =>
+      getComputedStyle(token).borderTopStyle === 'solid') &&
+    getComputedStyle(mTokens()[0]).borderTopStyle === 'dashed' &&
+    getComputedStyle(mTokens()[0]).color !== getComputedStyle(mTokens()[2]).color,
+    '补上缺的数重置后与首次展示一致，分合图清空且无外圈或柔光残留');
 
   mPart('#missing-play').click();
   check(mPart('#missing-next').classList.contains('disabled') && mPart('#missing-play').getAttribute('aria-disabled') === 'true',
@@ -1394,6 +1460,14 @@ async function testPages() {
     mPart('#missing-right-number').textContent === '2' && mPart('#missing-whole-number').textContent === '?' &&
     !mPart('#missing-next').classList.contains('disabled'), '第 10 题第 3 步');
   check(mSay() === '③ 请进框里：绿框里是问号，左边的蓝框是 4，右边的蓝框是 2。', '补上缺的数第 10 题第 3 步旁白');
+  check(mPart('#missing-left-number').hasAttribute('data-solved') &&
+    mPart('#missing-right-number').hasAttribute('data-solved') &&
+    !mPart('#missing-whole-number').hasAttribute('data-solved') &&
+    getComputedStyle(mPart('#missing-left-number')).borderTopStyle === 'solid' &&
+    getComputedStyle(mPart('#missing-right-number')).borderTopStyle === 'solid' &&
+    getComputedStyle(mPart('#missing-whole-number')).borderTopStyle === 'dashed' &&
+    getComputedStyle(mPart('#missing-whole-number')).outlineStyle === 'dashed',
+    '补上缺的数求全部：两个蓝格先落位转实线，绿色整体格保留虚线外圈');
   mPart('#missing-next').click();
   check(mPhase() === '4a' && mNewText() === '4 + 2 = □' && mSay().includes('问号在绿框'), '补上缺的数第 10 题 4a');
   check(mNewTokens()[0].dataset.role === 'part' && mNewTokens()[2].dataset.role === 'part' &&
@@ -1463,6 +1537,24 @@ async function testPages() {
     fiveLeftLabel.right <= fiveRightLabel.left && fiveLeft.width > 0 && fiveRight.width > 0,
     '补上缺的数两个部分都是 5 时不重叠');
   window.requestAnimationFrame = originalRequestAnimationFrame;
+
+  const comm = await visit('commutativeAddition');
+  const commNums = [...comm.querySelectorAll('.commutative-equation .commutative-number')];
+  check(commNums.length === 9 && commNums.every(node => node.classList.contains('lecture-number') &&
+    getComputedStyle(node).borderTopWidth === '2px' && getComputedStyle(node).borderTopStyle === 'dashed' &&
+    getComputedStyle(node).borderRadius === '8px'),
+    '加法交换律数字格接入讲台数字格控件');
+  const [commGreen, , commBlue] = commNums;
+  commGreen.dataset.color = 'green';
+  commBlue.dataset.color = 'blue';
+  check(getComputedStyle(commGreen).borderTopStyle === 'solid' &&
+    getComputedStyle(commGreen).backgroundColor === getComputedStyle(comm.querySelector('.commutative-whole')).backgroundColor &&
+    getComputedStyle(commBlue).borderTopStyle === 'solid' &&
+    getComputedStyle(commBlue).backgroundColor !== getComputedStyle(commGreen).backgroundColor &&
+    getComputedStyle(commBlue).color !== getComputedStyle(commGreen).color,
+    '加法交换律数字格按绿蓝角色切换实线浅底');
+  delete commGreen.dataset.color;
+  delete commBlue.dataset.color;
 
   const originalSudoku = await visit('sudoku');
   originalSudoku.getElementById('restartBtn').click();

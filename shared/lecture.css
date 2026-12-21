@@ -63,6 +63,52 @@
 
 .ten-unknown { color: var(--diagram-placeholder); }
 
+/* 讲台数字格控件：外观由变量驱动，各页用现有状态选择器赋值变量。 */
+.lecture-number {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  text-align: center;
+  min-inline-size: 0;
+  border: var(--ln-border-width, 2px) var(--ln-border-style, dashed) var(--ln-border-color, var(--border-strong));
+  border-radius: var(--ln-radius, 8px);
+  background: var(--ln-bg, var(--surface-card));
+  color: var(--ln-ink, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  outline: var(--ln-mark-outline, none);
+  outline-offset: 3px;
+  box-shadow: var(--ln-halo, none);
+}
+.lecture-number.lecture-number--plain {
+  --ln-border-color: transparent;
+  --ln-border-style: solid;
+  --ln-bg: transparent;
+  --ln-radius: 0;
+  --ln-ink: var(--text-body);
+  box-shadow: none;
+  outline: none;
+}
+.lecture-number.lecture-number--underline {
+  --ln-border-width: 0;
+  --ln-border-color: transparent;
+  --ln-bg: transparent;
+  --ln-radius: 0;
+  --ln-ink: var(--text-body);
+  box-shadow: none;
+  outline: none;
+}
+button.lecture-number {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.lecture-number[data-drag-over] {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lecture-number > .teaching-number-flight { color: inherit; }
+
 .teaching-number-flight {
   position: absolute;
   z-index: 1;
