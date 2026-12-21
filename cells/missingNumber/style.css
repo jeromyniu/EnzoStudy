@@ -365,7 +365,6 @@
 
 @media (max-width: 360px) {
   .lecture-page:has(.missing-page) {
-    width: calc(100% - 12px);
     padding-inline: 8px;
   }
 

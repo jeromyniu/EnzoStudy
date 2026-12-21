@@ -63,7 +63,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  background: var(--surface-card);
+  background: transparent;
   font-size: clamp(15px, 4vw, 26px);
 }
 
