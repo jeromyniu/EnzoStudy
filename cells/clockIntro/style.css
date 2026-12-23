@@ -1,0 +1,255 @@
+.clock-page {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+/* 默认横向：钟面与环形时间盘并排，读数与开关各占整行；容器过窄时在下方容器查询中改为竖向。 */
+.clock-stage {
+  --clock-size: clamp(180px, min(40cqw, 40vh), 280px);
+  --ring-size: clamp(250px, min(45cqw, 46vh), 320px);
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "clock ring"
+    "readout readout"
+    "controls controls";
+  align-items: center;
+  justify-content: center;
+  justify-items: center;
+  column-gap: clamp(8px, 2cqw, 20px);
+  row-gap: 8px;
+  width: 100%;
+}
+
+.clock-stage .clock {
+  grid-area: clock;
+}
+
+.clock-stage .clock-ring-wrap {
+  grid-area: ring;
+}
+
+.clock-stage .clock-auto-row {
+  grid-area: controls;
+}
+
+.clock-page--no-ring .clock-stage {
+  --clock-size: clamp(220px, min(52cqw, 48vh), 340px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "clock"
+    "readout"
+    "controls";
+}
+
+@container (max-width: 459px) {
+  .clock-stage {
+    --clock-size: clamp(200px, 52cqw, 260px);
+    --ring-size: clamp(250px, min(82cqw, 50vh), 320px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "clock"
+      "readout"
+      "ring"
+      "controls";
+  }
+}
+
+.clock-readout.ten-total {
+  grid-area: readout;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 34rem);
+  height: calc(2.7em + 16px);
+  margin: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  font-size: clamp(16px, 4.2vw, 24px);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.clock-ring-wrap {
+  position: relative;
+  flex: none;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  margin: 0;
+}
+
+.clock-ring-wrap .clock-band {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.clock-ring-wrap .clock-events {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.clock-event-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.clock-event-links line {
+  stroke: var(--border-control);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 用 left/top 减半宽高居中，保留共享按钮 :active 的 scale(.96) 按压反馈，避免按下时位移导致点击丢失 */
+.clock-event {
+  position: absolute;
+  left: calc(var(--x, 50%) - 22px);
+  top: calc(var(--y, 50%) - 22px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface-card);
+  color: var(--text-body);
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.clock-event:active {
+  background: var(--action-secondary-hover);
+}
+
+.clock-event:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.clock-event[aria-pressed="true"] {
+  border-color: var(--section-action-border);
+  background: var(--section-soft);
+  color: var(--section-text);
+}
+
+.clock-event--sky {
+  left: calc(var(--x, 50%) - 16px);
+  top: calc(var(--y, 50%) - 16px);
+  width: 32px;
+  height: 32px;
+  border-width: 1.5px;
+}
+
+.clock-event--sky .clock-event-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.clock-event-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.clock-auto-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  width: 100%;
+  min-height: 34px;
+}
+
+.clock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 3px 10px 3px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-body);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.clock-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--border-control);
+}
+
+.clock-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface-card);
+}
+
+.clock-switch[aria-checked="true"] .clock-switch-track {
+  background: var(--success);
+}
+
+.clock-switch[aria-checked="true"] .clock-switch-thumb {
+  left: 21px;
+}
+
+.clock-switch:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.clock-switch:disabled .clock-switch-track {
+  background: var(--border-disabled);
+}
+
+.clock-switch:disabled .clock-switch-thumb {
+  background: var(--surface-inset);
+}
+
+/* 外层活动环：每件事一个颜色（令牌定义在 shared/theme.css） */
+.day-band-segment--breakfast {
+  stroke: var(--clock-activity-breakfast);
+}
+
+.day-band-segment--school {
+  stroke: var(--clock-activity-school);
+}
+
+.day-band-segment--lunch {
+  stroke: var(--clock-activity-lunch);
+}
+
+.day-band-segment--dinner {
+  stroke: var(--clock-activity-dinner);
+}
+
+.day-band-segment--sleep {
+  stroke: var(--clock-activity-sleep);
+}

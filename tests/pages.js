@@ -1582,6 +1582,728 @@ async function testPages() {
   key('3');
   check(replay.querySelectorAll('.cell')[2].textContent === '3', '重玩后可正常答题');
 
+  // ----- ClockCore 纯时间模型 -----
+  {
+    const near = (a, b) => Math.abs(a - b) < 1e-6;
+    check(ClockCore.normalize(-1) === 86399 && ClockCore.normalize(86401) === 1 && ClockCore.normalize(90000) === 3600, 'ClockCore.normalize 跨日归一');
+    const angle7 = ClockCore.angles(7 * 3600);
+    const angle71530 = ClockCore.angles(7 * 3600 + 15 * 60 + 30);
+    check(near(angle7.hour, 210) && near(angle7.minute, 0) && near(angle7.second, 0) &&
+      near(angle71530.hour, 217.75) && near(angle71530.minute, 93) && near(angle71530.second, 180), 'ClockCore.angles 三针角度');
+    check(ClockCore.rotateMinute(7 * 3600, 30) === 7 * 3600 + 300 && ClockCore.rotateMinute(7 * 3600, -30) === 7 * 3600 - 300 &&
+      ClockCore.rotateSecond(7 * 3600, 360) === 7 * 3600 + 60 && ClockCore.rotateSecond(7 * 3600, -360) === 7 * 3600 - 60, 'ClockCore 拨针换算');
+    check(ClockCore.magnetMinute(7 * 3600 + 20) === 7 * 3600 && ClockCore.magnetMinute(7 * 3600 + 59 * 60) === 8 * 3600 &&
+      ClockCore.magnetMinute(7 * 3600 + 58 * 60 + 59) === 7 * 3600 + 58 * 60 + 59 && ClockCore.magnetMinute(7 * 3600 + 60) === 7 * 3600 &&
+      ClockCore.magnetMinute(7 * 3600 + 61) === 7 * 3600 + 61, 'ClockCore.magnetMinute 整点前后吸附');
+    check(ClockCore.snapHour(6 * 3600 + 30 * 60, 45) === 8 * 3600 && ClockCore.snapHour(6 * 3600 + 30 * 60, -45) === 5 * 3600 &&
+      ClockCore.snapHour(7 * 3600, 360) === 19 * 3600 && ClockCore.snapHour(6 * 3600 + 30 * 60, 10) === 7 * 3600 &&
+      ClockCore.snapHour(6 * 3600 + 30 * 60, -10) === 6 * 3600, 'ClockCore.snapHour 正反拨与整圈');
+    check(ClockCore.period(0) === '午夜' && ClockCore.period(1) === '凌晨' && ClockCore.period(5 * 3600 + 59 * 60 + 59) === '凌晨' &&
+      ClockCore.period(6 * 3600) === '早上' && ClockCore.period(8 * 3600 + 59 * 60 + 59) === '早上' && ClockCore.period(9 * 3600) === '上午' &&
+      ClockCore.period(10 * 3600 + 59 * 60 + 59) === '上午' && ClockCore.period(11 * 3600) === '中午' && ClockCore.period(12 * 3600 + 59 * 60 + 59) === '中午' &&
+      ClockCore.period(13 * 3600) === '下午' && ClockCore.period(17 * 3600 + 59 * 60 + 59) === '下午' && ClockCore.period(18 * 3600) === '晚上' &&
+      ClockCore.period(23 * 3600 + 59 * 60 + 59) === '晚上', 'ClockCore.period 时段边界');
+    check(ClockCore.describe(0) === '午夜 12 时' && ClockCore.describe(7 * 3600) === '早上 7 时' &&
+      ClockCore.describe(7 * 3600 + 15 * 60 + 30) === '早上 7 时 15 分 30 秒' && ClockCore.describe(10 * 3600) === '上午 10 时' &&
+      ClockCore.describe(12 * 3600) === '中午 12 时' && ClockCore.describe(19 * 3600) === '晚上 7 时' &&
+      ClockCore.describe(7 * 3600 + 10) === '早上 7 时 10 秒', 'ClockCore.describe 读数文本');
+    check(!ClockCore.isDay(5 * 3600 + 59 * 60 + 59) && ClockCore.isDay(6 * 3600) && ClockCore.isDay(17 * 3600 + 59 * 60 + 59) &&
+      !ClockCore.isDay(18 * 3600), 'ClockCore.isDay 昼夜边界');
+    check(near(ClockCore.ringAngle(6 * 3600), 0) && near(ClockCore.ringAngle(7 * 3600), 15) &&
+      near(ClockCore.ringAngle(12 * 3600), 90) && near(ClockCore.ringAngle(18 * 3600), 180) &&
+      near(ClockCore.ringAngle(0), 270), 'ClockCore.ringAngle 环形时间盘角度');
+    const ringNormal = ClockCore.layoutRingMarkers([
+      {id: 'sleep', at: 21 * 3600}, {id: 'school', at: 8 * 3600}, {id: 'lunch', at: 12 * 3600},
+      {id: 'breakfast', at: 7 * 3600}, {id: 'dinner', at: 19 * 3600}
+    ], {size: 250});
+    const markerPx = marker => {
+      const radians = marker.angleDeg * Math.PI / 180;
+      return {x: Math.sin(radians) * marker.radius / 100 * 250, y: -Math.cos(radians) * marker.radius / 100 * 250};
+    };
+    const pairDistance = (a, b) => {
+      const pa = markerPx(a), pb = markerPx(b);
+      return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+    };
+    check([0, 1, 2, 4].every(index => ringNormal[index].lane === 0 && ringNormal[index].radius === 39 && !ringNormal[index].linked) &&
+      ringNormal[3].lane === 1 && ringNormal[3].radius === 9.5 && ringNormal[3].linked &&
+      ringNormal.every((marker, index) => ringNormal.slice(index + 1).every(other => pairDistance(marker, other) >= 46)),
+      '上学、午饭、晚饭、睡觉留在活动主环，早饭因与上学相邻 1 小时退到内圈 9.5% 并保持间距');
+    const ringClose = ClockCore.layoutRingMarkers([
+      {id: 'a', at: 7 * 3600}, {id: 'b', at: 7 * 3600 + 30 * 60}
+    ], {size: 250});
+    check(ringClose[0].lane === 0 && ringClose[0].radius === 39 && !ringClose[0].linked &&
+      ringClose[1].lane === 1 && ringClose[1].radius === 9.5 && ringClose[1].linked &&
+      pairDistance(ringClose[0], ringClose[1]) >= 46,
+      '时间相近的两个事件自动错层并保持 46px 间距');
+  }
+
+  // ----- mountClock 独立组件：分针慢拖、预览/确认/取消、时针立即提交与自动走秒互斥 -----
+  {
+    const near = (a, b) => Math.abs(a - b) < 1e-6;
+    const circular = degrees => ((degrees % 360) + 360) % 360;
+    let pointerSeq = 200;
+    const nextPointerId = () => ++pointerSeq;
+    const clockEvents = [];
+    const standaloneHost = document.createElement('div');
+    standaloneHost.style.cssText = 'position:fixed;left:10px;top:10px;width:200px;height:200px;z-index:100;';
+    const standaloneFace = document.createElement('div');
+    standaloneFace.style.cssText = 'width:200px;height:200px;';
+    standaloneHost.append(standaloneFace);
+    document.body.append(standaloneHost);
+    const standaloneClock = mountClock(standaloneFace, {
+      time: 7 * 3600,
+      onTimeChange: payload => clockEvents.push(payload)
+    });
+    const standaloneHour = standaloneFace.querySelector('.clock-hand--hour');
+    const standaloneMinute = standaloneFace.querySelector('.clock-hand--minute');
+    const standaloneSecond = standaloneFace.querySelector('.clock-hand--second');
+    const standaloneAngle = hand => parseFloat(hand.style.getPropertyValue('--angle'));
+    const standalonePoint = (degrees, ratio = 0.2) => {
+      const rect = standaloneFace.getBoundingClientRect();
+      const radius = rect.width * ratio;
+      const radians = degrees * Math.PI / 180;
+      return {x: rect.left + rect.width / 2 + Math.sin(radians) * radius, y: rect.top + rect.height / 2 - Math.cos(radians) * radius};
+    };
+    const fireStandalone = (target, type, point, pointerId) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, composed: true, cancelable: true, isPrimary: true, button: 0,
+      buttons: type === 'pointerup' ? 0 : 1, pointerId, clientX: point.x, clientY: point.y
+    }));
+
+    // 分针慢拖：每次移动 1°、3°、6°、30°，顺转与反转各一整圈；磁吸只影响预览，不吞累计角度。
+    for (const step of [1, 3, 6, 30]) {
+      for (const direction of [1, -1]) {
+        standaloneClock.setTime(7 * 3600, {source: 'reset'});
+        clockEvents.length = 0;
+        const pointerId = nextPointerId();
+        fireStandalone(standaloneMinute, 'pointerdown', standalonePoint(0), pointerId);
+        let progressed = false;
+        for (let degrees = step; degrees <= 360; degrees += step) {
+          fireStandalone(window, 'pointermove', standalonePoint(direction * degrees), pointerId);
+          if (degrees > 6 && degrees < 60) {
+            const latest = clockEvents[clockEvents.length - 1];
+            if (latest && latest.phase === 'preview' && direction > 0 &&
+              latest.time > 7 * 3600 && latest.time < 7 * 3600 + 600) progressed = true;
+            if (latest && latest.phase === 'preview' && direction < 0 &&
+              latest.time < 7 * 3600 && latest.time > 7 * 3600 - 600) progressed = true;
+          }
+        }
+        fireStandalone(window, 'pointerup', standalonePoint(direction * 360), pointerId);
+        const commits = clockEvents.filter(item => item.phase === 'commit' && item.source === 'minute');
+        const expected = direction > 0 ? 8 * 3600 : 6 * 3600;
+        const expectedHourAngle = direction > 0 ? 240 : 180;
+        check(progressed && near(standaloneClock.time, expected) && commits.length === 1 && near(commits[0].time, expected) &&
+          circular(standaloneAngle(standaloneMinute)) < 0.01 && near(circular(standaloneAngle(standaloneHour)), expectedHourAngle),
+          '分针慢拖 ' + step + '° ' + (direction > 0 ? '顺转' : '反转') + '整圈');
+      }
+    }
+
+    // 预览不改正式 T；取消恢复起点。
+    standaloneClock.setTime(7 * 3600, {source: 'reset'});
+    clockEvents.length = 0;
+    let pointerId = nextPointerId();
+    fireStandalone(standaloneMinute, 'pointerdown', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(90), pointerId);
+    check(near(standaloneClock.time, 7 * 3600) && clockEvents.some(item => item.phase === 'preview' && near(item.time, 7 * 3600 + 15 * 60)) &&
+      near(circular(standaloneAngle(standaloneMinute)), 90), '分针预览联动钟面但不改正式 T');
+    fireStandalone(window, 'pointercancel', standalonePoint(90), pointerId);
+    check(near(standaloneClock.time, 7 * 3600) && clockEvents[clockEvents.length - 1].phase === 'cancel' &&
+      circular(standaloneAngle(standaloneMinute)) < 0.01 && near(circular(standaloneAngle(standaloneHour)), 210), '取消分针拖动恢复起点');
+
+    // 轻点分针（未拖动）：即使处于整点磁吸范围内，也不改时间、不触发预览或确认。
+    standaloneClock.setTime(7 * 3600 + 10, {source: 'reset'});
+    clockEvents.length = 0;
+    pointerId = nextPointerId();
+    fireStandalone(standaloneMinute, 'pointerdown', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointerup', standalonePoint(0), pointerId);
+    check(near(standaloneClock.time, 7 * 3600 + 10) && clockEvents.length === 0, '轻点分针在整点磁吸范围内不改时间');
+    standaloneClock.setTime(7 * 3600 + 59 * 60 + 30, {source: 'reset'});
+    clockEvents.length = 0;
+    pointerId = nextPointerId();
+    fireStandalone(standaloneMinute, 'pointerdown', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointerup', standalonePoint(0), pointerId);
+    check(near(standaloneClock.time, 7 * 3600 + 59 * 60 + 30) && clockEvents.length === 0, '轻点在下一整点前一分钟内也不改时间');
+
+    // 外部预览后确认值等于正式 T：仍需重绘恢复显示并发出唯一 commit。
+    standaloneClock.setTime(7 * 3600, {source: 'reset'});
+    clockEvents.length = 0;
+    standaloneClock.beginExternalGesture('band');
+    standaloneClock.previewTime(7 * 3600 + 180, {source: 'band'});
+    check(near(standaloneClock.time, 7 * 3600) && clockEvents.some(item => item.phase === 'preview'), '外部预览不改正式 T');
+    standaloneClock.setTime(7 * 3600, {source: 'band'});
+    standaloneClock.endExternalGesture('band');
+    check(clockEvents.filter(item => item.phase === 'commit').length === 1 && clockEvents[clockEvents.length - 1].time === 7 * 3600 &&
+      near(circular(standaloneAngle(standaloneMinute)), 0), '终值等于正式 T 仍重绘恢复并确认');
+
+    // 预览后回到起点松手：终值与起点相同，不重复确认，但手势收尾后自动走秒能恢复。
+    standaloneClock.setTime(6 * 3600 + 30 * 60, {source: 'reset'});
+    standaloneClock.setAutoSeconds(true);
+    clockEvents.length = 0;
+    pointerId = nextPointerId();
+    fireStandalone(standaloneMinute, 'pointerdown', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(90), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointerup', standalonePoint(0), pointerId);
+    check(clockEvents.filter(item => item.phase === 'commit').length === 0 && near(standaloneClock.time, 6 * 3600 + 30 * 60),
+      '同值确认不重复发出 commit');
+    await delay(1100);
+    check(near(standaloneClock.time, 6 * 3600 + 30 * 60 + 1), '同值确认后手势收尾并恢复自动走秒');
+    standaloneClock.setAutoSeconds(false);
+
+    // 时针松手立即确认，收拢动画只是表现层；100ms 后点晚饭，旧动画不得覆盖新时刻。
+    standaloneClock.setTime(7 * 3600 + 15 * 60, {source: 'reset'});
+    clockEvents.length = 0;
+    pointerId = nextPointerId();
+    fireStandalone(standaloneHour, 'pointerdown', standalonePoint(217.5), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(232.5), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(247.5), pointerId);
+    fireStandalone(window, 'pointerup', standalonePoint(247.5), pointerId);
+    check(near(standaloneClock.time, 8 * 3600) && clockEvents.filter(item => item.phase === 'commit' && item.source === 'hour').length === 1,
+      '时针 7:15 拖到 8 立即确认 8:00:00');
+    standaloneClock.setTime(19 * 3600, {source: 'icon'});
+    await delay(260);
+    check(near(standaloneClock.time, 19 * 3600) && near(circular(standaloneAngle(standaloneHour)), 210) &&
+      near(circular(standaloneAngle(standaloneMinute)), 0) && near(circular(standaloneAngle(standaloneSecond)), 0),
+      '旧收拢动画不会覆盖后续点击晚饭');
+
+    // 时针整圈：角度按圆周比较（整圈后为 0°），同时断言 T 真实增减 43200 秒。
+    standaloneClock.setTime(7 * 3600, {source: 'reset'});
+    pointerId = nextPointerId();
+    fireStandalone(standaloneHour, 'pointerdown', standalonePoint(210), pointerId);
+    for (const degrees of [240, 270, 300, 330, 0, 30, 60, 90, 120, 150, 180, 210]) {
+      fireStandalone(window, 'pointermove', standalonePoint(degrees), pointerId);
+    }
+    fireStandalone(window, 'pointerup', standalonePoint(210), pointerId);
+    check(near(standaloneClock.time, 19 * 3600) && near(circular(standaloneAngle(standaloneHour)), 210), '时针顺拨一整圈前进 12 小时');
+    pointerId = nextPointerId();
+    fireStandalone(standaloneHour, 'pointerdown', standalonePoint(210), pointerId);
+    for (const degrees of [180, 150, 120, 90, 60, 30, 0, 330, 300, 270, 240, 210]) {
+      fireStandalone(window, 'pointermove', standalonePoint(degrees), pointerId);
+    }
+    fireStandalone(window, 'pointerup', standalonePoint(210), pointerId);
+    check(near(standaloneClock.time, 7 * 3600) && near(circular(standaloneAngle(standaloneHour)), 210), '时针逆拨一整圈退回 12 小时');
+
+    // 自动走秒与外部手势互斥：时间带拖动期间自动走秒不得改动时刻或预览。
+    standaloneClock.setTime(6 * 3600 + 59 * 60 + 59, {source: 'reset'});
+    standaloneClock.setAutoSeconds(true);
+    await delay(1100);
+    check(near(standaloneClock.time, 7 * 3600), '自动走秒到 7 时');
+    standaloneClock.beginExternalGesture('band');
+    await delay(1150);
+    check(near(standaloneClock.time, 7 * 3600), '外部手势期间自动走秒暂停');
+    standaloneClock.previewTime(7 * 3600 + 20 * 60, {source: 'band'});
+    standaloneClock.cancelExternalGesture('band');
+    standaloneClock.endExternalGesture('band');
+    check(near(standaloneClock.time, 7 * 3600), '取消外部预览不改正式时刻');
+    await delay(1100);
+    check(near(standaloneClock.time, 7 * 3600 + 1), '外部手势结束后恢复自动走秒');
+    standaloneClock.setPaused(true);
+    await delay(1100);
+    check(near(standaloneClock.time, 7 * 3600 + 1), '暂停后自动走秒停止');
+    standaloneClock.setPaused(false);
+    standaloneClock.setAutoSeconds(false);
+
+    // 隐藏秒针：切换隐藏类并拒绝秒针拖动，重新显示后恢复。
+    standaloneClock.setTime(7 * 3600, {source: 'reset'});
+    standaloneClock.setShowSeconds(false);
+    pointerId = nextPointerId();
+    fireStandalone(standaloneSecond, 'pointerdown', standalonePoint(0), pointerId);
+    fireStandalone(window, 'pointermove', standalonePoint(60), pointerId);
+    fireStandalone(window, 'pointerup', standalonePoint(60), pointerId);
+    check(standaloneFace.classList.contains('clock--no-seconds') && near(standaloneClock.time, 7 * 3600), '隐藏秒针后拒绝秒针拖动');
+    standaloneClock.setShowSeconds(true);
+    check(!standaloneFace.classList.contains('clock--no-seconds'), '重新显示秒针移除隐藏类');
+    standaloneHost.remove();
+  }
+
+  // ----- 认识钟表：一天时间带与生活场景 -----
+  const clockRoot = await visit('clockIntro');
+  const clockGet = id => clockRoot.getElementById(id);
+  const clockFace = clockGet('clock');
+  const clockReadoutRaw = () => clockGet('clock-readout').textContent;
+  const clockLiveRaw = () => clockGet('clock-live').textContent;
+  const clockHourHand = clockFace.querySelector('.clock-hand--hour');
+  const clockMinuteHand = clockFace.querySelector('.clock-hand--minute');
+  const clockSecondHand = clockFace.querySelector('.clock-hand--second');
+  const clockHourBar = clockHourHand.querySelector('.clock-hand-bar');
+  const clockMinuteBar = clockMinuteHand.querySelector('.clock-hand-bar');
+  const clockSecondBar = clockSecondHand.querySelector('.clock-hand-bar');
+  const clockHourDot = clockFace.querySelector('.clock-dot--hour');
+  const clockMinuteDot = clockFace.querySelector('.clock-dot--minute');
+  const clockSecondDot = clockFace.querySelector('.clock-dot--second');
+  const clockAngle = hand => parseFloat(hand.style.getPropertyValue('--angle'));
+  const clockDotAngle = dot => parseFloat(dot.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]);
+  const clockCircular = degrees => ((degrees % 360) + 360) % 360;
+  const clockPoint = (degrees, ratio) => {
+    const rect = clockFace.getBoundingClientRect();
+    const radius = rect.width * ratio;
+    const radians = degrees * Math.PI / 180;
+    return {x: rect.left + rect.width / 2 + Math.sin(radians) * radius, y: rect.top + rect.height / 2 - Math.cos(radians) * radius};
+  };
+  const fireClockPointer = (target, type, point, pointerId) => target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, cancelable: true, isPrimary: true, button: 0,
+    buttons: type === 'pointerup' ? 0 : 1, pointerId, clientX: point.x, clientY: point.y
+  }));
+  const clockKey = (node, keyName) => node.dispatchEvent(new KeyboardEvent('keydown', {key: keyName, bubbles: true, cancelable: true}));
+  const clockBand = clockGet('clock-band');
+  const clockRingWrap = clockGet('clock-ring-wrap');
+  const clockEvent = id => clockRoot.querySelector('[data-event="' + id + '"]');
+  const clockPressed = id => [...clockRoot.querySelectorAll('[data-event]')].filter(btn => btn.getAttribute('aria-pressed') === 'true').map(btn => btn.dataset.event).join(',');
+  const clockBandAngle = seconds => ((seconds - 6 * 3600 + 86400) % 86400) / 86400 * 360;
+  const clockBandPoint = seconds => {
+    const rect = clockBand.getBoundingClientRect();
+    const radians = clockBandAngle(seconds) * Math.PI / 180;
+    const radius = Math.min(rect.width, rect.height) * 0.39;
+    return {x: rect.left + rect.width / 2 + Math.sin(radians) * radius, y: rect.top + rect.height / 2 - Math.cos(radians) * radius};
+  };
+  const clockBandCursorAngle = () => parseFloat(clockBand.style.getPropertyValue('--angle'));
+  let clockPointerSeq = 300;
+  const nextClockPointer = () => ++clockPointerSeq;
+
+  check(clockRoot.querySelectorAll('.lecture-page').length === 1 && clockGet('clock-page') &&
+    [...clockRoot.querySelectorAll('button')].length === 12 &&
+    clockRoot.querySelectorAll('[data-event]').length === 7 &&
+    clockBand.getAttribute('role') === 'slider' && clockBand.tabIndex === 0 &&
+    clockGet('clock-show-seconds').getAttribute('role') === 'switch' && clockGet('clock-show-seconds').getAttribute('aria-checked') === 'false' &&
+    clockGet('clock-show-ring').getAttribute('role') === 'switch' && clockGet('clock-show-ring').getAttribute('aria-checked') === 'false' &&
+    clockRoot.querySelector('#clock-auto-row').lastElementChild === clockGet('clock-show-ring') &&
+    clockGet('clock-show-ring').textContent.trim() === '显示事件环' &&
+    clockRingWrap.hidden && clockGet('clock-page').classList.contains('clock-page--no-ring') &&
+    getComputedStyle(clockRingWrap).display === 'none' &&
+    getComputedStyle(clockSecondHand).display === 'none' && getComputedStyle(clockSecondDot).display === 'none' &&
+    clockGet('clock-auto').disabled &&
+    clockFace.querySelectorAll('.clock-hand--hour, .clock-hand--minute, .clock-hand--second').length === 3,
+    '认识钟表默认隐藏事件环与秒针，自动走开关禁用，事件环开关在开关行最右侧');
+  check(['clock-next', 'clock-skip', 'clock-options-toggle', 'clock-new', 'clock-free', 'clock-turn-again', 'clock-replay',
+    'clock-prompt', 'clock-feedback', 'clock-legend', 'clock-progress', 'clock-options', 'clock-context']
+    .every(id => clockRoot.getElementById(id) === null) &&
+    !clockFace.querySelector('.clock-hand--ghost, .clock-direction, .clock-arc') &&
+    !clockFace.hasAttribute('data-mode') && !clockFace.hasAttribute('data-hands') &&
+    clockRoot.querySelector('#clock-auto-row') && clockGet('clock-auto').getAttribute('role') === 'switch',
+    '步骤、提示、选项、进度等旧讲解控件全部移除');
+  const clockNumbers = [...clockFace.querySelectorAll('.clock-number')];
+  check(clockNumbers.length === 12 && clockNumbers.map(node => node.textContent).join(',') === '1,2,3,4,5,6,7,8,9,10,11,12' &&
+    clockNumbers.every(node => node.tagName === 'SPAN' && getComputedStyle(node).pointerEvents === 'none'),
+    '钟面 12 个数字只作展示');
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && clockGet('clock-readout').getAttribute('aria-hidden') === 'true' &&
+    clockLiveRaw() === '早上，吃早饭' &&
+    clockFace.getAttribute('aria-label') === '钟面显示 早上 7 时' &&
+    Math.abs(clockAngle(clockHourHand) - 210) < 0.01 && clockAngle(clockMinuteHand) === 0 && clockAngle(clockSecondHand) === 0 &&
+    Math.abs(clockDotAngle(clockHourDot) - 210) < 0.01 && clockDotAngle(clockMinuteDot) === 0 && clockDotAngle(clockSecondDot) === 0 &&
+    clockPressed('breakfast') === 'breakfast' && clockGet('clock-auto').getAttribute('aria-checked') === 'false' &&
+    clockBand.getAttribute('aria-valuenow') === '60' && clockBand.getAttribute('aria-valuetext') === '早上 7 时',
+    '首次打开显式首绘：早上 7 时吃早饭且时间带与图标同步');
+  const clockDotRing = 110 - Number(clockHourDot.getAttribute('cy'));
+  const clockSecondDotRing = 110 - Number(clockSecondDot.getAttribute('cy'));
+  check(clockDotRing > 99 && clockDotRing < 103 && clockSecondDotRing >= 102 && clockSecondDotRing < 105 &&
+    Number(clockHourDot.getAttribute('r')) > 0 && Number(clockHourDot.getAttribute('r')) < 3.2 &&
+    Number(clockMinuteDot.getAttribute('r')) > 0 && Number(clockMinuteDot.getAttribute('r')) < 3.2 &&
+    Number(clockSecondDot.getAttribute('r')) > 0 && Number(clockSecondDot.getAttribute('r')) < 3.2 &&
+    getComputedStyle(clockHourDot).fill === getComputedStyle(clockHourBar).backgroundColor &&
+    getComputedStyle(clockMinuteDot).fill === getComputedStyle(clockMinuteBar).backgroundColor &&
+    getComputedStyle(clockSecondDot).fill === getComputedStyle(clockSecondBar).backgroundColor &&
+    new Set([getComputedStyle(clockHourDot).fill, getComputedStyle(clockMinuteDot).fill, getComputedStyle(clockSecondDot).fill]).size === 3,
+    '表盘刻度圈有三个同色小圆点');
+  // 默认不展示事件环；打开“显示事件环”后再检查圆环内容与布局。
+  clockGet('clock-show-ring').click();
+  check(clockGet('clock-show-ring').getAttribute('aria-checked') === 'true' && !clockRingWrap.hidden &&
+    !clockGet('clock-page').classList.contains('clock-page--no-ring') &&
+    getComputedStyle(clockRingWrap).display !== 'none', '显示事件环开关可打开圆环');
+  // 后续测试需要秒针可见：打开“显示秒针”，同时恢复“秒针自动走”开关可用。
+  clockGet('clock-show-seconds').click();
+  check(clockGet('clock-show-seconds').getAttribute('aria-checked') === 'true' && !clockGet('clock-auto').disabled &&
+    getComputedStyle(clockSecondHand).display !== 'none' && getComputedStyle(clockSecondDot).display !== 'none',
+    '显示秒针开关可打开秒针与刻度圆点');
+  const clockDaySegment = clockBand.querySelector('.day-band-segment--day');
+  const clockNightSegment = clockBand.querySelector('.day-band-segment--night');
+  const clockTracks = [...clockBand.querySelectorAll('.day-band-base')];
+  const clockSchoolSegments = [...clockBand.querySelectorAll('.day-band-segment--school')];
+  const clockActivityTones = ['breakfast', 'school', 'lunch', 'dinner', 'sleep'];
+  const clockActivityColors = clockActivityTones.map(tone => getComputedStyle(clockBand.querySelector('.day-band-segment--' + tone)).stroke);
+  const clockSegmentWidth = selector => parseFloat(clockBand.querySelector(selector).getAttribute('stroke-dasharray'));
+  const clockEventPercent = (id, axis) => parseFloat(clockEvent(id).style.getPropertyValue(axis));
+  check(clockRingWrap && clockBand.parentElement === clockRingWrap && clockGet('clock-events').parentElement === clockRingWrap &&
+    clockDaySegment && clockNightSegment && clockTracks.length === 2 &&
+    clockTracks.map(track => track.getAttribute('r')).join(',') === '25,39' &&
+    clockTracks.map(track => track.getAttribute('stroke-width')).join(',') === '3.5,4.5' &&
+    clockDaySegment.getAttribute('r') === '25' && clockNightSegment.getAttribute('r') === '25' &&
+    clockSchoolSegments.length === 2 && clockSchoolSegments.every(segment => segment.getAttribute('r') === '39') &&
+    getComputedStyle(clockDaySegment).stroke && getComputedStyle(clockNightSegment).stroke &&
+    getComputedStyle(clockDaySegment).stroke !== getComputedStyle(clockNightSegment).stroke &&
+    new Set(clockActivityColors).size === 5 && clockActivityColors.every(color => color && color !== 'none') &&
+    !clockBand.querySelector('.day-band-segment--sunrise') && !clockBand.querySelector('.day-band-segment--sunset') &&
+    Math.abs(clockSegmentWidth('.day-band-segment--breakfast') - 100 / 48) < 0.01 &&
+    Math.abs(clockSegmentWidth('.day-band-segment--lunch') - 100 / 24) < 0.01 &&
+    Math.abs(clockSegmentWidth('.day-band-segment--sleep') - 100 * 9 / 24) < 0.01 &&
+    Math.abs(clockBandCursorAngle() - 15) < 0.01 &&
+    Math.abs(clockEventPercent('sunrise', '--x') - 50) < 0.01 && Math.abs(clockEventPercent('sunrise', '--y') - 25) < 0.01 &&
+    Math.abs(clockEventPercent('sunset', '--x') - 50) < 0.01 && Math.abs(clockEventPercent('sunset', '--y') - 75) < 0.01 &&
+    clockEvent('sunrise').classList.contains('clock-event--sky') && clockEvent('sunset').classList.contains('clock-event--sky') &&
+    Math.abs(parseFloat(getComputedStyle(clockEvent('sunrise')).width) - 32) < 0.5 &&
+    Math.abs(clockEventPercent('school', '--x') - 69.5) < 0.01 && Math.abs(clockEventPercent('school', '--y') - 16.225) < 0.01 &&
+    Math.abs(clockEventPercent('lunch', '--x') - 89) < 0.01 && Math.abs(clockEventPercent('lunch', '--y') - 50) < 0.01 &&
+    Math.abs(clockEventPercent('dinner', '--x') - 39.906) < 0.01 && Math.abs(clockEventPercent('dinner', '--y') - 87.671) < 0.01 &&
+    Math.abs(clockEventPercent('sleep', '--x') - 22.423) < 0.01 && Math.abs(clockEventPercent('sleep', '--y') - 77.577) < 0.01 &&
+    Math.abs(clockEventPercent('breakfast', '--x') - 52.459) < 0.01 && Math.abs(clockEventPercent('breakfast', '--y') - 40.824) < 0.01 &&
+    clockGet('clock-event-links').querySelectorAll('line').length === 1 &&
+    [...clockRoot.querySelectorAll('[data-event]')].every(button => getComputedStyle(button).transform === 'none'),
+    '同心双环：内环只分昼夜并在 6 时与 18 时放置日出日落小图标，外环用 5 种颜色画活动分段，相近事件自动错层并画出引线');
+
+  const clockPage = clockGet('clock-page');
+  const clockRectWide = clockFace.getBoundingClientRect();
+  const clockRingRectWide = clockRingWrap.getBoundingClientRect();
+  check(Math.abs((clockRectWide.top + clockRectWide.height / 2) - (clockRingRectWide.top + clockRingRectWide.height / 2)) < 1 &&
+    clockRectWide.right <= clockRingRectWide.left + 0.5, '默认横向并排：钟面与环盘中心对齐');
+  clockPage.style.width = '360px';
+  const clockRectNarrow = clockFace.getBoundingClientRect();
+  const clockRingNarrow = clockRingWrap.getBoundingClientRect();
+  check(clockRectNarrow.bottom <= clockRingNarrow.top + 0.5 &&
+    Math.abs((clockRectNarrow.left + clockRectNarrow.width / 2) - (clockRingNarrow.left + clockRingNarrow.width / 2)) < 1,
+    '水平空间不足时改为竖向排列');
+  clockPage.style.removeProperty('width');
+
+  // 真实命中测试：把环盘临时固定到视口内，五个图标中心都必须命中按钮本身。
+  clockRingWrap.style.position = 'fixed';
+  clockRingWrap.style.left = '20px';
+  clockRingWrap.style.top = '20px';
+  clockRingWrap.style.zIndex = '20';
+  const clockIconHit = id => {
+    const button = clockEvent(id);
+    const rect = button.getBoundingClientRect();
+    return clockRoot.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
+  check(['sunrise', 'breakfast', 'school', 'lunch', 'sunset', 'dinner', 'sleep'].every(id => {
+    const hit = clockIconHit(id);
+    return hit && hit.closest('.clock-event') === clockEvent(id);
+  }), '环盘七个图标均可被指针真实命中');
+  clockIconHit('lunch').dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
+  check(clockReadoutRaw() === '太阳 · 中午 12 时 · 吃午饭' && clockPressed('lunch') === 'lunch', '点击命中的午饭图标可定位到 12 时');
+
+  // 游标与外环事件图标同半径：二者重叠时，从游标实际坐标命中的元素开始拖动，仍应拨动时间。
+  for (const [id, at] of [['school', 8 * 3600], ['lunch', 12 * 3600], ['dinner', 19 * 3600], ['sleep', 21 * 3600]]) {
+    clockEvent(id).click();
+    const cursorPoint = clockBandPoint(at);
+    const hit = clockRoot.elementFromPoint(cursorPoint.x, cursorPoint.y);
+    check(hit && hit.closest('.clock-event') === clockEvent(id), '游标与 ' + id + ' 图标重叠（复现遮挡场景）');
+  }
+  clockEvent('lunch').click();
+  const cursorLunchPoint = clockBandPoint(12 * 3600);
+  const cursorLunchHit = clockRoot.elementFromPoint(cursorLunchPoint.x, cursorLunchPoint.y);
+  let cursorDragId = nextClockPointer();
+  cursorLunchHit.dispatchEvent(new PointerEvent('pointerdown', {
+    bubbles: true, composed: true, cancelable: true, isPrimary: true, button: 0, buttons: 1,
+    pointerId: cursorDragId, clientX: cursorLunchPoint.x, clientY: cursorLunchPoint.y
+  }));
+  fireClockPointer(window, 'pointermove', clockBandPoint(17 * 3600), cursorDragId);
+  check(clockReadoutRaw() === '太阳 · 下午 5 时', '从被图标覆盖的游标处按住拖动可预览拨时间');
+  fireClockPointer(window, 'pointerup', clockBandPoint(17 * 3600), cursorDragId);
+  check(clockReadoutRaw() === '太阳 · 下午 5 时' && clockBand.getAttribute('aria-valuetext') === '下午 5 时' &&
+    clockBand.getAttribute('aria-valuenow') === '660', '从图标处拖动松手吸附整点并同步事件环');
+  clockEvent('lunch').dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
+  check(clockReadoutRaw() === '太阳 · 下午 5 时', '从图标拖动后的 click 被吞掉，不会切回午饭');
+  clockEvent('breakfast').click();
+  clockRingWrap.style.removeProperty('position');
+  clockRingWrap.style.removeProperty('left');
+  clockRingWrap.style.removeProperty('top');
+  clockRingWrap.style.removeProperty('z-index');
+
+  clockEvent('sunrise').click();
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 · 日出' && clockPressed('sunrise') === 'sunrise' &&
+    Math.abs(clockBandCursorAngle()) < 0.01 && Math.abs(clockAngle(clockHourHand) - 180) < 0.01,
+    '点日出：早上 6 时，环盘游标回到正上方');
+  clockEvent('sunset').click();
+  check(clockReadoutRaw() === '月亮 · 晚上 6 时 · 日落' && clockPressed('sunset') === 'sunset' &&
+    Math.abs(clockBandCursorAngle() - 180) < 0.01 && Math.abs(clockAngle(clockHourHand) - 180) < 0.01,
+    '点日落：晚上 6 时，环盘游标指向正下方');
+  clockEvent('breakfast').click();
+
+  const clockLayout = clockFace.getBoundingClientRect();
+  const clockSameLayout = () => {
+    const rect = clockFace.getBoundingClientRect();
+    return Math.abs(rect.left - clockLayout.left) < 0.5 && Math.abs(rect.top - clockLayout.top) < 0.5 &&
+      Math.abs(rect.width - clockLayout.width) < 0.5 && Math.abs(rect.height - clockLayout.height) < 0.5;
+  };
+
+  // 早晚两个 7 点：钟面针位相同，时段、场景、游标、图标同步往返。
+  clockEvent('dinner').click();
+  check(clockReadoutRaw() === '月亮 · 晚上 7 时 · 吃晚饭' && clockLiveRaw() === '晚上，吃晚饭' &&
+    clockPressed('dinner') === 'dinner' && Math.abs(clockAngle(clockHourHand) - 210) < 0.01 && clockAngle(clockMinuteHand) === 0 &&
+    clockBand.getAttribute('aria-valuenow') === '780' && clockBand.getAttribute('aria-valuetext') === '晚上 7 时' &&
+    Math.abs(clockBandCursorAngle() - 195) < 0.01 && clockSameLayout(),
+    '点晚饭：晚上 7 时吃晚饭，钟面位置不变');
+  clockEvent('breakfast').click();
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && clockPressed('breakfast') === 'breakfast' &&
+    clockBand.getAttribute('aria-valuenow') === '60' && clockSameLayout(), '点早饭回到早上 7 时');
+
+  // 临时固定到视口内做真实命中测试（无头窗口较矮，钟面中心在折叠线以下）
+  clockFace.style.position = 'fixed';
+  clockFace.style.left = '40px';
+  clockFace.style.top = '60px';
+  clockFace.style.zIndex = '10';
+  const clockHitAt = (degrees, ratio) => {
+    const point = clockPoint(degrees, ratio);
+    return clockRoot.elementFromPoint(point.x, point.y);
+  };
+  check(getComputedStyle(clockSecondHand).pointerEvents === 'auto' &&
+    getComputedStyle(clockMinuteHand).pointerEvents === 'auto' &&
+    getComputedStyle(clockHourHand).pointerEvents === 'auto' &&
+    Number(getComputedStyle(clockHourHand).zIndex) > Number(getComputedStyle(clockMinuteHand).zIndex) &&
+    Number(getComputedStyle(clockMinuteHand).zIndex) > Number(getComputedStyle(clockSecondHand).zIndex) &&
+    clockHitAt(0, 0.2).closest('.clock-hand--minute') === clockMinuteHand &&
+    clockHitAt(0, 0.33).closest('.clock-hand--second') === clockSecondHand,
+    '三根指针整根可拖，重合时针身内段归分针、外段归秒针');
+  clockFace.style.removeProperty('position');
+  clockFace.style.removeProperty('left');
+  clockFace.style.removeProperty('top');
+  clockFace.style.removeProperty('z-index');
+
+  // 拖分针：时针跟随，秒针不动；磁吸只作用于预览，继续拖能离开磁吸。
+  let clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(90, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 15 分 · 吃早饭' && Math.abs(clockAngle(clockMinuteHand) - 90) < 0.01 &&
+    Math.abs(clockAngle(clockHourHand) - 217.5) < 0.01 && clockAngle(clockSecondHand) === 0 &&
+    Math.abs(clockDotAngle(clockMinuteDot) - 90) < 0.01 && Math.abs(clockDotAngle(clockHourDot) - 217.5) < 0.01 &&
+    Math.abs(clockBandCursorAngle() - 18.75) < 0.01 &&
+    clockLiveRaw() === '早上，吃早饭', '拖分针时针跟随、读数与环盘游标实时预览');
+  fireClockPointer(window, 'pointermove', clockPoint(180, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(270, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(355, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 8 时 · 上学' && clockAngle(clockMinuteHand) === 0 && Math.abs(clockAngle(clockHourHand) - 240) < 0.01 && clockPressed('school') === 'school',
+    '分针靠近 12 磁吸整时并进入上学场景');
+  fireClockPointer(window, 'pointermove', clockPoint(370, 0.2), clockId);
+  check(/^太阳 · 早上 8 时 1 分 40 秒 · 上学$/.test(clockReadoutRaw()), '继续拨离开磁吸不丢累计角度');
+  fireClockPointer(window, 'pointerup', clockPoint(370, 0.2), clockId);
+  check(/^太阳 · 早上 8 时 1 分 .* · 上学$/.test(clockReadoutRaw()) && clockPressed('school') === 'school', '分针松手确认');
+  clockEvent('breakfast').click();
+
+  // 拖时针：7:00 顺拨一格到 8:00；顺拨一整圈到晚上 7 时，再逆拨一整圈回早上 7 时。
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(210, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(225, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(240, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(240, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 8 时 · 上学' && clockPressed('school') === 'school' &&
+    Math.abs(clockAngle(clockHourHand) - 240) < 0.01 && clockAngle(clockMinuteHand) === 0 && clockAngle(clockSecondHand) === 0 &&
+    Math.abs(clockBandCursorAngle() - 30) < 0.01, '时针顺拨一格到早上 8 时并归零分秒，环盘游标同步且显示上学');
+  clockEvent('breakfast').click();
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(210, 0.2), clockId);
+  for (const degrees of [240, 270, 300, 330, 0, 30, 60, 90, 120, 150, 180, 210]) {
+    fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  }
+  fireClockPointer(window, 'pointerup', clockPoint(210, 0.2), clockId);
+  check(clockReadoutRaw() === '月亮 · 晚上 7 时 · 吃晚饭' && clockPressed('dinner') === 'dinner' &&
+    Math.abs(clockAngle(clockHourHand) - 210) < 0.01 && clockAngle(clockMinuteHand) === 0, '时针顺拨一整圈到晚上 7 时');
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(210, 0.2), clockId);
+  for (const degrees of [180, 150, 120, 90, 60, 30, 0, 330, 300, 270, 240, 210]) {
+    fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  }
+  fireClockPointer(window, 'pointerup', clockPoint(210, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && Math.abs(clockAngle(clockHourHand) - 210) < 0.01,
+    '从晚上 7 时逆拨一整圈回早上 7 时');
+
+  // 6:30 拖到 8 的位置，分针秒针按动效收拢到 12，并立即确认 8:00:00。
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  for (const degrees of [330, 270, 180]) fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(180, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 30 分' && clockAngle(clockMinuteHand) === 180 && Math.abs(clockAngle(clockHourHand) - 195) < 0.01,
+    '分针逆拨半圈到 6:30');
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(195, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(225, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(225, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 8 时 · 上学' && Math.abs(clockAngle(clockHourHand) - 240) < 0.01 &&
+    clockAngle(clockMinuteHand) === 0 && clockAngle(clockSecondHand) === 0, '6:30 拖时针到 8：立即显示 8:00:00 且分秒归零');
+  clockEvent('breakfast').click();
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  for (const degrees of [330, 270, 180]) fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(180, 0.2), clockId);
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(195, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(215, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(215, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && Math.abs(clockAngle(clockHourHand) - 210) < 0.01 && clockPressed('breakfast') === 'breakfast', '6:30 顺拨小角度落到 7:00');
+  clockEvent('breakfast').click();
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  for (const degrees of [330, 270, 180]) fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(180, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 30 分', '回到 6:30 准备逆拨小角度');
+  clockId = nextClockPointer();
+  fireClockPointer(clockHourHand, 'pointerdown', clockPoint(195, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(175, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(175, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 · 日出' && clockPressed('sunrise') === 'sunrise' && Math.abs(clockAngle(clockHourHand) - 180) < 0.01, '6:30 逆拨小角度落到 6:00 并显示日出');
+  clockEvent('breakfast').click();
+
+  // 拖秒针：分针时针都跟随；满一圈进 1 分钟，松手吸附整秒。
+  clockId = nextClockPointer();
+  fireClockPointer(clockSecondHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(60, 0.2), clockId);
+  check(/^太阳 · 早上 7 时 10 秒 · 吃早饭$/.test(clockReadoutRaw()) && Math.abs(clockAngle(clockSecondHand) - 60) < 0.01 &&
+    Math.abs(clockAngle(clockMinuteHand) - 1) < 0.01 && Math.abs(clockAngle(clockHourHand) - (210 + 10 / 120)) < 0.01,
+    '拖秒针分针时针都跟随');
+  for (const degrees of [150, 240, 330, 420]) fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  check(/^太阳 · 早上 7 时 1 分 10 秒 · 吃早饭$/.test(clockReadoutRaw()) && Math.abs(clockAngle(clockSecondHand) - 60) < 0.01,
+    '拖秒针满一圈分针进 1 分钟');
+  fireClockPointer(window, 'pointerup', clockPoint(420, 0.2), clockId);
+  check(/^太阳 · 早上 7 时 1 分 10 秒 · 吃早饭$/.test(clockReadoutRaw()) && Math.abs(clockAngle(clockSecondHand) - 60) < 0.01,
+    '秒针松手停在整秒');
+  clockKey(clockMinuteHand, 'ArrowRight');
+  check(/^太阳 · 早上 7 时 6 分 10 秒 · 吃早饭$/.test(clockReadoutRaw()), '方向键每次转分针 30 度');
+  clockKey(clockMinuteHand, 'ArrowLeft');
+  check(/^太阳 · 早上 7 时 1 分 10 秒 · 吃早饭$/.test(clockReadoutRaw()), '方向键可反向拨回');
+
+  // 时间带：点按吸附整点；拖动中自动走秒不改预览；取消恢复起点；键盘步进。
+  clockEvent('breakfast').click();
+  let clockBandId = nextClockPointer();
+  fireClockPointer(clockBand, 'pointerdown', clockBandPoint(12 * 3600), clockBandId);
+  fireClockPointer(window, 'pointerup', clockBandPoint(12 * 3600), clockBandId);
+  check(clockReadoutRaw() === '太阳 · 中午 12 时 · 吃午饭' && clockPressed('lunch') === 'lunch' &&
+    Math.abs(clockAngle(clockHourHand)) < 0.01 && clockAngle(clockMinuteHand) === 0 &&
+    clockBand.getAttribute('aria-valuenow') === '360' && clockBand.getAttribute('aria-valuetext') === '中午 12 时',
+    '点时间带 12 时吸附整点并显示午饭');
+  clockEvent('breakfast').click();
+  clockGet('clock-auto').click();
+  check(clockGet('clock-auto').getAttribute('aria-checked') === 'true', '开关可开启');
+  clockBandId = nextClockPointer();
+  const clockPreviewAt = clockBandPoint(19 * 3600 + 12 * 60);
+  fireClockPointer(clockBand, 'pointerdown', clockBandPoint(19 * 3600), clockBandId);
+  fireClockPointer(window, 'pointermove', clockPreviewAt, clockBandId);
+  const previewReadout = clockReadoutRaw();
+  await delay(1250);
+  check(clockReadoutRaw() === previewReadout && previewReadout === '月亮 · 晚上 7 时 12 分 · 吃晚饭' &&
+    clockBand.getAttribute('aria-valuenow') === '792', '时间带拖动期间自动走秒不改预览');
+  fireClockPointer(window, 'pointerup', clockPreviewAt, clockBandId);
+  check(clockReadoutRaw() === '月亮 · 晚上 7 时 · 吃晚饭' && clockBand.getAttribute('aria-valuenow') === '780' &&
+    Math.abs(clockAngle(clockHourHand) - 210) < 0.01 && clockAngle(clockMinuteHand) === 0, '松手先解除回写限制再吸附整点并同步钟面');
+  await delay(1150);
+  check(/^月亮 · 晚上 7 时 1 秒 · 吃晚饭$/.test(clockReadoutRaw()), '时间带松手后自动走秒恢复');
+  clockGet('clock-auto').click();
+  check(clockGet('clock-auto').getAttribute('aria-checked') === 'false', '开关可关闭');
+
+  clockEvent('breakfast').click();
+  clockBandId = nextClockPointer();
+  fireClockPointer(clockBand, 'pointerdown', clockBandPoint(12 * 3600), clockBandId);
+  fireClockPointer(window, 'pointermove', clockBandPoint(19 * 3600 + 12 * 60), clockBandId);
+  check(clockReadoutRaw() === '月亮 · 晚上 7 时 12 分 · 吃晚饭', '时间带拖动预览实时联动');
+  fireClockPointer(window, 'pointercancel', clockBandPoint(19 * 3600 + 12 * 60), clockBandId);
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && clockPressed('breakfast') === 'breakfast' &&
+    clockBand.getAttribute('aria-valuenow') === '60' && Math.abs(clockAngle(clockHourHand) - 210) < 0.01, '时间带取消恢复起点');
+
+  // 拖动事件环期间方向键、Home、End 被忽略；取消后读数与事件环统一按钟面正式时刻恢复。
+  clockEvent('breakfast').click();
+  clockBandId = nextClockPointer();
+  fireClockPointer(clockBand, 'pointerdown', clockBandPoint(7 * 3600), clockBandId);
+  fireClockPointer(window, 'pointermove', clockBandPoint(10 * 3600), clockBandId);
+  check(clockReadoutRaw() === '太阳 · 上午 10 时 · 上学' && clockBand.getAttribute('aria-valuetext') === '上午 10 时',
+    '事件环拖动预览 10 时');
+  clockKey(clockBand, 'ArrowRight');
+  clockKey(clockBand, 'Home');
+  clockKey(clockBand, 'End');
+  check(clockReadoutRaw() === '太阳 · 上午 10 时 · 上学' && clockBand.getAttribute('aria-valuetext') === '上午 10 时',
+    '拖动期间方向键与 Home/End 不改变预览与正式时刻');
+  fireClockPointer(window, 'pointercancel', clockBandPoint(10 * 3600), clockBandId);
+  check(clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭' && clockBand.getAttribute('aria-valuenow') === '60' &&
+    clockBand.getAttribute('aria-valuetext') === '早上 7 时' && Math.abs(clockBandCursorAngle() - 15) < 0.01,
+    '拖动中按方向键后取消：读数与事件环统一恢复早上 7 时');
+  clockKey(clockBand, 'ArrowRight');
+  check(clockReadoutRaw() === '太阳 · 早上 8 时 · 上学' && clockBand.getAttribute('aria-valuenow') === '120', '时间带方向键每次移动一小时');
+  clockKey(clockBand, 'Home');
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 · 日出' && clockPressed('sunrise') === 'sunrise', '时间带 Home 到起点 6 时并显示日出');
+  clockKey(clockBand, 'End');
+  check(clockReadoutRaw() === '月亮 · 凌晨 5 时 · 睡觉啦' && clockPressed('sleep') === 'sleep', '时间带 End 到次日 5 时并处于睡觉场景');
+
+  // 睡觉区间跨午夜与 6 时退出。
+  clockKey(clockBand, 'Home');
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 · 日出', '回到早上 6 时');
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(340, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(348, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(348, 0.2), clockId);
+  check(clockReadoutRaw() === '月亮 · 凌晨 5 时 58 分 · 睡觉啦' && clockPressed('sleep') === 'sleep' && clockLiveRaw() === '凌晨，睡觉啦',
+    '05:58 处于跨午夜的睡觉场景');
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(348, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(20, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(0, 0.2), clockId);
+  check(clockReadoutRaw() === '太阳 · 早上 6 时 · 日出' && clockPressed('sunrise') === 'sunrise' && clockLiveRaw() === '早上，日出', '早上 6 时退出睡觉场景并进入日出');
+  clockEvent('sleep').click();
+  check(clockReadoutRaw() === '月亮 · 晚上 9 时 · 睡觉啦' && clockPressed('sleep') === 'sleep', '点睡觉定位到晚上 9 时');
+  clockId = nextClockPointer();
+  fireClockPointer(clockMinuteHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  for (const degrees of [90, 180, 270, 0, 90, 180, 270, 0, 90, 180, 270, 0]) {
+    fireClockPointer(window, 'pointermove', clockPoint(degrees, 0.2), clockId);
+  }
+  fireClockPointer(window, 'pointerup', clockPoint(0, 0.2), clockId);
+  check(clockReadoutRaw() === '月亮 · 午夜 12 时 · 睡觉啦' && clockPressed('sleep') === 'sleep' && clockLiveRaw() === '午夜，睡觉啦' &&
+    Math.abs(clockAngle(clockHourHand)) < 0.01 && clockAngle(clockMinuteHand) === 0, '午夜 12 时读数与睡觉场景连续');
+
+  // 显示秒针开关：隐藏时秒针与刻度圆点不可见、不可拖，自动走秒关闭并禁用；恢复后再次可用。
+  clockEvent('breakfast').click();
+  check(clockGet('clock-show-seconds').getAttribute('aria-checked') === 'true' &&
+    getComputedStyle(clockSecondHand).display !== 'none' && getComputedStyle(clockSecondDot).display !== 'none',
+    '显示秒针时秒针与刻度圆点可见');
+  clockGet('clock-auto').click();
+  check(clockGet('clock-auto').getAttribute('aria-checked') === 'true', '显示秒针时可开启自动走');
+  clockGet('clock-show-seconds').click();
+  check(clockGet('clock-show-seconds').getAttribute('aria-checked') === 'false' &&
+    getComputedStyle(clockSecondHand).display === 'none' &&
+    getComputedStyle(clockSecondDot).display === 'none' &&
+    clockGet('clock-auto').disabled && clockGet('clock-auto').getAttribute('aria-checked') === 'false',
+    '隐藏秒针同时关闭并禁用自动走，秒针与刻度圆点不可见');
+  const clockHiddenReadout = clockReadoutRaw();
+  await delay(1100);
+  check(clockReadoutRaw() === clockHiddenReadout, '隐藏秒针后自动走秒停止');
+  clockId = nextClockPointer();
+  fireClockPointer(clockSecondHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(60, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(60, 0.2), clockId);
+  check(clockReadoutRaw() === clockHiddenReadout, '隐藏秒针时秒针不可拖');
+  clockGet('clock-show-seconds').click();
+  check(clockGet('clock-show-seconds').getAttribute('aria-checked') === 'true' &&
+    getComputedStyle(clockSecondHand).display !== 'none' && getComputedStyle(clockSecondDot).display !== 'none' &&
+    !clockGet('clock-auto').disabled && clockGet('clock-auto').getAttribute('aria-checked') === 'false',
+    '重新显示秒针并恢复自动走开关');
+  clockId = nextClockPointer();
+  fireClockPointer(clockSecondHand, 'pointerdown', clockPoint(0, 0.2), clockId);
+  fireClockPointer(window, 'pointermove', clockPoint(60, 0.2), clockId);
+  fireClockPointer(window, 'pointerup', clockPoint(60, 0.2), clockId);
+  check(/^太阳 · 早上 7 时 10 秒 · 吃早饭$/.test(clockReadoutRaw()), '重新显示后秒针可再次拨动');
+  clockEvent('breakfast').click();
+
+  // 显示事件环开关：关闭后圆环隐藏、钟面居中放大，钟表仍可正常操作；再次打开恢复。
+  clockEvent('breakfast').click();
+  clockGet('clock-show-ring').click();
+  check(clockGet('clock-show-ring').getAttribute('aria-checked') === 'false' && clockRingWrap.hidden &&
+    getComputedStyle(clockRingWrap).display === 'none' && clockGet('clock-page').classList.contains('clock-page--no-ring') &&
+    clockReadoutRaw() === '太阳 · 早上 7 时 · 吃早饭', '关闭后事件环隐藏，钟面与读数保留');
+  clockGet('clock-show-ring').click();
+  check(clockGet('clock-show-ring').getAttribute('aria-checked') === 'true' && !clockRingWrap.hidden &&
+    !clockGet('clock-page').classList.contains('clock-page--no-ring') &&
+    clockBand.getAttribute('aria-valuenow') === '60' && Math.abs(clockBandCursorAngle() - 15) < 0.01,
+    '重新打开事件环后恢复显示并与当前时刻同步');
+
+  // 切页暂停、回来续走。
+  clockEvent('breakfast').click();
+  clockGet('clock-auto').click();
+  await delay(1100);
+  const beforeLeave = clockReadoutRaw();
+  check(/^太阳 · 早上 7 时 1 秒 · 吃早饭$/.test(beforeLeave), '自动走秒从早上 7 时走 1 秒');
+  await visit('addsub');
+  await delay(2200);
+  await visit('clockIntro');
+  check(clockReadoutRaw() === beforeLeave && clockGet('clock-auto').getAttribute('aria-checked') === 'true', '切页期间秒针暂停，返回停在离开时的时刻');
+  await delay(1100);
+  check(/^太阳 · 早上 7 时 2 秒 · 吃早饭$/.test(clockReadoutRaw()), '切回后秒针继续走');
+  clockGet('clock-auto').click();
+  check(clockGet('clock-auto').getAttribute('aria-checked') === 'false', '测试后关闭自动走');
+
   cells.lastStepTest = pageTypes['ten-frame']({title: '末步'}, {
     examples: () => [{inside: 7, outside: 3}],
     steps: () => [{message: '第一步', equation: '7 + 3', action: '看答案'},

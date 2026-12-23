@@ -1,0 +1,68 @@
+/* 共享 24 小时环形时间盘：轨道、昼夜分段弧与游标。 */
+.day-band {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.day-band:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.day-band-ring {
+  position: absolute;
+  inset: 0;
+}
+
+.day-band-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.day-band-base {
+  fill: none;
+  stroke: var(--border-subtle);
+}
+
+.day-band-segment {
+  fill: none;
+  stroke: var(--section-mark);
+}
+
+.day-band-segment--day {
+  stroke: var(--warning);
+}
+
+.day-band-segment--night {
+  stroke: var(--info);
+}
+
+.day-band-cursor {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--angle, 0deg));
+  pointer-events: none;
+}
+
+.day-band-cursor::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 11%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface-card);
+  border-radius: 50%;
+  background: var(--section-fill);
+  transform: translate(-50%, -50%);
+}
