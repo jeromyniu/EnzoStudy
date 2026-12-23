@@ -26,6 +26,12 @@ async function testPages() {
   const add = await visit('addsub');
   check(typeof soundMemoryDigitAudio === 'undefined', '首屏不加载音频');
   const first = add.querySelector('.ans-input');
+  check(getComputedStyle(document.body).userSelect === 'none' &&
+    getComputedStyle(add.host).userSelect === 'none' &&
+    getComputedStyle(first).userSelect === 'none', '全局禁用长按选字并继承到页卡');
+  const contextMenu = new MouseEvent('contextmenu', {bubbles: true, cancelable: true, composed: true});
+  first.dispatchEvent(contextMenu);
+  check(contextMenu.defaultPrevented, '禁用长按与右键菜单');
   for (const item of add.querySelectorAll('.calc-item')) {
     const [left, operator, right, , result] = item.children;
     const change = (operator.textContent === '+' ? 1 : -1) * Number(right.textContent);

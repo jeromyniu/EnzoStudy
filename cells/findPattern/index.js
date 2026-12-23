@@ -49,7 +49,6 @@ cells.findPattern = {
       }
     });
 
-    root.addEventListener('contextmenu', event => event.preventDefault());
     root.addEventListener('dblclick', event => event.preventDefault());
 
     for (const type of ['animationend', 'animationcancel']) {

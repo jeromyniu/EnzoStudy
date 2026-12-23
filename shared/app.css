@@ -5,6 +5,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* 关闭长按选字与系统复制菜单，避免触摸拖动和点按被系统菜单打断；输入框仍可正常聚焦和按键输入。 */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{
   font-family:"Arial","Microsoft YaHei",sans-serif;
   color:var(--ink);

@@ -161,6 +161,9 @@ setCollapsed(savedCollapsed);
 const first = findItem(saved) || findItem('addsub') || SECTIONS.flatMap(section => section.cellIds).map(getCellItem).find(Boolean);
 if(first) openItem(first);
 
+// 长按文字或图片、桌面右键都不弹出系统菜单（复制、打开图片等）；Shadow DOM 内的菜单事件也会冒泡到这里。
+document.addEventListener('contextmenu', event => event.preventDefault());
+
 // Pointer events cross Shadow DOM boundaries, so one handler covers every page.
 const pressedButtons = new Map();
 
