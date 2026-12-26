@@ -12,7 +12,7 @@ const CELL_CONFIG = {
   "shapeIntro": {"icon": "🔷", "title": "认识图形", "desc": "分一分 · 摸一摸 · 描一描 · 拼一拼", "dependencies": ["lessons.js"]},
   "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 10以内减法"},
   "makeTenPractice": {"page": "exercise", "icon": "🔟", "title": "凑十填空", "desc": "填一填 · 两个数凑成 10"},
-  "subtractTenPractice": {"page": "exercise", "icon": "➖", "title": "跨十减法", "desc": "直接算 · 每组 10 题"},
+  "subtractTenPractice": {"page": "exercise", "icon": "➖", "title": "跨十减法", "desc": "直接算 · 每组 15 题"},
   "timedAddsub": {"icon": "⏱️", "title": "加减法 · 计时", "desc": "每组 10 题 · 自动换题"},
   "commutativePractice": {"page": "exercise", "icon": "🔁", "title": "加法交换律练习", "desc": "交换加数 · 算式填空"},
   "comprehensive": {"page": "exercise", "icon": "🎯", "title": "综合练习", "desc": "分与合 · 比大小 · 找规律 · 看图列式"},

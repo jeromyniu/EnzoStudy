@@ -35,11 +35,11 @@ function exerciseCalculation(left, op, right, result, missingOperand) {
     : [left, op, right, '=', {answer: result}];
 }
 
-// 每种运算分别出三道求得数和三道求左操作数的题。
+// 加减法各 7 或 8 道，求得数和求左操作数也各占约一半。
 function makeCalculationBatch(carryRate) {
   const questions = [];
   for (const missingOperand of [false, true]) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const [first, second] = makeAddends(carryRate);
       questions.push(exerciseCalculation(first, '+', second, first + second, missingOperand));
       const left = exerciseRandomInt(2, 10);
@@ -47,7 +47,7 @@ function makeCalculationBatch(carryRate) {
       questions.push(exerciseCalculation(left, '−', right, left - right, missingOperand));
     }
   }
-  return shuffleExerciseItems(questions);
+  return shuffleExerciseItems(questions).slice(0, 15);
 }
 
 // 同一道题的空格一起判定。求和题的两个空共享一分，固定答案仍按原有计分单位汇总。

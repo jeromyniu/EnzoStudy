@@ -40,7 +40,7 @@ async function testPages() {
     add.querySelectorAll('.key')[answer].click();
   }
   add.querySelector('[data-submit]').click();
-  check(add.getElementById('score').textContent.endsWith('12 / 12'), '加减法计分');
+  check(add.getElementById('score').textContent.endsWith('15 / 15'), '加减法计分');
   checkExerciseFeedback(add);
   first.click();
   add.querySelector('.key-clear').click();
@@ -71,12 +71,12 @@ async function testPages() {
   check(problems.length === 36 && new Set(problems.map(p => p.outside + '/' + p.take)).size === 36 &&
     problems.every(p => p.inside === 10 && p.outside > 0 && p.outside < p.take && p.take <= 9), '完整跨十减法题库');
   const cards = [...crossing.querySelectorAll('.calc-item')];
-  check(cards.length === 10 && new Set(cards.map(card => card.textContent)).size === 10 &&
+  check(cards.length === 15 && new Set(cards.map(card => card.textContent)).size === 15 &&
     !crossing.querySelector('.ten-frame, .ten-tray'), '跨十口算题目独立且组内不重复');
   const submitCrossing = () => crossing.querySelector('[data-submit]').click();
   const scoreCrossing = () => crossing.getElementById('score').textContent;
   submitCrossing();
-  check(scoreCrossing().includes('漏填 10') && !crossing.querySelector('.wrong'), '跨十减法空白未作答');
+  check(scoreCrossing().includes('漏填 15') && !crossing.querySelector('.wrong'), '跨十减法空白未作答');
   for (const [i, card] of cards.entries()) {
     const [a, op, b, eq, answer] = card.children;
     const difference = Number(a.textContent) - Number(b.textContent);
@@ -85,13 +85,13 @@ async function testPages() {
     crossing.querySelectorAll('.key')[i ? difference : 0].click();
   }
   submitCrossing();
-  check(scoreCrossing().includes('9/10') && cards[0].querySelector('.wrong'), '跨十减法错答');
+  check(scoreCrossing().includes('14/15') && cards[0].querySelector('.wrong'), '跨十减法错答');
   cards[0].click();
   crossing.querySelectorAll('.key')[Number(cards[0].children[0].textContent) - Number(cards[0].children[2].textContent)].click();
   check(!scoreCrossing() && !crossing.querySelector('.wrong'), '跨十改答清除旧判分');
   submitCrossing();
   submitCrossing();
-  check(scoreCrossing().includes('10/10'), '跨十减法正确判分');
+  check(scoreCrossing().includes('15/15'), '跨十减法正确判分');
   crossing.querySelector('[data-new-batch]').click();
   check(!cards[0].isConnected && !scoreCrossing() && crossing.querySelector('.ans-input').matches('.selected'),
     '跨十换题重置');
@@ -308,6 +308,10 @@ async function testPages() {
   answerWith(signs[0]);
   const rows = [...combined.querySelectorAll('.pattern-row')];
   check(rows.length === 6, '找规律保留六道');
+  const twoDigitRows = rows.filter(row => row.querySelector('[data-digits="2"]'));
+  const steps = twoDigitRows.map(row => Number(row.children[1].textContent) - Number(row.children[0].textContent));
+  check(twoDigitRows.length >= 5 && steps.filter(step => step === 1).length <= 1 &&
+    steps.filter(step => step === 3).length >= 2, '找规律以两位数、步长 2 和 3 为主');
   const tenBox = rows[1].querySelector('input');
   tenBox.click();
   check(combined.querySelectorAll('.key:not(.key-clear)').length === 10 && !symbolsShown(), '两位数按位输入');
@@ -359,10 +363,12 @@ async function testPages() {
   const [firstBlank, secondBlank] = pattern.querySelectorAll('input');
   pattern.click();
   check(firstBlank.matches('.selected'), '点题目选中首空');
-  combined.querySelector('.key').click();
+  answerWith(1);
+  if (firstBlank.dataset.digits === '2') answerWith(1);
   pattern.click();
   check(secondBlank.matches('.selected'), '点题目选中后续空格');
-  combined.querySelector('.key').click();
+  answerWith(1);
+  if (secondBlank.dataset.digits === '2') answerWith(1);
   pattern.click();
   check(firstBlank.matches('.selected'), '全填后回到首格');
   secondBlank.focus();

@@ -212,3 +212,22 @@
   border-radius: 50%; border: 2px solid var(--diagram-accent-border);
 }
 .quantity-base { grid-row: 2; background: var(--surface-card); border: 3px solid var(--border-strong); }
+
+/* 15 题横屏排成五行，按实际题区宽度为目录和键盘留空间。 */
+:host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .calc-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(142px, 32%)), 1fr));
+  gap: 8px;
+}
+:host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .calc-item {
+  padding: 9px 2px;
+  font-size: clamp(20px, 4.5cqi, 27px);
+  gap: clamp(3px, 1.2cqi - 2px, 7px);
+}
+@container (min-width: 666px) and (max-width: 880px) {
+  :host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .layout {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  :host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .side { flex-basis: 200px; }
+  :host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .exercise-panel { padding-inline: 10px; }
+}

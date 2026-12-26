@@ -45,19 +45,20 @@ function comprehensiveSequences() {
     });
   }
 
-  const step = exerciseRandomInt(1, 2);
-  const warmup = row(exerciseRandomInt(0, 9 - 4 * step), step,
-    shuffleExerciseItems([0, 1, 2, 3, 4]).slice(0, 2), 1);
-
-  // 保留进位前的数，藏起进位后的第一项。前两项始终可见，便于先找出步长。
-  const tens = [20, ...shuffleExerciseItems([30, 40, 50, 60, 70, 80, 90])];
-  const carries = [[1, 0], [1, 0], [2, 0], [2, 1], [3, exerciseRandomInt(1, 2)]];
-  const rows = carries.map(([increment, offset], index) => {
-    const crossing = exerciseRandomInt(2, increment === 3 ? 3 : 4);
-    const start = tens[index] + offset - crossing * increment;
-    return row(start, increment, [crossing, crossing === 4 ? 2 : 4], 2);
+  // 每五组约一组保留个位数热身。每组至多一道步长为 1 的题。
+  const warmup = Math.random() < 0.2;
+  const steps = shuffleExerciseItems([Math.random() < 0.5 ? 1 : 2, 2, 2, 3, 3, 3]);
+  const tens = shuffleExerciseItems([20, 30, 40, 50, 60, 70, 80, 90]);
+  return steps.map((step, index) => {
+    if (warmup && index === 0) {
+      return row(exerciseRandomInt(0, 1), 2, shuffleExerciseItems([0, 1, 2, 3, 4]).slice(0, 2), 1);
+    }
+    // 前两项可见，藏起跨十后的第一项，避免步长 3 时跨两次十。
+    const crossing = exerciseRandomInt(2, step === 3 ? 3 : 4);
+    const offset = exerciseRandomInt(step === 3 ? 1 : 0, step - 1);
+    const start = tens[index] + offset - crossing * step;
+    return row(start, step, [crossing, crossing === 4 ? 2 : 4], 2);
   });
-  return [warmup, ...rows];
 }
 
 function comprehensiveComparisons() {
