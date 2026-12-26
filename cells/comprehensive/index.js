@@ -76,7 +76,7 @@ cellContent.comprehensive = {
       })
     },
     {title: '三、比大小', type: 'comparison', questions: comprehensiveComparisons},
-    {title: '四、找规律填数字', type: 'sequence', questions: makeSequenceBatch, explainAfterSubmit: true},
+    {title: '四、找规律填数字', type: 'sequence', questions: makeSequenceBatch, showUnderline: true, explainAfterSubmit: true},
     {
       title: '五、看图列算式',
       type: 'picture',

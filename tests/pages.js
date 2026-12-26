@@ -516,6 +516,10 @@ async function testPages() {
   for (let i = 1; i < +firstBlank.dataset.digits; i++) answerWith(1);
   pattern.click();
   check(secondBlank.matches('.selected'), '点题目选中后续空格');
+  check(getComputedStyle(firstBlank).textDecorationLine === 'underline' &&
+    getComputedStyle(pattern.firstElementChild).textDecorationLine === 'none' &&
+    getComputedStyle(combined.querySelector('.ans-input')).textDecorationLine === 'none',
+    '切格后仅启用下划线的填空答案带线，已知数和默认填空不带线');
   answerWith(1);
   for (let i = 1; i < +secondBlank.dataset.digits; i++) answerWith(1);
   pattern.click();

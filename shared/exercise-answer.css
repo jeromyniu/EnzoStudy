@@ -5,6 +5,11 @@
   color: var(--text-body);
 }
 
+.ans-input.ans-underline:not(:placeholder-shown) {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
 .ans-input {
   outline-offset: 2px;
 }

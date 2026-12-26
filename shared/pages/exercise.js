@@ -41,7 +41,7 @@ function adjustQuantity(button) {
 }
 
 // 登记答案的顺序与输入格的 DOM 顺序一致。{sum} 表示两个加数都由孩子填写。
-function renderExerciseQuestion(type, question, number, fields) {
+function renderExerciseQuestion(type, question, number, fields, {showUnderline = false} = {}) {
   const sum = type === 'equation' && !Array.isArray(question) ? question.sum : undefined;
   if (sum !== undefined) question = [{}, '+', {}, '=', sum];
   if (type === 'comparison') {
@@ -54,7 +54,7 @@ function renderExerciseQuestion(type, question, number, fields) {
     const index = fields.length;
     fields.push({question: number, type, expected, digits, sum, pictureAddend, value: ''});
     const symbolClass = typeof expected === 'string' ? ' op-input' : '';
-    return `<input class="form-control ans-input${symbolClass}" id="box-${index}" data-index="${index}"
+    return `<input class="form-control ans-input${symbolClass}${showUnderline ? ' ans-underline' : ''}" id="box-${index}" data-index="${index}"
       ${digits ? `data-digits="${digits}"` : ''} ${digits === 2 ? 'placeholder="_ _"' : ''}
       type="text" readonly inputmode="none" aria-label="第 ${number} 题第 ${++blank} 空">`;
   }
@@ -239,7 +239,7 @@ pageTypes.exercise = function exercisePage(config, content) {
           }
           const grid = containers[index];
           grid.classList.toggle('long-equations', type === 'equation' && items.some(item => !Array.isArray(item) || item.length > 5));
-          grid.innerHTML = items.map(item => renderExerciseQuestion(type, item, ++number, fields)).join('');
+          grid.innerHTML = items.map(item => renderExerciseQuestion(type, item, ++number, fields, sections[index])).join('');
           if (type === 'sequence' && sections[index].explainAfterSubmit) review.attach(grid, items);
         });
         selection.select(form.querySelector('.ans-input'));

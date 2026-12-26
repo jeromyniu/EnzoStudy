@@ -56,7 +56,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案。可选 `algorithms` 提供多种算法（每项含 `id`、`label` 和 `steps(problem)`），首项默认生效，操作区末尾显示切换按钮，切换时保留当前题目并重置进度；搬点步骤可用 `from: 'frame' | 'outside'` 指明来源，省略时先框外、后框内 | `makeTen`、`subtractTen` |
 | `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
-练习的 `type` 可用 `equation`（默认算式）、`comparison`（用 `[左数, 右数]` 生成比大小题，选中时只提供小于、等于、大于和清除键）、`bond`（总数和两个部分）、`sequence`（数列）、`picture`（提供 `left`、`right`、`operation`，设 `fixedEquals: true` 可预填等号）和 `relation`（两排圆点比较）。数列中的 `{answer: 30, digits: 2}` 使用 0～9 键逐位输入，填满两位才跳格。固定长度的输入不受整数字键上限约束。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
+练习的 `type` 可用 `equation`（默认算式）、`comparison`（用 `[左数, 右数]` 生成比大小题，选中时只提供小于、等于、大于和清除键）、`bond`（总数和两个部分）、`sequence`（数列）、`picture`（提供 `left`、`right`、`operation`，设 `fixedEquals: true` 可预填等号）和 `relation`（两排圆点比较）。在练习配置或各个 `sections` 条目中设置 `showUnderline: true` 可给该组填空答案加下划线，默认关闭。数列中的 `{answer: 30, digits: 2}` 使用 0～9 键逐位输入，填满两位才跳格。固定长度的输入不受整数字键上限约束。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
 
 `relation` 使用 `{kind, base, gap}`，下排有 `base` 颗，差为 `gap`。用 `difference` 求差，`more` 或 `less` 求上排数量，两排各不超过 9 颗。配对和增减只辅助思考，按答案格判分。算式可用 `exerciseCalculation(13, '−', 5, 8, 'right')` 挖空第二个数。
 
@@ -95,7 +95,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 练习题卡与判分
 
-- 综合练习数列小节通过 `{type: 'sequence', questions: makeSequenceBatch, explainAfterSubmit: true}` 启用提交后解惑。改答或换题撤销入口。弹层复用 [公共组件](docs/study-dialog.md)，保持原题、得分和讲台状态独立。标准页可通过渲染器的 `dependencies(content)` 按需加载共享脚本。
+- 综合练习数列小节通过 `{type: 'sequence', questions: makeSequenceBatch, showUnderline: true, explainAfterSubmit: true}` 启用提交后解惑。改答或换题撤销入口。弹层复用 [公共组件](docs/study-dialog.md)，保持原题、得分和讲台状态独立。标准页可通过渲染器的 `dependencies(content)` 按需加载共享脚本。
 
 - 批量练习复用 `shared/pages/exercise.js`，由 `shared/exercise-batch.js` 提供算式出题与判分。复用口算布局时加载 `shared/exercise-layout.css`。保留各页题量、难度和计分单位，例如综合练习按空计分，交换律练习按题计分。
 - 题目规则与显示分开，提示、判题和通关共用同一套约束。区分空白、数字 0 和错误答案。改答或清空时撤销受影响的判定和旧总分，重复提交不重复计分。
