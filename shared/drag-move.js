@@ -1,6 +1,6 @@
 // Mount once per ShadowRoot. Sources and destinations use data-drag and data-drop.
 // The caller owns the move itself and can reject a destination before it is highlighted.
-function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhost, touchLift = 46}) {
+function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhost, touchLift = 46, hitTest, cancelOnResize = false}) {
   const view = root.ownerDocument.defaultView;
   const threshold = 8;
   const settleDuration = 180;
@@ -33,6 +33,7 @@ function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhos
     view.addEventListener('pointerup', end, true);
     view.addEventListener('pointercancel', cancelPointer, true);
     view.addEventListener('blur', cancel);
+    if (cancelOnResize) view.addEventListener('resize', cancel);
   }
 
   function move(event) {
@@ -92,16 +93,31 @@ function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhos
 
     let match = null;
     let smallestArea = Infinity;
+    const matches = [];
     for (const target of root.querySelectorAll('[data-drop]')) {
-      if (target.disabled || !canDrop(source, target)) continue;
-      const rect = target.getBoundingClientRect();
-      const area = rect.width * rect.height;
-      if (area > 0 && area < smallestArea &&
-          x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-        match = target;
-        smallestArea = area;
+      if (target.disabled || (canDrop && !canDrop(source, target))) continue;
+      if (hitTest) {
+        // 命中规则由页卡提供（如按 SVG 本地坐标做轮廓命中），高亮与提交共用。
+        if (!hitTest(target, x, y)) continue;
+        matches.push(target);
+        const rect = target.getBoundingClientRect();
+        const area = rect.width * rect.height;
+        if (area < smallestArea) {
+          match = target;
+          smallestArea = area;
+        }
+      } else {
+        const rect = target.getBoundingClientRect();
+        const area = rect.width * rect.height;
+        if (area > 0 && area < smallestArea &&
+            x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          match = target;
+          smallestArea = area;
+        }
       }
     }
+    // 靠近边界时优先保持上一个有效目标，避免来回闪动。
+    if (matches.includes(gesture.target)) match = gesture.target;
     if (match !== gesture.target) {
       gesture.target?.removeAttribute('data-drag-over');
       match?.setAttribute('data-drag-over', '');
@@ -124,11 +140,12 @@ function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhos
 
     updateTarget(event);
     const current = gesture;
-    const destination = current.target?.getBoundingClientRect() ?? current.source.getBoundingClientRect();
+    const destination = current.target?.getBoundingClientRect() ?? current.from;
+    // 先同步取得判定结果，再决定拖影去向：false 回原位，旧调用方不返回值时保持落位。
+    const result = current.target ? onDrop?.(current.source, current.target) : undefined;
     suppressClick = true;
     detach();
-    settleGhost(current, destination);
-    if (current.target) onDrop(current.source, current.target);
+    settleGhost(current, result === false ? current.from : destination);
   }
 
   function positionGhost(current, x, y) {
@@ -155,6 +172,7 @@ function mountDragMove(root, {canDrop, canDrag, onDrop, onTargetChange, showGhos
     view.removeEventListener('pointerup', end, true);
     view.removeEventListener('pointercancel', cancelPointer, true);
     view.removeEventListener('blur', cancel);
+    if (cancelOnResize) view.removeEventListener('resize', cancel);
     restoreScroll?.();
     source.removeAttribute('data-drag-origin');
     target?.removeAttribute('data-drag-over');

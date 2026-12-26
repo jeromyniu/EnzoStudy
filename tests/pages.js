@@ -2323,6 +2323,505 @@ async function testPages() {
   lesson.getElementById('ten-reset').click();
   check(!lesson.getElementById('ten-result').hidden, '重置恢复首步操作');
 
+  // 认识图形：纯几何、四课交互、共享拖放扩展与平板规则。
+  const boxFaces = SolidGeometry.boxFaces({w: 68, d: 44, h: 46});
+  const cubeFaces = SolidGeometry.cubeFaces({side: 52});
+  const cylFaces = SolidGeometry.cylinderFaces({r: 27, h: 62});
+  const sphereData = SolidGeometry.sphere({r: 32});
+  const prismFaces = SolidGeometry.prismFaces({side: 52, h: 56});
+  check(boxFaces.length === 3 && boxFaces.every(f => f.planeShape === 'rectangle' && f.realSize.w && f.realSize.h),
+    '长方体三个可见面保留真实边长');
+  check(cubeFaces.length === 3 && cubeFaces.every(f => f.planeShape === 'square' && f.realSize.side === 52),
+    '正方体三个可见面都是正方形');
+  const ellipse = SolidGeometry.cylinderEllipse({r: 27, h: 62});
+  check(cylFaces[0].planeShape === 'circle' && cylFaces[0].realSize.r === 27 &&
+    Math.abs(ellipse.ry / ellipse.rx - 1 / Math.sqrt(3)) < 1e-6 &&
+    cylFaces[0].path.includes('A ') && cylFaces[1].kind === 'curved',
+    '圆柱顶面为精确等轴测椭圆且侧面为曲面');
+  check(sphereData.faces.length === 0 && SolidGeometry.printableFaces(SolidGeometry.makeSolid('sphere')).length === 0,
+    '球没有可拓印面');
+  check(prismFaces.some(f => f.planeShape === 'triangle') && prismFaces.some(f => f.planeShape === 'rectangle'),
+    '三棱柱有三角形和长方形面');
+  const allFaces = ['box', 'cube', 'cylinder', 'sphere', 'prism'].flatMap(id => SolidGeometry.makeSolid(id).faces);
+  check(new Set(allFaces.map(f => f.faceKey)).size === allFaces.length, 'faceKey 跨立体唯一');
+  const shape = await visit('shapeIntro');
+  const seeded = seed => {
+    let state = seed;
+    return () => {
+      state = (state * 9301 + 49297) % 233280;
+      return state / 233280;
+    };
+  };
+  check(ShapeLessons.SORT_SHAPES.every(shapeId => ShapeLessons.REAL_OBJECTS[shapeId].length >= 8),
+    '分一分实物池每种立体至少 8 件');
+  const sortRoundA = ShapeLessons.makeSortRound({random: seeded(11)});
+  const sortRoundB = ShapeLessons.makeSortRound({random: seeded(29)});
+  const sortRoundNext = ShapeLessons.makeSortRound({random: seeded(11), previousIds: sortRoundA.map(card => card.id)});
+  check(sortRoundA.length === 8 &&
+    ShapeLessons.SORT_SHAPES.every(shapeId => sortRoundA.filter(card => card.shape === shapeId).length === 2) &&
+    new Set(sortRoundA.map(card => card.id)).size === 8 &&
+    sortRoundA.map(card => card.id).join() !== sortRoundB.map(card => card.id).join() &&
+    sortRoundNext.every(card => !sortRoundA.some(previous => previous.id === card.id)),
+    '分一分每轮随机抽 8 张（每种 2 张），换题不重复上一轮实物');
+  check(ShapeLessons.PUZZLE_LEVELS.length >= 10 &&
+    ShapeLessons.PUZZLE_LEVELS.every(level => level.slots.length === level.pieces.length &&
+      ShapeLessons.solvePuzzleLevel(level)),
+    '拼一拼题库至少 10 关，每关拼片数等于槽位数且可按 90 度步进同时落入不同空槽');
+  const tangramLevel = ShapeLessons.PUZZLE_LEVELS.find(level => level.id === 'tangram-square');
+  check(tangramLevel && tangramLevel.pieces.length === 7 &&
+    tangramLevel.pieces.filter(piece => piece.shape === 'rightTriangle').length === 5 &&
+    tangramLevel.pieces.filter(piece => piece.shape === 'square').length === 1 &&
+    tangramLevel.pieces.filter(piece => piece.shape === 'parallelogram').length === 1 &&
+    ShapeLessons.solvePuzzleLevel(tangramLevel),
+    '七巧板关卡为 5 三角形 + 1 正方形 + 1 平行四边形且可解');
+  const puzzleSeeds = [3, 17, 41, 73, 109];
+  check(ShapeLessons.PUZZLE_LEVELS.every(level => puzzleSeeds.every(seed =>
+    ShapeLessons.solvePuzzleLevel(ShapeLessons.makePuzzleRound(level, seeded(seed))))) &&
+    new Set(ShapeLessons.makePuzzleDeck(seeded(9)).map(level => level.id)).size === ShapeLessons.PUZZLE_LEVELS.length &&
+    ShapeLessons.PUZZLE_STARTERS.includes(ShapeLessons.makePuzzleDeck(seeded(9))[0].id),
+    '每关随机初始朝向与拼片顺序后仍可解，随机关卡排序不重不漏且首关为入门关');
+  check(ShapeLessons.PUZZLE_LEVELS.every(level =>
+    ShapeLessons.puzzleDemoPairs(ShapeLessons.makePuzzleRound(level, seeded(5))).length === 2),
+    '每关演示都能按当前随机拼片找到 2 组可放置组合');
+  const feelCandidates = ShapeLessons.LESSON_CANDIDATES.map(id => SolidGeometry.makeSolid(id));
+  const challenges = ShapeLessons.makeFeatureChallenges(feelCandidates);
+  check(challenges.length >= 35 && challenges.every(f => ShapeLessons.uniqueCandidates(feelCandidates, f).length === 1),
+    '摸一摸特征题库至少 35 题且每题恰好唯一匹配一个立体');
+  const featureDeckA = ShapeLessons.makeFeatureDeck(feelCandidates, seeded(13));
+  const featureDeckB = ShapeLessons.makeFeatureDeck(feelCandidates, seeded(31));
+  check(featureDeckA.length === challenges.length &&
+    Object.keys(featureDeckA[0]).length <= 2 &&
+    featureDeckA.every((features, index) => index === 0 ||
+      ShapeLessons.uniqueCandidates(feelCandidates, features)[0].id !==
+        ShapeLessons.uniqueCandidates(feelCandidates, featureDeckA[index - 1])[0].id) &&
+    featureDeckA.map(item => JSON.stringify(item)).join() !== featureDeckB.map(item => JSON.stringify(item)).join(),
+    '摸一摸随机洗牌、首题优先简单题且相邻两题答案不同');
+  const traceRoundA = ShapeLessons.makeTraceRound(seeded(7));
+  const traceRoundB = ShapeLessons.makeTraceRound(seeded(19));
+  check(traceRoundA.order.length === 5 && new Set(traceRoundA.order).size === 5 &&
+    traceRoundA.order.join() !== traceRoundB.order.join() &&
+    traceRoundA.params.box.w !== traceRoundA.params.box.h &&
+    traceRoundA.params.box.h !== traceRoundA.params.box.d &&
+    traceRoundA.params.box.w !== traceRoundA.params.box.d &&
+    ShapeLessons.TRACE_SOLID_IDS.every(id => {
+      const spec = SolidGeometry.makeSolid(id, {}, traceRoundA.params[id]);
+      return id === 'sphere' ? spec.sphere !== null : spec.faces.length > 0;
+    }),
+    '描一描换题随机立体顺序与尺寸，长方体三边互不相等');
+  check(ShapeLessons.uniqueCandidates(feelCandidates, {rolls: 'any', flatFaces: false})[0].id === 'sphere' &&
+    ShapeLessons.uniqueCandidates(feelCandidates, {rolls: 'one-way', sameTopBottom: true})[0].id === 'cylinder' &&
+    ShapeLessons.uniqueCandidates(feelCandidates, {allFacesEqualSquare: true})[0].id === 'cube' &&
+    ShapeLessons.uniqueCandidates(feelCandidates, {slideWhenPushed: true}).length === 2,
+    '四面滚只匹配球、单向滚只匹配圆柱、六面等大方只匹配正方体、滑动不等于推不动');
+
+  // 无头虚拟时间下不产生真实帧，递增时间戳驱动 rectifyOutline 的 requestAnimationFrame。
+  const shapeOriginalRaf = window.requestAnimationFrame;
+  let shapeFrameTime = 0;
+  window.requestAnimationFrame = callback => window.setTimeout(() => {
+    shapeFrameTime += 2000;
+    callback(shapeFrameTime);
+  }, 0);
+  async function flushShape(predicate, label = '等待 shapeIntro 动画', timeout = 12000) {
+    const start = Date.now();
+    while (!predicate()) {
+      if (Date.now() - start > timeout) throw new Error('等待超时：' + label);
+      for (const animation of shape.getAnimations({subtree: true})) {
+        try { animation.finish(); } catch (error) {}
+      }
+      await delay(10);
+    }
+  }
+  const shapePart = selector => shape.querySelector(selector);
+  const shapeAll = selector => [...shape.querySelectorAll(selector)];
+  const shapeDrag = (source, x, y) => {
+    const box = source.getBoundingClientRect();
+    const fire = (type, node, px, py) => node.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, composed: true, pointerType: 'touch', isPrimary: true, button: 0, clientX: px, clientY: py
+    }));
+    fire('pointerdown', source, box.left + box.width / 2, box.top + box.height / 2);
+    fire('pointermove', shape, x, y);
+    fire('pointerup', shape, x, y);
+  };
+  const dragTo = (source, target) => {
+    const box = target.getBoundingClientRect();
+    shapeDrag(source, box.left + box.width / 2, box.top + box.height / 2);
+  };
+  const svgClick = node => node.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true, detail: 0}));
+  check(shapeAll('.shape-step').length === 4 && shapeAll('[data-shape-action]').length === 3 &&
+    shape.getElementById('shape-feedback').getAttribute('role') === 'status',
+    'shapeIntro 有四个进度点和三个固定图标按钮');
+  check(shapeAll('.sort-card').length === 8 && shapeAll('.sort-basket').length === 4 &&
+    shapeAll('.sort-card').filter(card => card.querySelector('[data-drag]') || card.hasAttribute('data-drag')).length === 8,
+    '第 1 课 8 张实物卡与 4 个分类筐');
+
+  // 第 1 课：演示 2 张后仍有 6 张可操作，孩子进度与演示进度分离。
+  const demoButtons = shapePart('[data-shape-action="demo"]');
+  await delay(80);
+  const actionBoxBefore = demoButtons.getBoundingClientRect();
+  const sortGridHeight = shapePart('.sort-cards').offsetHeight;
+  demoButtons.click();
+  check(shape.getElementById('shape-stage').classList.contains('is-demo-locked'), '演示期间操作区锁定');
+  await flushShape(() => !shape.getElementById('shape-stage').classList.contains('is-demo-locked'), '第 1 课演示');
+  check(shapeAll('.sort-card-placed.is-demo').length === 2 &&
+    shapeAll('.sort-cards .sort-card:not([hidden])').length === 6,
+    '第 1 课演示仅放 2 张，留 6 张给孩子');
+  check(Math.abs(demoButtons.getBoundingClientRect().top - actionBoxBefore.top) < 2 &&
+    shapePart('.sort-cards').offsetHeight === sortGridHeight &&
+    shapeAll('.sort-card[hidden]').every(card => card.offsetHeight > 0 && getComputedStyle(card).visibility === 'hidden'),
+    '演示卡隐藏后保留原格，网格高度与图标按钮行位置不变');
+
+  const firstCard = shapePart('.sort-card:not([hidden])');
+  const cardShape = firstCard.dataset.card;
+  const correctBasket = shapePart('[data-basket="' + ShapeLessons.findRealObject(cardShape).shape + '"]');
+  const wrongBasket = shapeAll('.sort-basket').find(b => b !== correctBasket);
+  dragTo(firstCard, wrongBasket);
+  check(wrongBasket.hasAttribute('data-answer-shake') && shapeAll('.sort-card-placed.is-placed').length === 0,
+    '第 1 课拖错筐抖动且不推进');
+  dragTo(firstCard, correctBasket);
+  check(shapeAll('.sort-card-placed.is-placed').length === 1 && firstCard.hidden,
+    '第 1 课拖对锁定并计数');
+  // 再点选与键盘各分好一张，共 3 张孩子进度。
+  const secondCard = shapePart('.sort-card:not([hidden])');
+  const secondShape = ShapeLessons.findRealObject(secondCard.dataset.card).shape;
+  secondCard.click();
+  shapePart('[data-basket="' + secondShape + '"]').click();
+  const thirdCard = shapePart('.sort-card:not([hidden])');
+  const thirdShape = ShapeLessons.findRealObject(thirdCard.dataset.card).shape;
+  thirdCard.focus();
+  thirdCard.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, composed: true}));
+  shapePart('[data-basket="' + thirdShape + '"]').dispatchEvent(
+    new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, composed: true}));
+  await delay(220);
+  check(shapeAll('.sort-card-placed.is-placed').length === 3 &&
+    shapeAll('.sort-cards .sort-card:not([hidden])').length === 3 &&
+    shapeAll('.study-drag-ghost').length === 0,
+    '第 1 课点选与键盘路径判定等价');
+  shapePart('[data-shape-action="replay"]').click();
+  await flushShape(() => !shape.getElementById('shape-stage').classList.contains('is-demo-locked'), '第 1 课演示');
+  check(shapeAll('.sort-card-placed.is-demo').length === 2 &&
+    shapeAll('.sort-card-placed.is-placed').length === 3 &&
+    shapeAll('.sort-cards .sort-card:not([hidden])').length === 3,
+    '分好 3 张再重播，仍剩 8−2−3=3 张可操作');
+  shapePart('[data-shape-action="next"]').click();
+  check(shapeAll('.sort-card').length === 8 && shapeAll('.sort-card-placed').length === 0,
+    '第 1 课换一题清空演示与孩子进度');
+
+  // 第 2 课：只点按，无拖放元素；特征唯一解。
+  shapePart('.shape-step[data-lesson="2"]').click();
+  check(shapeAll('.feel-item').length === 4 && shapeAll('[data-drag]').length === 0 &&
+    shapeAll('.shape-icon-btn').every(btn => btn.getBoundingClientRect().width >= 44 && btn.getBoundingClientRect().height >= 44),
+    '第 2 课四候选只点按且图标按钮触控区达标');
+  const currentFeatures = shapePart('.feature-chips').dataset.features;
+  const answerId = ShapeLessons.uniqueCandidates(feelCandidates, JSON.parse(shapePart('.feature-chips + .visually-hidden').textContent))[0].id;
+  shapePart('[data-solid="' + (answerId === 'sphere' ? 'box' : 'sphere') + '"]').click();
+  check(shapeAll('[data-answer-shake]').length > 0, '第 2 课点错抖动');
+  shapePart('[data-solid="' + answerId + '"]').click();
+  await delay(750);
+  check(shapePart('.feature-chips').dataset.features === currentFeatures &&
+    shapePart('.feel-item.is-matched'), '答对后保持本题，等待老师手动换题');
+  shapePart('[data-shape-action="next"]').click();
+  check(!shapePart('.feel-item.is-matched') && shapePart('.feature-chips').dataset.features !== currentFeatures,
+    '主动换题后清除上题高亮');
+  const cylinderBody = shapePart('[data-solid="cylinder"] .solid-body');
+  shapePart('[data-feel="roll"]').click();
+  await flushShape(() => cylinderBody.classList.contains('solid-view--lying') &&
+    cylinderBody.getAnimations().length, '圆柱横放后开始直线运动');
+  const rollFrames = cylinderBody.getAnimations()[0].effect.getKeyframes();
+  check(rollFrames.some(frame => frame.transform.includes('translateX(-')) &&
+    rollFrames.some(frame => /translateX\([1-9]/.test(frame.transform)), '圆柱横放后沿直线往返');
+  shapePart('[data-feel="faces"]').click();
+  const outlines = id => shapeAll('[data-solid="' + id + '"] .face-comparison').map(path => path.getAttribute('d'));
+  await flushShape(() => outlines('cube').length === 3 && new Set(outlines('cube')).size === 1 &&
+    outlines('box').length === 3, '正方体三个轮廓完全重合');
+  check(new Set(outlines('box')).size === 3, '普通长方体三个面大小不同');
+  check(getComputedStyle(shapePart('.feel-item')).touchAction === 'manipulation',
+    '只点按的面使用 touch-action: manipulation');
+
+  // 第 3 课：点击分流、固定四槽、演示清空。
+  shapePart('.shape-step[data-lesson="3"]').click();
+  check(shapeAll('.trace-slot').length === 4 && shapePart('#shape-arrow').textContent === '→',
+    '第 3 课固定四槽与一个箭头');
+  const hitPaths = shapeAll('[data-hit-face]');
+  check(hitPaths.length === 11 && hitPaths.every(path => {
+    const rect = path.getBoundingClientRect();
+    return rect.width >= 44 && rect.height >= 44;
+  }), '描一描每个面的透明补区至少 44×44');
+  svgClick(shapePart('[data-face-key="cube:top"]'));
+  await flushShape(() => shapePart('.shape-flight'), '第一个图形飞向槽位');
+  svgClick(shapePart('[data-hit-face="cylinder:top"]'));
+  check(shapePart('[data-solid="cylinder"] .solid-trace'), '点透明补区可触发对应面的拓印');
+  shapePart('[data-shape-action="next"]').click();
+  await flushShape(() => !shapePart('.shape-flight'), '快速拓印后换题清理飞行副本');
+  check(!shapePart('.trace-slot[data-drag], .solid-trace, .solid-rectify'), '前一题不能填入新题槽位');
+  const cylinderSide = shapePart('[data-solid="cylinder"] [data-face-key="cylinder:side"]');
+  svgClick(cylinderSide);
+  check(shape.getElementById('shape-feedback').textContent === '曲面不能拓印' &&
+    shapeAll('.slot-preview[d]:not([d=""])').length === 0,
+    '未选中结果图点圆柱侧面只提示曲面不能拓印');
+  svgClick(shapePart('[data-solid="sphere"] .solid-face'));
+  check(shape.getElementById('shape-feedback').textContent === '曲面不能拓印',
+    '未选中结果图点球只提示不能拓印');
+  // 拓印圆柱顶面得到圆，再选中圆 → 点球配对错但保留选中；点圆柱侧面（含曲面）走配对判对。
+  svgClick(shapePart('[data-solid="cylinder"] [data-face-key="cylinder:top"]'));
+  await flushShape(() => shapePart('.trace-slot[data-slot="circle"]')?.getAttribute('data-drag') !== null,
+    '拓印圆柱顶面');
+  const circleSlot = shapePart('.trace-slot[data-slot="circle"]');
+  check(getComputedStyle(circleSlot).touchAction === 'none' &&
+    getComputedStyle(shapePart('[data-slot="square"]')).touchAction === 'manipulation',
+    '只有可拖动的结果槽接管手势');
+  check(circleSlot.querySelector('.slot-preview').getAttribute('d') !== '', '圆柱顶面转正为圆并落入圆槽');
+  const cubeTop = shapePart('[data-face-key="cube:top"]');
+  svgClick(cubeTop);
+  const mixedSquare = shapePart('.trace-slot[data-slot="square"]');
+  await flushShape(() => mixedSquare.hasAttribute('data-drag'), '混合点选与拖放前拓印正方形');
+  circleSlot.click();
+  dragTo(mixedSquare, cubeTop);
+  check(mixedSquare.classList.contains('is-matched') && !circleSlot.classList.contains('is-matched') &&
+    !circleSlot.classList.contains('is-selected'), '先点圆再拖正方形，以实际拖动的图形配对');
+  circleSlot.click();
+  svgClick(shapePart('[data-solid="sphere"] .solid-face'));
+  check(shapePart('[data-solid="sphere"] .solid-view').hasAttribute('data-answer-shake') &&
+    shape.getElementById('shape-feedback').textContent !== '曲面不能拓印' &&
+    circleSlot.classList.contains('is-selected'),
+    '选中圆点球只触发一次配对错误反馈且保留选中');
+  svgClick(shapePart('[data-solid="cylinder"] [data-face-key="cylinder:side"]'));
+  check(circleSlot.classList.contains('is-matched') && !circleSlot.classList.contains('is-selected') &&
+    shapePart('[data-solid="cylinder"] [data-face-key="cylinder:top"]').classList.contains('is-matched'),
+    '选中圆点圆柱侧面（含曲面）走配对分支并亮起圆形顶面');
+  shapePart('[data-shape-action="demo"]').click();
+  check(shape.getElementById('shape-stage').classList.contains('is-demo-locked'), '第 3 课演示锁定操作区');
+  await flushShape(() => !shape.getElementById('shape-stage').classList.contains('is-demo-locked'), '第 3 课完整演示');
+  check(shapeAll('.trace-slot.is-matched').length === 0 &&
+    shapeAll('.slot-preview[d]:not([d=""])').length === 0 &&
+    shape.getElementById('shape-feedback').textContent === '轮到你啦',
+    '第 3 课演示结束后清空示范图并恢复四个虚线槽');
+  // 拓印正方体上面 → 正方形槽预览，再配对到正方体。
+  svgClick(shapePart('[data-solid="cube"] [data-face-key="cube:top"]'));
+  await flushShape(() => shapePart('.trace-slot[data-slot="square"]')?.getAttribute('data-drag') !== null, '拓印正方体上面');
+  const squareSlot = shapePart('.trace-slot[data-slot="square"]');
+  check(squareSlot.getAttribute('data-drag') !== null &&
+    squareSlot.querySelector('.slot-preview').getAttribute('d') !== '' &&
+    shapePart('[data-solid="cube"] .solid-outline-ghost') !== null,
+    '拓印后原处保留淡轮廓且预览落入正方形槽');
+  squareSlot.click();
+  svgClick(shapePart('[data-solid="cube"] [data-face-key="cube:front"]'));
+  check(squareSlot.classList.contains('is-matched') &&
+    shapePart('[data-solid="cube"] [data-face-key="cube:top"]').classList.contains('is-matched'),
+    '按形状类别配对判对并高亮同类面');
+
+  shapePart('[data-shape-action="replay"]').click();
+  await visit('addsub');
+  await visit('shapeIntro');
+  check(!shapePart('.is-demo-locked, .solid-trace, .solid-rectify, .solid-outline-ghost') &&
+    !shapePart('.trace-slot.is-demo'), '描一描重播中切页，返回后没有演示残影或操作锁');
+
+  // 第 4 课：题库随机、轮廓命中、旋转适配、七巧板与键盘分工。
+  shapePart('.shape-step[data-lesson="4"]').click();
+  const puzzleId = () => shapePart('.puzzle-board')?.dataset.puzzle ?? '';
+  const levelDef = (id = puzzleId()) => ShapeLessons.PUZZLE_LEVELS.find(level => level.id === id);
+  const goPuzzle = id => {
+    for (let step = 0; step <= ShapeLessons.PUZZLE_LEVELS.length; step++) {
+      if (puzzleId() === id) return;
+      shapePart('[data-shape-action="next"]').click();
+    }
+    throw new Error('未切换到拼图关卡 ' + id);
+  };
+  const rotorAngle = pieceId => Number(shapePart('[data-unit="' + pieceId + '"] .piece-rotor').dataset.angle);
+  const fitsSlot = (pieceId, slotId) => {
+    const level = levelDef();
+    const piece = level.pieces.find(item => item.id === pieceId);
+    const slot = level.slots.find(item => item.id === slotId);
+    return ShapeLessons.piecePredicate({...piece, angle: rotorAngle(pieceId)}, slot);
+  };
+  const rotateUntil = async (pieceId, predicate, label) => {
+    for (let step = 0; step < 4 && !predicate(); step++) {
+      const before = rotorAngle(pieceId);
+      shapePart('[data-rotate="' + pieceId + '"]').click();
+      await flushShape(() => rotorAngle(pieceId) !== before, label);
+    }
+    if (!predicate()) throw new Error('旋转后仍不满足条件：' + label);
+  };
+  const svgPoint = (x, y) => {
+    const board = shapePart('.puzzle-board');
+    const point = board.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    return point.matrixTransform(board.getScreenCTM());
+  };
+  check(ShapeLessons.PUZZLE_STARTERS.includes(puzzleId()) &&
+    shapeAll('.puzzle-slot').length === levelDef().slots.length &&
+    shapeAll('.puzzle-piece').length === levelDef().pieces.length &&
+    shapeAll('.piece-rotate').every(btn => btn.getBoundingClientRect().width >= 44 && btn.getBoundingClientRect().height >= 44),
+    '第 4 课首关从入门关随机抽取，槽位拼片与题库一致且旋转按钮触控区达标');
+  goPuzzle('two-triangles-square');
+  check(shapeAll('.puzzle-slot').length === 2 && shapeAll('.puzzle-piece').length === 2,
+    '两块三角形拼正方形关卡两片两槽');
+  shapePart('[data-shape-action="demo"]').click();
+  check(shapePart('.puzzle-flight')?.getAnimations()[0].effect.getKeyframes().length > 2,
+    '拼片演示沿曲线飞入');
+  await flushShape(() => shapePart('.puzzle-flight')?.getAnimations()[0]?.effect.getTiming().direction === 'reverse',
+    '拼片沿原路径拆回');
+  await flushShape(() => !shapePart('.is-demo-locked'), '拼片演示结束');
+  check(!shapePart('.puzzle-flight, .placed-shape, .puzzle-piece.is-demo'), '拆开后拼片归位');
+  const firstSlot = shapePart('.puzzle-slot[data-slot="s0"]');
+  const secondSlot = shapePart('.puzzle-slot[data-slot="s1"]');
+  const firstBox = firstSlot.getBoundingClientRect();
+  const secondBox = secondSlot.getBoundingClientRect();
+  check(Math.abs(firstBox.width - secondBox.width) < 1 && Math.abs(firstBox.height - secondBox.height) < 1,
+    '两个三角形槽外接矩形完全相同，须按轮廓命中');
+  // 交换槽位 DOM 顺序后，轮廓命中仍按几何位置而非 DOM 顺序。
+  const boardSlots = shapePart('.puzzle-board');
+  boardSlots.insertBefore(secondSlot, firstSlot);
+  // p1 先转到两个槽都不接受的角度，再验证拖错；随后转到允许角度判对。
+  for (let step = 0; step < 4 && (fitsSlot('p1', 's0') || fitsSlot('p1', 's1')); step++) {
+    const before = rotorAngle('p1');
+    shapePart('[data-rotate="p1"]').click();
+    await flushShape(() => rotorAngle('p1') !== before, '旋转拼片 p1 到不匹配角度');
+  }
+  check(!fitsSlot('p1', 's0') && !fitsSlot('p1', 's1'), '拼片 p1 已转到不匹配角度');
+  shapeDrag(shapePart('[data-piece="p1"]'), secondBox.left + secondBox.width * 0.25, secondBox.top + secondBox.height * 0.75);
+  check(shapePart('[data-placed="p1"]') === null && secondSlot.hasAttribute('data-answer-shake'),
+    '角度不符时拖错并提示一次');
+  await rotateUntil('p0', () => fitsSlot('p0', 's0'), '旋转拼片 p0 适配 s0');
+  shapeDrag(shapePart('[data-piece="p0"]'), firstBox.left + firstBox.width * 0.75, firstBox.top + firstBox.height * 0.25);
+  check(shapePart('[data-placed="p0"]') !== null, '交换槽位 DOM 顺序后仍从上方轮廓命中 s0');
+  await rotateUntil('p1', () => fitsSlot('p1', 's1'), '旋转拼片 p1 适配 s1');
+  shapeDrag(shapePart('[data-piece="p1"]'), secondBox.left + secondBox.width * 0.48, secondBox.top + secondBox.height * 0.52);
+  check(shapePart('[data-placed="p1"]') !== null && shapeAll('.puzzle-slot.is-locked').length === 2,
+    '下三角靠近公共边仍能落位，不受上一手势影响');
+  // 长方形按允许角度、正方形任意 90 度朝向均判对。
+  goPuzzle('two-rectangles-square');
+  await rotateUntil('p1', () => fitsSlot('p1', 's1'), '旋转长方形拼片 p1');
+  dragTo(shapePart('[data-piece="p1"]'), shapePart('.puzzle-slot[data-slot="s1"]'));
+  check(shapePart('[data-placed="p1"]') !== null, '长方形按允许角度判对');
+  goPuzzle('four-squares-square');
+  check(shapeAll('.puzzle-slot').length === 4 && shapeAll('.puzzle-piece').length === 4,
+    '四块正方形拼大正方形关卡四片四槽');
+  dragTo(shapePart('[data-piece="p1"]'), shapePart('.puzzle-slot[data-slot="s0"]'));
+  check(shapePart('[data-placed="p1"]') !== null, '正方形任意 90 度朝向判对');
+  const resizingPiece = shapePart('[data-piece="p0"]');
+  const resizeStart = resizingPiece.getBoundingClientRect();
+  const resizePointer = (type, offset) => resizingPiece.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, pointerType: 'touch', isPrimary: true, pointerId: 11,
+    button: 0, clientX: resizeStart.left + offset, clientY: resizeStart.top + 12
+  }));
+  resizePointer('pointerdown', 12);
+  resizePointer('pointermove', 36);
+  check(shapePart('[data-drag-origin]'), '转屏前拼片处于拖动中');
+  window.dispatchEvent(new Event('resize'));
+  resizePointer('pointerup', 36);
+  check(!shapePart('[data-drag-origin], .study-drag-ghost') && shapeAll('.placed-shape').length === 1,
+    '视口变化时取消拖动，保留先前落位');
+  shapePart('[data-shape-action="demo"]').click();
+  check(shapePart('.placed-shape[data-demo]'), '切页前演示已开始');
+  await visit('addsub');
+  await visit('shapeIntro');
+  check(shapePart('#shape-stage').getAttribute('aria-busy') === 'false' &&
+    !shapePart('.is-demo-locked, .placed-shape[data-demo], .puzzle-piece.is-demo') &&
+    shapePart('[data-placed="p1"]'), '演示中切页再返回，保留已拼图形并解除锁定');
+  const activateSlot = (slotId, key) => {
+    const slot = shapePart('.puzzle-slot[data-slot="' + slotId + '"]');
+    slot.focus();
+    slot.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+  };
+  shapePart('[data-piece="p0"]').click();
+  activateSlot('s0', 'Enter');
+  check(shapeAll('.placed-shape').length === 1, '已占用槽不可重复放置');
+  activateSlot('s1', 'Enter');
+  shapePart('[data-piece="p2"]').click();
+  activateSlot('s2', ' ');
+  check(shapeAll('.puzzle-slot.is-locked').length === 3 && shapeAll('.placed-shape').length === 3,
+    '返回后可用 Enter 和空格确认空槽');
+  // 新增教辅题型：两块三角形拼大三角形；七巧板平行四边形可旋转配对。
+  goPuzzle('two-triangles-big-triangle');
+  await rotateUntil('p0', () => fitsSlot('p0', 's0'), '旋转拼片 p0 适配大三角关卡');
+  const bigFirstBox = shapePart('.puzzle-slot[data-slot="s0"]').getBoundingClientRect();
+  shapeDrag(shapePart('[data-piece="p0"]'), bigFirstBox.left + bigFirstBox.width * 0.75, bigFirstBox.top + bigFirstBox.height * 0.25);
+  check(shapePart('[data-placed="p0"]') !== null, '两块三角形拼大三角形关卡 p0 可落入轮廓');
+  goPuzzle('tangram-square');
+  check(shapeAll('.puzzle-slot').length === 7 && shapeAll('.puzzle-piece').length === 7 &&
+    shapeAll('.puzzle-slot .slot-shape').every(node => node.getAttribute('d') !== ''),
+    '七巧板关卡 7 槽 7 片且全部有轮廓');
+  await rotateUntil('p4', () => fitsSlot('p4', 's4'), '旋转七巧板平行四边形');
+  const paraPoint = svgPoint(67, 91);
+  shapeDrag(shapePart('[data-piece="p4"]'), paraPoint.x, paraPoint.y);
+  check(shapePart('[data-placed="p4"]') !== null, '七巧板平行四边形按轮廓命中并判对');
+  // 多指与拖动中旋转无效：非主指针与拖动期间的旋转按钮点击不改变拼片角度。
+  const rotateBtn = shapePart('[data-rotate="p0"]');
+  const angleBeforeMulti = rotorAngle('p0');
+  const primaryPiece = shapePart('[data-piece="p0"]');
+  const multiStart = primaryPiece.getBoundingClientRect();
+  const touchEvent = (type, primary, dx) => new PointerEvent(type, {
+    bubbles: true, composed: true, cancelable: true, isPrimary: primary, button: 0,
+    pointerType: 'touch', pointerId: primary ? 21 : 22,
+    clientX: multiStart.left + dx, clientY: multiStart.top + 12
+  });
+  primaryPiece.dispatchEvent(touchEvent('pointerdown', true, 8));
+  primaryPiece.dispatchEvent(touchEvent('pointermove', true, 28));
+  const nonPrimary = touchEvent('pointerdown', false, 8);
+  rotateBtn.dispatchEvent(nonPrimary);
+  rotateBtn.dispatchEvent(touchEvent('pointerup', false, 8));
+  rotateBtn.dispatchEvent(touchEvent('click', false, 8));
+  check(nonPrimary.defaultPrevented && primaryPiece.hasAttribute('data-drag-origin') &&
+    !primaryPiece.querySelector('.piece-rotor').getAnimations().length &&
+    rotorAngle('p0') === angleBeforeMulti, '第一指拖动时第二指点击旋转不改变拼片');
+  primaryPiece.dispatchEvent(touchEvent('pointercancel', true, 28));
+  check(!shapePart('.study-drag-ghost, [data-drag-origin]'), '系统取消后无拖影');
+  // 键盘：拼片 Enter 选中、R 旋转；旋转按钮 Enter 旋转。
+  shapePart('[data-piece="p0"]').focus();
+  shapePart('[data-piece="p0"]').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, composed: true}));
+  check(shapePart('[data-piece="p0"]').classList.contains('is-selected'), '拼片 Enter 只做选中');
+  const beforeAngle = rotorAngle('p0');
+  shapePart('[data-piece="p0"]').dispatchEvent(new KeyboardEvent('keydown', {key: 'r', bubbles: true, composed: true}));
+  await flushShape(() => rotorAngle('p0') !== beforeAngle, '键盘 R 旋转');
+  check(rotorAngle('p0') === (beforeAngle + 90) % 360, '拼片上 R 旋转 90 度');
+  const beforeDouble = rotorAngle('p0');
+  rotateBtn.click();
+  rotateBtn.click();
+  await flushShape(() => rotorAngle('p0') === (beforeDouble + 180) % 360, '连点两次累计转动 180 度');
+
+  // 共享拖放扩展：onDrop 返回 false 时拖影回原位（而非错目标中心）。
+  cells.dragRejectTest = {
+    styles: ['shared/drag-move.css'],
+    template: '<div class="drag-box"><button type="button" data-drag="1" id="src" aria-label="源">A</button>' +
+      '<button type="button" data-drop="1" id="dst" aria-label="目标">B</button></div>',
+    mount(cellRoot) {
+      const src = cellRoot.getElementById('src');
+      const dst = cellRoot.getElementById('dst');
+      mountDragMove(cellRoot, {
+        canDrop: () => true,
+        onDrop: () => false
+      });
+      return {};
+    }
+  };
+  addItem('练习', {id: 'dragRejectTest', title: '拖放回退测试'});
+  const rejectRoot = await visit('dragRejectTest');
+  const rSrc = rejectRoot.getElementById('src');
+  const rDst = rejectRoot.getElementById('dst');
+  const rSrcBox = rSrc.getBoundingClientRect();
+  const rDstBox = rDst.getBoundingClientRect();
+  const fireReject = (type, node, x, y) => node.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, isPrimary: true, button: 0, clientX: x, clientY: y
+  }));
+  fireReject('pointerdown', rSrc, rSrcBox.left + rSrcBox.width / 2, rSrcBox.top + rSrcBox.height / 2);
+  fireReject('pointermove', rejectRoot, rDstBox.left + rDstBox.width / 2, rDstBox.top + rDstBox.height / 2);
+  fireReject('pointerup', rejectRoot, rDstBox.left + rDstBox.width / 2, rDstBox.top + rDstBox.height / 2);
+  const rejectedGhost = rejectRoot.querySelector('.study-drag-ghost');
+  check(rejectedGhost !== null && rejectedGhost.classList.contains('study-drag-settling'),
+    'onDrop 返回 false 时拖影进入回退动画');
+  const probe = rejectRoot.ownerDocument.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;';
+  rejectRoot.append(probe);
+  const origin = probe.getBoundingClientRect();
+  probe.remove();
+  const ghostOffset = rejectedGhost.style.transform.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px/);
+  check(ghostOffset && Math.abs(Number(ghostOffset[1]) - (rSrcBox.left - origin.left)) < 2 &&
+    Math.abs(Number(ghostOffset[2]) - (rSrcBox.top - origin.top)) < 2,
+    '拖错时拖影朝原位收拢而非错目标中心');
+
+  window.requestAnimationFrame = shapeOriginalRaf;
+
   const previous = currentId;
   let attempts = 0;
   cells.retryTest = {

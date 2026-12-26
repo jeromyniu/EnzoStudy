@@ -1,0 +1,93 @@
+.solid-view {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.solid-view.is-dimmed {
+  opacity: .45;
+}
+
+.solid-body {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.solid-view--lying {
+  transform: rotate(90deg);
+}
+
+.solid-face {
+  touch-action: manipulation;
+  cursor: pointer;
+  outline: none;
+}
+
+.solid-face[data-drop] {
+  cursor: pointer;
+}
+
+.solid-face-shape {
+  fill: var(--section-soft);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.solid-face[data-face="front"] .solid-face-shape,
+.solid-face[data-face="side"] .solid-face-shape {
+  fill: var(--surface-card);
+}
+
+.solid-face[data-face="right"] .solid-face-shape {
+  fill: var(--surface-inset);
+}
+
+.solid-face--curved .solid-face-shape {
+  fill: var(--surface-inset);
+  stroke: var(--border-control);
+  stroke-dasharray: 4 2;
+}
+
+.solid-sphere-arc {
+  pointer-events: none;
+}
+
+.solid-face-hit {
+  pointer-events: all;
+}
+
+.solid-face:focus-visible .solid-face-shape,
+.solid-face.is-highlighted .solid-face-shape {
+  fill: var(--section-soft);
+  stroke: var(--focus-ring);
+  stroke-width: 3;
+}
+
+.solid-face.is-matched .solid-face-shape,
+.solid-face[data-drag-over] .solid-face-shape {
+  fill: var(--success-soft);
+  stroke: var(--success);
+  stroke-width: 3;
+}
+
+.solid-face.is-selected .solid-face-shape {
+  stroke: var(--section-action-border);
+  stroke-width: 3;
+}
+
+.solid-outline-ghost {
+  fill: none;
+  stroke: var(--border-control);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.solid-trace {
+  fill: none;
+  stroke: var(--focus-ring);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
