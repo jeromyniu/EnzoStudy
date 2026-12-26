@@ -37,30 +37,6 @@ function comprehensiveRelations() {
   return shuffleExerciseItems(questions);
 }
 
-function comprehensiveSequences() {
-  function row(start, step, blanks, digits) {
-    return Array.from({length: 5}, (_, i) => {
-      const value = start + i * step;
-      return blanks.includes(i) ? {answer: value, digits} : value;
-    });
-  }
-
-  // 每五组约一组保留个位数热身。每组至多一道步长为 1 的题。
-  const warmup = Math.random() < 0.2;
-  const steps = shuffleExerciseItems([Math.random() < 0.5 ? 1 : 2, 2, 2, 3, 3, 3]);
-  const tens = shuffleExerciseItems([20, 30, 40, 50, 60, 70, 80, 90]);
-  return steps.map((step, index) => {
-    if (warmup && index === 0) {
-      return row(exerciseRandomInt(0, 1), 2, shuffleExerciseItems([0, 1, 2, 3, 4]).slice(0, 2), 1);
-    }
-    // 前两项可见，藏起跨十后的第一项，避免步长 3 时跨两次十。
-    const crossing = exerciseRandomInt(2, step === 3 ? 3 : 4);
-    const offset = exerciseRandomInt(step === 3 ? 1 : 0, step - 1);
-    const start = tens[index] + offset - crossing * step;
-    return row(start, step, [crossing, crossing === 4 ? 2 : 4], 2);
-  });
-}
-
 function comprehensiveComparisons() {
   const tens = shuffleExerciseItems([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   const [a, b] = tens;
@@ -100,7 +76,7 @@ cellContent.comprehensive = {
       })
     },
     {title: '三、比大小', type: 'comparison', questions: comprehensiveComparisons},
-    {title: '四、找规律填数字', type: 'sequence', questions: comprehensiveSequences},
+    {title: '四、找规律填数字', type: 'sequence', questions: makeSequenceBatch, explainAfterSubmit: true},
     {
       title: '五、看图列算式',
       type: 'picture',

@@ -8,6 +8,7 @@ const CELL_CONFIG = {
   "missingNumber": {"icon": "❓", "title": "补上缺的数", "desc": "问号藏在哪里 · 看图找缺的数"},
   "twoDigitAddSub": {"icon": "✂️", "title": "两位数加减", "desc": "先标十位和个位 · 不进退位", "dependencies": ["problems.js"]},
   "hundredMath": {"icon": "🧮", "title": "100 以内加减法", "desc": "加减几和几十 · 进退位 · 竖式", "dependencies": ["problems.js"]},
+  "sequenceLesson": {"page": "sequence", "icon": "🔢", "title": "找规律填数字", "desc": "看变化 · 找差值 · 接着数"},
   "clockIntro": {"icon": "🕐", "title": "认识钟表", "desc": "自由拨针 · 时针分针秒针都能拖"},
   "shapeIntro": {"icon": "🔷", "title": "认识图形", "desc": "分一分 · 摸一摸 · 描一描 · 拼一拼", "dependencies": ["lessons.js"]},
   "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 10以内减法"},

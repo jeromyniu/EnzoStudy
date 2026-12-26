@@ -233,3 +233,18 @@
   :host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .side { flex-basis: 200px; }
   :host(:is([data-page="addsub"], [data-page="subtractTenPractice"])) .exercise-panel { padding-inline: 10px; }
 }
+
+.pattern-row .cell:has([data-digits="3"]) input { font-size:19px; }
+.pattern-row .cell:has([data-digits="3"])::after { display:none; }
+.pattern-row .cell [data-digits="3"][data-partial] { padding:0; }
+
+/* 预留每题的解题入口，提交时保持题目与输入框位置不变。 */
+.pattern-grid.with-review { grid-template-columns:repeat(auto-fit, minmax(min(100%, 282px), 1fr)); }
+.review-row { display:grid; grid-template-columns:minmax(0,1fr) 84px; align-items:center; gap:6px; }
+.review-row .review-trigger { padding-inline:2px; white-space:nowrap; }
+form:not([data-graded]) .review-trigger { visibility:hidden; }
+form:not([data-graded]) .review-jump { display:none; }
+@container (max-width:284px) {
+  .review-row { grid-template-columns:1fr; gap:4px; }
+  .review-row .review-trigger { justify-self:end; padding-inline:12px; }
+}

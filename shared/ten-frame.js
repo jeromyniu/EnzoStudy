@@ -243,3 +243,15 @@ async function moveTeachingNumberAlong(points, source, target, stage, signal, du
     flight.remove();
   }
 }
+
+// 数字尺走一格，落地后由调用方固定光圈并点亮手指。取消后恢复原位。
+async function moveSequenceMarker(marker, from, to, signal) {
+  if (signal.aborted) return;
+  const dx = to.offsetLeft - from.offsetLeft;
+  const motion = marker.animate([
+    {transform: 'translate(0, 0)'},
+    {transform: `translate(${dx/2}px, -10px)`},
+    {transform: `translate(${dx}px, 0)`}
+  ], {duration: 650, easing: 'ease-in-out'});
+  await finishTeachingAnimations([motion], signal);
+}

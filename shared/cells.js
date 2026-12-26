@@ -47,7 +47,11 @@ async function loadCell(id) {
   }
   await loadCellScript(directory + 'index.js');
   if (config.page && !cells[id] && cellContent[id]) {
-    cells[id] = pageTypes[config.page](config, cellContent[id]);
+    const render = pageTypes[config.page];
+    for (const src of render.dependencies?.(cellContent[id]) ?? []) {
+      await loadCellScript(src);
+    }
+    cells[id] ??= render(config, cellContent[id]);
   }
   if (!cells[id]) {
     cellScripts.delete(directory + 'index.js');

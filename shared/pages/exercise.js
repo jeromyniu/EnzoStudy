@@ -97,7 +97,43 @@ function renderExerciseQuestion(type, question, number, fields) {
   </div>`;
 }
 
+function hasSequenceReview(content) {
+  return (content.sections ?? [content]).some(section => section.type === 'sequence' && section.explainAfterSubmit);
+}
+
+function mountSequenceReview(root) {
+  const template = document.createElement('template');
+  template.innerHTML = sequenceTemplate({showNext: false});
+  const panel = template.content.firstElementChild;
+  const guide = mountSequenceGuide(root, panel);
+  const dialog = mountStudyDialog(root, {title: '解题思路', content: panel, onClose: guide.stop});
+  return {
+    dialog,
+    attach(grid, items) {
+      grid.classList.add('with-review');
+      [...grid.children].forEach((row, i) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'review-row';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn ui-button review-trigger';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-label', '第 ' + (i + 1) + ' 排解题思路');
+        button.textContent = '解题思路';
+        row.replaceWith(wrapper);
+        wrapper.append(row, button);
+        button.onclick = () => {
+          if (!grid.closest('[data-graded]')) return;
+          dialog.show(button);
+          guide.start(items[i]);
+        };
+      });
+    }
+  };
+}
+
 pageTypes.exercise = function exercisePage(config, content) {
+  const withReview = hasSequenceReview(content);
   const sections = content.sections ?? [content];
   const maxAnswer = content.maxAnswer ?? exerciseAnswerMax;
   if (!Number.isInteger(maxAnswer) || maxAnswer < 0 || maxAnswer > exerciseAnswerMax) {
@@ -124,6 +160,7 @@ pageTypes.exercise = function exercisePage(config, content) {
           <div class="controls">
             <button class="btn ui-button ui-button--submit" data-submit type="submit">${byQuestion ? '提交' : '↑ 提交'}</button>
             <button class="btn ui-button" data-new-batch type="button">${byQuestion ? '换一组' : '↻ 换一批题'}</button>
+            ${withReview ? '<button type="button" class="btn ui-button review-jump">↑ 找规律解题思路</button>' : ''}
           </div>
           <div class="${content.colorOnly ? 'visually-hidden' : 'score'}" id="score" role="status"></div>
         </form>
@@ -133,15 +170,24 @@ pageTypes.exercise = function exercisePage(config, content) {
 
   return {
     styles: ['shared/exercise-keypad.css', 'shared/exercise-layout.css', 'shared/number-bond.css',
-      'shared/exercise-answer.css', 'shared/pages/exercise.css'],
+      'shared/exercise-answer.css', 'shared/pages/exercise.css',
+      ...(withReview ? ['shared/study-dialog.css', 'shared/lecture.css', 'shared/pages/sequence.css'] : [])],
     template,
     mount(root) {
       const form = root.querySelector('form');
+      const review = withReview ? mountSequenceReview(root) : null;
+      form.querySelector('.review-jump')?.addEventListener('click', () => {
+        const button = form.querySelector('.review-row:has(.wrong) .review-trigger') ??
+          form.querySelector('.review-trigger');
+        button?.scrollIntoView({block: 'center', behavior: 'instant'});
+        button?.focus({preventScroll: true});
+      });
       const {source, target} = createExerciseInputChannel();
       const keypad = mountExerciseKeypad(root.getElementById('exercise-keypad'), {source});
       const selection = mountExerciseAnswers(form, {
         target,
         wrap: true,
+        canInput: () => !review?.dialog.open,
         stayOnEdit: content.stayOnEdit,
         onWrite: replaceValue,
         maxNumber: input => fields[input.dataset.index].sum === undefined ? null : maxAnswer,
@@ -169,12 +215,14 @@ pageTypes.exercise = function exercisePage(config, content) {
       const side = root.querySelector('.side');
 
       function showScore(text, solved = false) {
+        if (review) form.toggleAttribute('data-graded', !!text);
         score.textContent = text;
         submit.classList.toggle('ui-button--submit', !(byQuestion && solved));
         change.classList.toggle('ui-button--primary', byQuestion && solved);
       }
 
       function newBatch() {
+        review?.dialog.close();
         submit.removeAttribute('data-ready');
         fields.length = 0;
         selection.select(null);
@@ -192,6 +240,7 @@ pageTypes.exercise = function exercisePage(config, content) {
           const grid = containers[index];
           grid.classList.toggle('long-equations', type === 'equation' && items.some(item => !Array.isArray(item) || item.length > 5));
           grid.innerHTML = items.map(item => renderExerciseQuestion(type, item, ++number, fields)).join('');
+          if (type === 'sequence' && sections[index].explainAfterSubmit) review.attach(grid, items);
         });
         selection.select(form.querySelector('.ans-input'));
         if (selection.active && !root.host.hidden) revealNextAnswer(selection.active);
@@ -255,6 +304,7 @@ pageTypes.exercise = function exercisePage(config, content) {
       newBatch();
       return {
         onKeyDown(event) {
+          if (review?.dialog.open) return;
           keypad.onKeyDown(event);
           if (event.key.toLowerCase() === 'r' && !event.repeat) newBatch();
         }
@@ -262,3 +312,6 @@ pageTypes.exercise = function exercisePage(config, content) {
     }
   };
 };
+
+pageTypes.exercise.dependencies = content => hasSequenceReview(content)
+  ? ['shared/study-dialog.js', 'shared/pages/sequence.js'] : [];

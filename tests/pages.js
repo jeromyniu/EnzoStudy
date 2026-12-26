@@ -380,16 +380,81 @@ async function testPages() {
   check(combinedScore().endsWith('5 / 66') && !symbol.matches('.wrong'), '清空比较符号撤销错误');
   answerWith(signs[0]);
   check(symbol.matches('.selected'), '清空并重填符号也不跳格');
+  for (let round = 0; round < 50; round++) {
+    const batch = makeSequenceBatch();
+    const starts = new Set();
+    for (const row of batch) {
+      const values = row.map(n => n.answer ?? n);
+      const step = row[1] - row[0];
+      check(row.filter(n => typeof n === 'object').length === 2 &&
+        values.every((n, i) => n >= 1 && n <= 100 && n === row[0] + i * step),
+        '随机数列首对可见、两空、等差且不越界');
+      starts.add(Math.min(...values));
+    }
+    check(starts.size === 6, '同一组不重复出题');
+  }
   const rows = [...combined.querySelectorAll('.pattern-row')];
   check(rows.length === 6, '找规律保留六道');
   const twoDigitRows = rows.filter(row => row.querySelector('[data-digits="2"]'));
-  const steps = twoDigitRows.map(row => Number(row.children[1].textContent) - Number(row.children[0].textContent));
-  check(twoDigitRows.length >= 5 && steps.filter(step => step === 1).length <= 1 &&
-    steps.filter(step => step === 3).length >= 2, '找规律以两位数、步长 2 和 3 为主');
-  const tenBox = rows[1].querySelector('input');
+  const steps = rows.map(row => Number(row.children[1].textContent) - Number(row.children[0].textContent));
+  check(twoDigitRows.length >= 5 && steps.filter(step => Math.abs(step) === 1).length <= 1 &&
+    steps.filter(step => Math.abs(step) === 3).length >= 2, '找规律以两位数、步长 2 和 3 为主');
+  check(rows.filter(row => +row.children[0].textContent > +row.children[1].textContent).length === 3,
+    '找规律同时练习递增和递减');
+  // 同一套操作断言分别在答后浮层和独立讲台上运行。
+  function checkSequenceGuide(guide) {
+    const play = guide.querySelector('[data-auto]');
+    play.click();
+    check(guide.querySelector('.seq-stage').inert && play.textContent.includes('暂停'), '演示时锁定题面');
+    play.click();
+    check(play.textContent.includes('继续'), '演示暂停');
+    guide.querySelector('[data-manual]').click();
+    check(!guide.querySelector('.seq-stage').inert, '手动接管当前题');
+    const choices = guide.querySelectorAll('.seq-compare');
+    const lessonNumbers = guide.querySelectorAll('.seq-row b');
+    const growing = +lessonNumbers[0].textContent < +lessonNumbers[1].textContent;
+    choices[growing ? 1 : 0].click();
+    check(!guide.querySelector('.seq-go') && guide.querySelector('.seq-rule').textContent.includes(growing ? '＜' : '＞') &&
+      !guide.querySelector('.ten-dot'), '方向选错时按原题顺序提示比较');
+    choices[growing ? 0 : 1].click();
+    guide.querySelector('.seq-go').click();
+    const operands = guide.querySelectorAll('.seq-pair button');
+    operands[growing ? 0 : 1].click();
+    check(!guide.querySelector('button:disabled') && guide.querySelector('.waiting').textContent === '□',
+      '小数不能先放在减号前');
+    operands[growing ? 1 : 0].click();
+    guide.querySelector('[data-replay]').click();
+    check(!guide.querySelector('button:disabled'), '重看恢复选数操作');
+  }
+  const explanation = combined.querySelector('.study-dialog');
+  const reviewButton = combined.querySelector('.review-trigger');
+  const reviewJump = combined.querySelector('.review-jump');
+  check(!explanation.open && !reviewJump.offsetWidth && getComputedStyle(reviewButton).visibility === 'hidden',
+    '改答后隐藏解题入口');
+  reviewButton.click();
+  check(!explanation.open, '未提交不能打开解题思路');
+  const previousScore = combinedScore();
+  check(reviewJump.offsetWidth && getComputedStyle(reviewButton).visibility === 'visible' &&
+    combined.querySelectorAll('.review-trigger').length === rows.length, '提交后每排可查看解题思路');
+  reviewButton.click();
+  check(explanation.open && !explanation.querySelector('[data-next]') &&
+    [...explanation.querySelectorAll('.seq-row b')].every((node, i) =>
+      node.textContent === (rows[0].children[i].textContent || '□')), '讲解对应本题且没有换题');
+  checkSequenceGuide(explanation.querySelector('.seq'));
+  const beforeReviewInput = combined.querySelector('.selected').value;
+  explanation.querySelector('[data-auto]').click();
+  key('4');
+  key('r');
+  explanation.querySelector('.study-dialog-bar button').click();
+  check(!explanation.open && rows[0].isConnected &&
+    combined.querySelector('.selected').value === beforeReviewInput &&
+    combined.getElementById('score').textContent === previousScore, '关闭解题思路保持答案和得分');
+  const tenBox = rows.slice(1).find(row => +row.children[0].textContent >= 25 &&
+    +row.children[0].textContent <= 85).querySelector('input');
   tenBox.click();
   check(combined.querySelectorAll('.key:not(.key-clear)').length === 10 && !symbolsShown(), '两位数按位输入');
   answerWith(2);
+  check(!reviewJump.offsetWidth && getComputedStyle(reviewButton).visibility === 'hidden', '改答撤销入口');
   check(tenBox.value === '2' && tenBox.matches('.selected'), '十位输入后不跳格');
   combined.querySelector('.key-clear').click();
   check(!tenBox.value && tenBox.matches('.selected'), '可清除输入中的十位');
@@ -401,28 +466,23 @@ async function testPages() {
   check(!tenBox.matches('.wrong, .correct'), '只填十位算漏填');
   key('Backspace');
   check(!tenBox.value, '键盘退格清除十位');
+  rows[1].querySelector('input').click();
   for (const row of rows.slice(1)) {
     const start = Number(row.children[0].textContent);
     const step = Number(row.children[1].textContent) - start;
-    let crossed = false;
     for (const [i, cell] of [...row.children].entries()) {
       const n = start + i * step;
       const box = cell.querySelector('input');
-      check(n >= 10 && n <= 99 && step >= 1 && step <= 3, '两位数数列范围');
-      if (i && n % 10 < step) {
-        check(box && !row.children[i - 1].querySelector('input'), '进位前可见，进位后必填');
-        crossed = true;
-      }
+      check(n >= 1 && n <= 100 && Math.abs(step) >= 1 && Math.abs(step) <= 3, '数列范围 1～100');
       if (!box) {
         check(Number(cell.textContent) === n, '给出的数符合步长');
         continue;
       }
       check(box.matches('.selected'), '两位数填完自动选中下一个空');
-      answerWith(Math.floor(n / 10));
-      answerWith(n % 10);
-      check(box.value === String(n), '十位和个位拼成一个数');
+      check(+box.dataset.digits === String(n).length, '数列按答案位数输入');
+      enterDigits(combined, n);
+      check(box.value === String(n), '按位拼成一个数');
     }
-    check(crossed, '两位数数列必须进位');
   }
   check(!symbolsShown() && combinedScore().endsWith('16 / 66'), '看图数字格只显示数字，两位数按空计分');
   combined.querySelector('.visual-q .op-input').click();
@@ -446,16 +506,18 @@ async function testPages() {
   key('r');
   check(!symbol.isConnected && first.isConnected && !symbolsShown() && combined.querySelector('.ans-input').matches('.selected') &&
     !combined.querySelector('.correct, .wrong'), '换题清除进度，恢复原键盘');
+  check(!reviewJump.offsetWidth && !explanation.open && !reviewButton.isConnected,
+    '换题后移除旧题入口');
   const pattern = combined.querySelector('.pattern-row');
   const [firstBlank, secondBlank] = pattern.querySelectorAll('input');
   pattern.click();
   check(firstBlank.matches('.selected'), '点题目选中首空');
   answerWith(1);
-  if (firstBlank.dataset.digits === '2') answerWith(1);
+  for (let i = 1; i < +firstBlank.dataset.digits; i++) answerWith(1);
   pattern.click();
   check(secondBlank.matches('.selected'), '点题目选中后续空格');
   answerWith(1);
-  if (secondBlank.dataset.digits === '2') answerWith(1);
+  for (let i = 1; i < +secondBlank.dataset.digits; i++) answerWith(1);
   pattern.click();
   check(firstBlank.matches('.selected'), '全填后回到首格');
   secondBlank.focus();
@@ -475,7 +537,7 @@ async function testPages() {
     if (cell.matches('.op-input')) combined.querySelector('.op-key').click();
     else {
       answerWith(1);
-      if (cell.dataset.digits === '2') answerWith(1);
+      for (let i = 1; i < +cell.dataset.digits; i++) answerWith(1);
     }
   }
   check(partial.matches('.selected[data-partial]') && !combined.querySelector('[data-ready]'), '漏填个位时定位半格');
@@ -493,10 +555,30 @@ async function testPages() {
     partial.getBoundingClientRect().top === beforeEdit, '全填后修改最后填写的格子不滚到提交按钮');
   secondBlank.click();
   const beforeReview = secondBlank.getBoundingClientRect().top;
-  enterDigits(combined, secondBlank.dataset.digits === '2' ? 12 : 2);
+  enterDigits(combined, '112'.slice(-Number(secondBlank.dataset.digits)));
   check(secondBlank.matches('.selected') && combined.querySelector('[data-ready]') &&
     secondBlank.getBoundingClientRect().top === beforeReview, '全填后回头改答不滚动');
 
+  const answersBeforeLecture = [...combined.querySelectorAll('.ans-input')].map(input => input.value);
+  const sequencePage = await visit('sequenceLesson');
+  const guide = sequencePage.querySelector('.seq');
+  check(!guide.querySelector('[data-close], [data-write], input'), '讲台没有返回练习或回填入口');
+  check(document.querySelectorAll('script[src$="shared/pages/sequence.js"]').length === 1,
+    '讲台和练习只加载一份数列讲解脚本');
+  checkSequenceGuide(guide);
+
+  check(sequencePage.querySelector('.lecture-page.seq') && !sequencePage.querySelector('dialog') &&
+    sequencePage.querySelectorAll('.seq-row b').length === 5, '讲台右侧直接显示数列');
+  check(sequencePage.querySelectorAll('.actions > .btn.ui-button').length === 4 &&
+    !sequencePage.querySelector('header button') &&
+    sequencePage.querySelector('.actions').getBoundingClientRect().top >=
+      sequencePage.querySelector('.seq-stage').getBoundingClientRect().bottom, '讲解功能键排在下方');
+  const oldFirst = sequencePage.querySelector('.seq-row b');
+  sequencePage.querySelector('[data-next]').click();
+  check(!oldFirst.isConnected && sequencePage.querySelector('.seq-compare'), '讲台换题重新判断方向');
+  await visit('comprehensive');
+  check([...combined.querySelectorAll('.ans-input')].every((input, i) => input.value === answersBeforeLecture[i]),
+    '讲台操作不改变练习答案');
   const patterns = await visit('findPattern');
   const hint = patterns.querySelector('[data-pattern-hint]');
   const nextPattern = patterns.querySelector('[data-pattern-nav="next"]');

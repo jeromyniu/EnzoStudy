@@ -1,0 +1,31 @@
+.study-dialog {
+  box-sizing:border-box;
+  width:min(var(--study-dialog-width, 620px), calc(100vw - 20px));
+  max-width:none;
+  max-height:calc(100dvh - 20px);
+  padding:0;
+  margin:auto;
+  border:0;
+  border-radius:20px;
+  background:var(--surface-panel);
+  color:var(--text-body);
+  box-shadow:var(--shadow-panel);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.study-dialog::backdrop { background:var(--text-strong); opacity:.52; }
+.study-dialog-bar {
+  position:sticky;
+  top:0;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:6px 12px 6px 20px;
+  border-bottom:1px solid var(--border-subtle);
+  background:var(--surface-panel);
+  font-size:18px;
+  font-weight:bold;
+}
+.study-dialog-bar .btn { min-width:44px; }
+.study-dialog-content { min-width:0; }

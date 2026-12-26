@@ -101,3 +101,19 @@ function gradeExerciseFields(fields, scoreBy = 'field', maxAnswer = exerciseAnsw
   const unanswered = results.filter(result => result === 'blank').length;
   return {results, unanswered, correct, total};
 }
+
+function makeSequenceBatch() {
+  // 分段抽取每排最小值，避免同组题目集中在一小段。预留四步后再决定方向。
+  const bands = shuffleExerciseItems([1, 16, 31, 46, 61, 76]);
+  const gaps = shuffleExerciseItems([exerciseRandomInt(1, 2), 2, 2, 3, 3, 3]);
+  const signs = shuffleExerciseItems([1, 1, 1, -1, -1, -1]);
+  return bands.map((min, index) => {
+    const gap = gaps[index];
+    const base = exerciseRandomInt(min, min === 76 ? 100 - 4 * gap : min + 14);
+    const known = exerciseRandomInt(2, 4);
+    return Array.from({length: 5}, (_, i) => {
+      const value = base + (signs[index] > 0 ? i : 4 - i) * gap;
+      return i < 2 || i === known ? value : {answer: value, digits: String(value).length};
+    });
+  });
+}
