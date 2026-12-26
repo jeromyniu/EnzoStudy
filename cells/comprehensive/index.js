@@ -85,6 +85,7 @@ function comprehensiveComparisons() {
 cellContent.comprehensive = {
   maxAnswer: 19,
   continuous: true,
+  stayOnEdit: true,
   symbols: ['+', '−'],
   sections: [
     {title: '一、口算与算式填空', questions: comprehensiveCalculations},

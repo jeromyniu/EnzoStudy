@@ -372,12 +372,14 @@ async function testPages() {
   checkExerciseFeedback(combined, true);
   symbol.click();
   answerWith(signs[0] === '=' ? '<' : '=');
+  check(symbol.matches('.selected') && symbolsShown() === '<=>', '修改比较符号后保持选中和原键盘');
   check(!combined.getElementById('score').textContent && combinedScore().endsWith('5 / 66') &&
     symbol.matches('.wrong'), '修改符号撤销分数并重新判分');
   symbol.click();
   combined.querySelector('.key-clear').click();
   check(combinedScore().endsWith('5 / 66') && !symbol.matches('.wrong'), '清空比较符号撤销错误');
   answerWith(signs[0]);
+  check(symbol.matches('.selected'), '清空并重填符号也不跳格');
   const rows = [...combined.querySelectorAll('.pattern-row')];
   check(rows.length === 6, '找规律保留六道');
   const twoDigitRows = rows.filter(row => row.querySelector('[data-digits="2"]'));
@@ -429,7 +431,18 @@ async function testPages() {
   answerWith(9);
   answerWith(9);
   check(tenBox.value === '99' && combinedScore().endsWith('15 / 66'), '重填两位数替换原值');
-  tenBox.click();
+  check(tenBox.matches('.selected') && !combined.querySelector('[data-ready]'), '改答后留在数列，仍有漏答不提示提交');
+  key('Backspace');
+  answerWith(8);
+  check(tenBox.value === '98' && tenBox.matches('.selected'), '只改个位留在原格');
+  key('Backspace');
+  key('Backspace');
+  enterDigits(combined, 36);
+  check(tenBox.value === '36' && tenBox.matches('.selected'), '删空重填保留改答状态');
+  const [pictureNumber, pictureSign] = combined.querySelectorAll('.visual-q input');
+  pictureNumber.click();
+  enterDigits(combined, pictureNumber.dataset.digits === '2' ? 10 : 1);
+  check(pictureSign.matches('.selected') && symbolsShown() === '+−', '点空格恢复自动跳格和键盘切换');
   key('r');
   check(!symbol.isConnected && first.isConnected && !symbolsShown() && combined.querySelector('.ans-input').matches('.selected') &&
     !combined.querySelector('.correct, .wrong'), '换题清除进度，恢复原键盘');
@@ -469,6 +482,20 @@ async function testPages() {
   answerWith(0);
   check(partial.value === '30' && combined.querySelector('[data-ready]') && !combined.getElementById('score').textContent,
     '填完 66 空提示提交但不自动批改');
+
+  partial.scrollIntoView({behavior: 'instant', block: 'center'});
+  const beforeEdit = partial.getBoundingClientRect().top;
+  partial.click();
+  key('Backspace');
+  check(!combined.querySelector('[data-ready]'), '改答中撤销提交提示');
+  key('8');
+  check(partial.value === '38' && partial.matches('.selected') && combined.querySelector('[data-ready]') &&
+    partial.getBoundingClientRect().top === beforeEdit, '全填后修改最后填写的格子不滚到提交按钮');
+  secondBlank.click();
+  const beforeReview = secondBlank.getBoundingClientRect().top;
+  enterDigits(combined, secondBlank.dataset.digits === '2' ? 12 : 2);
+  check(secondBlank.matches('.selected') && combined.querySelector('[data-ready]') &&
+    secondBlank.getBoundingClientRect().top === beforeReview, '全填后回头改答不滚动');
 
   const patterns = await visit('findPattern');
   const hint = patterns.querySelector('[data-pattern-hint]');

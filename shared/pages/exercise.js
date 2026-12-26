@@ -142,6 +142,7 @@ pageTypes.exercise = function exercisePage(config, content) {
       const selection = mountExerciseAnswers(form, {
         target,
         wrap: true,
+        stayOnEdit: content.stayOnEdit,
         onWrite: replaceValue,
         maxNumber: input => fields[input.dataset.index].sum === undefined ? null : maxAnswer,
         symbolsFor(input) {
@@ -149,9 +150,9 @@ pageTypes.exercise = function exercisePage(config, content) {
           if (field.type === 'comparison') return ['<', '=', '>'];
           return typeof field.expected === 'string' ? symbols : [];
         },
-        onMove(next) {
+        onMove(next, {reveal = true} = {}) {
           if (!next) submit.setAttribute('data-ready', '');
-          if (!root.host.hidden) revealNextAnswer(next ?? submit);
+          if (reveal && !root.host.hidden) revealNextAnswer(next ?? submit);
         }
       });
       form.addEventListener('click', event => {

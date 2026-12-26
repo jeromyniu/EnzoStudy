@@ -1,11 +1,13 @@
 function mountExerciseAnswers(root, {
-  target, selectOnBackground = true, wrap = false, onWrite, onMove,
+  target, selectOnBackground = true, wrap = false, stayOnEdit = false, onWrite, onMove,
   maxNumber, symbolsFor, canInput = () => true
 } = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
   const isBlank = input => input.value.trim() === '' || input.value.length < Number(input.dataset.digits);
+  const inputs = () => [...root.querySelectorAll(`${questionSelector} ${inputSelector}`)];
   let active = null;
+  let editing = false;
   const trail = [];
   let prefix = '';
 
@@ -25,6 +27,8 @@ function mountExerciseAnswers(root, {
     const followFocus = automatic && active?.matches(':focus');
     active?.classList.remove('selected');
     active = input;
+    // 手动选中完整答案才进入改答。删空仍保留状态，自动回退则继续原作答流程。
+    editing = stayOnEdit && !automatic && !!input && !isBlank(input);
     active?.classList.add('selected');
     if (!automatic) trail.length = 0;
     updatePrefix('');
@@ -32,8 +36,8 @@ function mountExerciseAnswers(root, {
   }
 
   function selectNext(input = active) {
-    const inputs = [...root.querySelectorAll(`${questionSelector} ${inputSelector}`)];
-    const next = inputs.slice(inputs.indexOf(input) + 1).find(isBlank) ?? (wrap ? inputs.find(isBlank) : null);
+    const all = inputs();
+    const next = all.slice(all.indexOf(input) + 1).find(isBlank) ?? (wrap ? all.find(isBlank) : null);
     if (next) {
       trail.push(input);
       select(next, true);
@@ -61,7 +65,15 @@ function mountExerciseAnswers(root, {
 
   function confirm() {
     if (prefix) updatePrefix('');
-    selectNext();
+    if (editing) {
+      if (!inputs().some(isBlank)) onMove?.(null, {reveal: false});
+      return;
+    }
+    // 全部填完后，继续在最后一格输入也属于改答。
+    if (!selectNext() && stayOnEdit) {
+      editing = true;
+      trail.length = 0;
+    }
   }
 
   function backspace() {

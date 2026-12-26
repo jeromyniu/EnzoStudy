@@ -99,7 +99,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 默认点题卡背景时按 DOM 顺序聚焦本题首个未填空格，填完则回到首格。使用 `preventScroll` 保持位置稳定。直接点格或 Tab 聚焦以该格为准。
 - 题卡默认只标出当前答案格。原有整题底色的题卡加上 `data-exercise-question-background`，选中时切换整题底色并加描边。无整题底色的题目保留原有图形和数格底色。
 - 答案格紧贴相邻格边线时，在题目容器上标记 `data-exercise-static-selection`，用静态选中样式保持边线稳定。
-- 批量练习默认选中首空，按位退格可退回上一个自动跳过的答案，填完后提示手动提交。独立接入时用 `mountExerciseAnswers(root, {wrap: true})` 让 `selectNext()` 在末尾回查漏答和未填满指定位数的答案。
+- 批量练习默认选中首空，按位退格可退回上一个自动跳过的答案，填完后提示手动提交。综合练习配置 `stayOnEdit: true`，手动选中完整答案后改答留在原格，删空重填也不跳格或滚动；手动选择未填完整的格子后恢复自动跳格。独立接入时用 `mountExerciseAnswers(root, {wrap: true})` 让 `selectNext()` 在末尾回查漏答和未填满指定位数的答案。
 - 逐位输入使用 `mountExerciseAnswers(form, {target, wrap: true, onWrite, onMove})`。用 `onWrite(input, value)` 同步输入框和数据。可选的 `symbolsFor(input)` 和 `maxNumber(input)` 分别提供符号集合和多解题数值上限。填满 `data-digits` 位后自动跳到后续未填空格，换题时用 `select(null)` 或 `select(input)` 重置选中。禁用系统软键盘的答题框使用 `readonly inputmode="none"`。
 
 ## 按改动范围验证
