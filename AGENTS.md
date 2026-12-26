@@ -31,7 +31,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 目录、加载与切页 | [加载器](shared/cells.js)、[应用外壳](shared/app.js) | 按需加载、样式隔离、挂载复用、重试、切页事件与当前页快捷键转发 |
 | 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js)、[横竖算式棋盘](shared/pages/crossword.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
-| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 连续作答，计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
+| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 讲台布局与分步播放 | [lectureTemplate](shared/lecture-template.js)、[讲台样式](shared/lecture.css)、[registerSlides](shared/slides.js) | 自定义讲解复用讲台布局。按步骤展示图文、算式与重播可用幻灯片 |
@@ -58,7 +58,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 `relation` 使用 `{kind, base, gap}`，下排有 `base` 颗，差为 `gap`。用 `difference` 求差，`more` 或 `less` 求上排数量，两排各不超过 9 颗。配对和增减只辅助思考，按答案格判分。算式可用 `exerciseCalculation(13, '−', 5, 8, 'right')` 挖空第二个数。
 
-`maxAnswer` 必须是 0～20 的整数，默认 20。设为 0～10 时，数字键从 0 排到设定值。超过 10 时统一显示 0～20。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。选中求和题时禁用超限数字，切到普通题时恢复。
+`maxAnswer` 必须是 0～20 的整数，默认 20。数字区固定为 0～9，固定答案按答案位数逐位输入，也可显式提供 `digits`。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。求和题和算式棋盘按范围限制输入，当前值还能追加数字时可点“下一格”确认。
 
 算式支持多解。例 `cellContent.sumPractice = {"maxAnswer": 5, "questions": [{"sum": 5}]};` 会生成「□ + □ = 5」。两个范围内的非负整数相加等于目标即正确，允许 0 和交换顺序。两个空合计一分，漏填时暂不标错。固定答案题仍用 `{answer: 值}`，可以与求和题放在同一批。`questions()` 可动态返回同样的数据。
 
@@ -89,7 +89,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 两位数加减参考 `cells/twoDigitAddSub/`。每组 2 题（一道加法、一道减法），默认加法，题签可切换；每题随机取两位数加减两位数或两位数加减一位数，均不进位、不退位。先沿用十位、个位印章标记算式里实际出现的数字（可点选印章再点数字，也可把印章直接拖到数字上；一位数没有十位数字，不需要标记）。标错或印章拖到错误数字时，该数字所在位置 `data-answer-shake` 抖动提示，不标记；标记只改变原算式，下方并排的十位、个位小算式仍为空槽。标记完成后支持手动拖拽：当前数位的来源数字可拖到小算式空格，拖到其他数位、另一空格或已填空格时目标位置抖动提示，拖对空格立即填入并画出引线，两个数字都填好后直接显示结果；小算式结果可拖到等号后对应得数位，拖到错误得数位时该得数位抖动，拖对后立即连线并推进到下一数位。点「▶ 算个位 / 算十位」的自动演示仍保留，若已手动填入部分数字，演示只处理剩余数字。按先个位、后十位的顺序，点「▶ 算个位 / 算十位」或当前高亮卡片，各段动画串行执行：逐个来源数字先用 `drawTeachingWire` 画出引线，再用 `moveTeachingNumberAlong` 让它沿箭头落入小算式空格，落位后立即填入对应空格（一位数的隐式 0 随十位数字同时出现），第一个填好后再处理第二个；两个来源数字都落位后小算式直接显示结果，不再播放合并动画；随后从结果格上方画出引线，用 `moveTeachingNumberAlong` 把小算式结果沿箭头移到等号后大算式的对应数位。来源引线与结果引线共用同一条曲线函数，来源箭头落在对应空格的外侧上方，箭头固定在用户坐标中，避免同一张卡的两个箭头重合。一位数在十位小算式里用虚线 0 参与运算，不画来源引线，也不提前出现。数字标签和结果只用角色令牌。
 - 100 以内加减法参考 `cells/hundredMath/`。每组 10 道随机例题。该页与「认识十位和个位」都在 `styles` 中显式加载 `shared/place-tray.css`，共用 `.place-tray` 和 `.place-outline`，每组两排、每排 5 颗圆点，用 `--place-dot-size` 和 `--place-dot-gap` 调整大小与间距。用 `hundredSteps` 生成各步。点选或拖放一次移一颗个位圆点或一整组十位圆点，合十与拆十各移动一整组。演示用 `moveTenDot` 依次搬完当前步骤剩余的教具，每次落位更新数位和剩余数量。拖动沿用公共落位动画，不再重复播放搬移。
 - 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新；`canDrop` 只检查目标是否可操作，对错统一由页卡的 `commitPlacement` 判定。可选 `canDrag(source)` 在会话开始时按当前状态拒绝暂不可拖的来源；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中规则（外接矩形相同的三角形槽按 SVG 本地坐标与实际轮廓命中，靠近边界保持上一个有效目标），省略时沿用原外接矩形 + 最小面积规则；`onDrop` 同步返回 `false` 时拖影回原位而非朝错目标收拢，返回 `true` 或 `undefined` 时沿用落位，旧调用方默认行为不变。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。触屏拖影默认上移 46px，十格框等精确落格场景可传 `touchLift: 0`，让落点跟随指尖。
-- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置从 0 开始的数字范围、符号、提示和清除键。`maxNumber: null` 可只显示符号键和清除键，数字上限在 10 以内时按配置显示，超过 10 时统一显示 0～20。可用选格组件的 `onSelect(input)` 回调调用键盘的 `setNumberLimit(上限)`，不传上限时恢复原范围。练习页默认不显示键盘标题和底部说明。
+- 练习输入键盘由 `shared/exercise-keypad.js` 与 `shared/exercise-keypad.css` 共用。页卡通过 `mountExerciseKeypad(root, options)` 配置符号、提示、退格和可选的下一格按钮。默认显示 0～9，`digits: false` 用于纯符号格。将返回的 `onKeyDown` 交给页卡快捷键入口。多解题用 `onSelect(input, prefix)` 调用键盘的 `setPrefix(prefix, limit)`，禁用超范围的下一位。
 
 ## 练习题卡与判分
 
@@ -99,8 +99,8 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 默认点题卡背景时按 DOM 顺序聚焦本题首个未填空格，填完则回到首格。使用 `preventScroll` 保持位置稳定。直接点格或 Tab 聚焦以该格为准。
 - 题卡默认只标出当前答案格。原有整题底色的题卡加上 `data-exercise-question-background`，选中时切换整题底色并加描边。无整题底色的题目保留原有图形和数格底色。
 - 答案格紧贴相邻格边线时，在题目容器上标记 `data-exercise-static-selection`，用静态选中样式保持边线稳定。
-- 批量练习的 `continuous: true` 会选中首空，按位退格可退回上一个自动跳过的答案，填完后提示手动提交。独立接入时用 `mountExerciseAnswers(root, {wrap: true})` 让 `selectNext()` 在末尾回查漏答和未填满指定位数的答案。
-- 网页键盘从选格组件的 `active` 读取目标。需要自动跳格时用 `selectNext()` 跳到后续未填空格，换题时用 `select(null)` 或 `select(input)` 重置选中。禁用系统软键盘的答题框使用 `readonly inputmode="none"`。
+- 批量练习默认选中首空，按位退格可退回上一个自动跳过的答案，填完后提示手动提交。独立接入时用 `mountExerciseAnswers(root, {wrap: true})` 让 `selectNext()` 在末尾回查漏答和未填满指定位数的答案。
+- 网页键盘从选格组件的 `active` 读取目标。逐位输入使用 `mountExerciseAnswers(root, {wrap: true, onWrite, onMove})`，将选格器的 `write` 和 `backspace` 分别接到键盘的 `onNumber` 和 `onClear`。用 `onWrite(input, value)` 同步输入框和数据。填满 `data-digits` 位后自动跳到后续未填空格，换题时用 `select(null)` 或 `select(input)` 重置选中。禁用系统软键盘的答题框使用 `readonly inputmode="none"`。
 
 ## 按改动范围验证
 

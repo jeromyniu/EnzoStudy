@@ -23,6 +23,11 @@ async function testPages() {
 
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   const key = key => window.dispatchEvent(new KeyboardEvent('keydown', {key}));
+  function enterDigits(page, value) {
+    const keys = [...page.querySelectorAll('.keypad-grid .key:not(.key-clear)')];
+    check(keys.map(k => k.textContent).join(',') === '0,1,2,3,4,5,6,7,8,9', '只显示十个数字键');
+    for (const digit of String(value)) keys[Number(digit)].click();
+  }
   const add = await visit('addsub');
   check(typeof soundMemoryDigitAudio === 'undefined', '首屏不加载音频');
   const first = add.querySelector('.ans-input');
@@ -37,7 +42,7 @@ async function testPages() {
     const change = (operator.textContent === '+' ? 1 : -1) * Number(right.textContent);
     const answer = left.matches('input') ? Number(result.textContent) - change : Number(left.textContent) + change;
     item.querySelector('input').click();
-    add.querySelectorAll('.key')[answer].click();
+    enterDigits(add, answer);
   }
   add.querySelector('[data-submit]').click();
   check(add.getElementById('score').textContent.endsWith('15 / 15'), '加减法计分');
@@ -46,9 +51,42 @@ async function testPages() {
   add.querySelector('.key-clear').click();
   check(!add.getElementById('score').textContent, '清空答案后撤销分数');
 
+  cells.digitTest = pageTypes.exercise({title: '逐位输入'}, {
+    questions: [[7, '+', 8, '=', {answer: 15}], [13, '−', 6, '=', {answer: 7}], [5, '−', 5, '=', {answer: 0}]]
+  });
+  addItem('练习', {id: 'digitTest', title: '逐位输入'});
+  const digitPage = await visit('digitTest');
+  const [fifteen, seven, zero] = digitPage.querySelectorAll('.ans-input');
+  fifteen.focus();
+  enterDigits(digitPage, 1);
+  check(fifteen.matches('.selected[data-partial]') && fifteen.value === '1', '十位不跳格');
+  digitPage.querySelector('[data-submit]').click();
+  check(!fifteen.matches('.wrong'), '半填算漏答');
+  key('4');
+  check(seven.matches('.selected:focus'), '答错也跳格，实体键盘焦点跟随');
+  key('Backspace');
+  check(fifteen.matches('.selected') && fifteen.value === '1', '跨格退格只删除个位');
+  enterDigits(digitPage, 47);
+  key('0');
+  digitPage.querySelector('[data-submit]').click();
+  check(fifteen.matches('.wrong') && seven.matches('.correct') && zero.matches('.correct'), '错答和零分别判定');
+  fifteen.click();
+  key('1');
+  check(fifteen.value === '1' && !fifteen.matches('.wrong'), '重填覆盖并撤销判分');
+  key('5');
+  digitPage.querySelector('[data-submit]').click();
+  check(digitPage.getElementById('score').textContent.endsWith('3 / 3'), '逐位输入改答满分');
+
+  digitPage.querySelector('[data-new-batch]').click();
+  enterDigits(digitPage, 15);
+  const fresh = digitPage.querySelectorAll('.ans-input');
+  fresh[2].click();
+  key('Backspace');
+  check(fresh[0].value === '15' && fresh[2].matches('.selected'), '手动改选后退格不回删无关答案');
+
   const ten = await visit('makeTenPractice');
   const sums = [...ten.querySelectorAll('.calc-item')];
-  check(sums.length === 9 && ten.querySelectorAll('.key:not(.key-clear)').length === 11, '凑十题量与按键');
+  check(sums.length === 9 && ten.querySelectorAll('.key:not(.key-clear)').length === 10, '凑十题量与按键');
   const known = sums.map(card => Number(card.children[2].textContent));
   check([...known].sort().join() === '1,2,3,4,5,6,7,8,9', '凑十加数各出现一次');
   sums[0].click();
@@ -64,7 +102,7 @@ async function testPages() {
   ten.querySelector('[data-submit]').click();
   check(sums[0].querySelector('.wrong') && ten.getElementById('score').textContent.endsWith('8 / 9'), '数字零不是漏答');
   ten.querySelector('[data-new-batch]').click();
-  check(!sums[0].isConnected && !ten.querySelector('.selected, .wrong, .correct'), '新一组撤销旧选格和判分');
+  check(!sums[0].isConnected && ten.querySelector('input.selected') && !ten.querySelector('.wrong, .correct'), '新一组撤销旧选格和判分');
 
   const crossing = await visit('subtractTenPractice');
   const problems = makeCrossTenProblems();
@@ -136,14 +174,14 @@ async function testPages() {
   addItem('练习', {id: 'rangeTest', title: '加数范围'});
   const range = await visit('rangeTest');
   const [a1, a2, other] = range.querySelectorAll('input');
-  const rangeKeys = range.querySelectorAll('.key:not(.key-clear)');
   a1.click();
-  check(rangeKeys[12].disabled === false && rangeKeys[13].disabled, '求和题禁用超限数字');
-  rangeKeys[15].click();
-  check(!a1.value, '超限输入无效');
-  rangeKeys[12].click();
-  rangeKeys[3].click();
-  check(other.matches('.selected') && !rangeKeys[20].disabled, '跳到固定题恢复普通键盘');
+  enterDigits(range, 1);
+  check(range.querySelectorAll('.key')[3].disabled, '求和题禁用超限后缀');
+  key('5');
+  check(a1.value === '1' && a1.matches('.selected'), '超限输入无效');
+  enterDigits(range, 2);
+  enterDigits(range, 3);
+  check(other.matches('.selected') && !range.querySelector('.key-next'), '跳到固定题恢复普通键盘');
   range.querySelector('[data-submit]').click();
   check(a2.matches('.correct') && range.getElementById('score').textContent.endsWith('1 / 2'), '上限加数可以得分');
   const overLimit = ['15', '0'].map(value => ({question: 1, sum: 15, value}));
@@ -204,7 +242,7 @@ async function testPages() {
     terms.forEach((term, index) => {
       if (term.matches('input')) {
         term.click();
-        exchange.querySelectorAll('.key')[expected[index]].click();
+        enterDigits(exchange, expected[index]);
       }
     });
   }
@@ -350,7 +388,9 @@ async function testPages() {
     }
     check(crossed, '两位数数列必须进位');
   }
-  check(symbolsShown() === '+−' && combinedScore().endsWith('16 / 66'), '回到看图题恢复原键盘，两位数按空计分');
+  check(!symbolsShown() && combinedScore().endsWith('16 / 66'), '看图数字格只显示数字，两位数按空计分');
+  combined.querySelector('.visual-q .op-input').click();
+  check(symbolsShown() === '+−' && !combined.querySelector('.keypad-grid'), '看图符号格只显示加减');
   tenBox.click();
   answerWith(9);
   answerWith(9);
@@ -375,7 +415,7 @@ async function testPages() {
   check(secondBlank.matches('.selected'), '焦点切换选格');
   check(document.querySelectorAll('script[src$="pages/exercise.js"]').length === 1, '练习渲染器只加载一次');
 
-  const partial = combined.querySelector('[data-digits="2"]');
+  const partial = combined.querySelector('.pattern-row [data-digits="2"]');
   partial.click();
   answerWith(3);
   const lastAnswer = [...combined.querySelectorAll('.ans-input')].pop();
@@ -411,7 +451,16 @@ async function testPages() {
   const firstTile = () => crossword.querySelector('.ans-input');
   boardAction('check');
   check(crossword.querySelector('[data-crossword-feedback]').textContent.includes('空格'), '棋盘漏填');
-  crossword.querySelector('.key').click();
+  enterDigits(crossword, 1);
+  check(firstTile().matches('.selected') && !crossword.querySelector('.key-next').disabled, '棋盘 1 可继续输入');
+  key('2');
+  check(firstTile().value === '12' && !firstTile().matches('.selected'), '棋盘两位数自动跳格');
+  crossword.querySelector('.key-clear').click();
+  check(firstTile().value === '1' && firstTile().matches('.selected'), '棋盘回删个位');
+  crossword.querySelector('.key-next').click();
+  check(!firstTile().matches('.selected'), '棋盘确认个位数');
+  firstTile().click();
+  enterDigits(crossword, 0);
   boardAction('next');
   boardAction('previous');
   check(firstTile().value === '0', '往返保留棋盘答案');
@@ -451,26 +500,47 @@ async function testPages() {
   timed.getElementById('timed-seconds').value = '0';
   timed.querySelector('.timed-start').click();
   check(!settingError.hidden, '无效秒数显示范围提示');
-  timed.querySelectorAll('.key')[1].click();
-  timed.querySelector('.timed-start').click();
-  timed.querySelector('.key').click();
+  enterDigits(timed, 100);
+  timed.querySelector('.key-clear').click();
+  check(timed.getElementById('timed-seconds').value === '10', '秒数按位退格');
+  timed.querySelector('.key-clear').click();
+  // 固定第一题为 9 + 9，保证暂停时只填了十位。
+  const shuffle = shuffleExerciseItems;
+  try {
+    shuffleExerciseItems = items => items.sort((a, b) => b.correct - a.correct);
+    timed.querySelector('.timed-start').click();
+  } finally {
+    shuffleExerciseItems = shuffle;
+  }
+  enterDigits(timed, 1);
   const progress = timed.getElementById('timed-progress');
   const initial = progress.textContent;
   await visit('addsub');
   await delay(1300);
   await visit('timedAddsub');
-  check(progress.textContent === initial && timed.getElementById('timed-answer').value === '0', '暂停后保留原题和答案');
+  check(progress.textContent === initial && timed.getElementById('timed-answer').value === '1', '暂停后保留原题和十位');
+  const lastDigit = timed.querySelectorAll('.key')[8];
+  lastDigit.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
   await delay(1100);
-  check(progress.textContent.includes('第 2 题'), '恢复倒计时');
+  lastDigit.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}));
+  check(progress.textContent.includes('第 2 题') && !timed.getElementById('timed-answer').value,
+    '超时只跳一次，上一题抬手不会写进下一题');
   timed.getElementById('timed-restart').click();
   check(!timed.getElementById('timed-countdown').textContent, '重新开始时清除倒计时');
 
   timed.querySelector('.timed-start').click();
   for (let i = 0; i < 10; i++) {
-    timed.querySelector('.key').click();
-    timed.getElementById('timed-next').click();
+    const left = Number(timed.getElementById('timed-left').textContent);
+    const right = Number(timed.getElementById('timed-right').textContent);
+    const answer = timed.getElementById('timed-op').textContent === '+' ? left + right : left - right;
+    check(progress.textContent.includes('第 ' + (i + 1) + ' 题'), '计时每次只跳一题');
+    if (answer >= 10) {
+      key('1');
+      check(timed.getElementById('timed-answer').value === '1', '计时十位留在原题');
+    }
+    enterDigits(timed, answer % 10);
   }
-  check(timed.getElementById('timed-score').textContent.includes('/ 10') &&
+  check(timed.getElementById('timed-score').textContent.includes('10 / 10') &&
     timed.querySelectorAll('#timed-rows tr').length === 10 && !timed.querySelector('#timed-results .hint'),
     '计时结果保留成绩明细，移除耗时说明');
 

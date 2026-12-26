@@ -50,6 +50,7 @@ function renderExerciseQuestion(type, question, number, fields) {
   }
   let blank = 0;
   function input(expected, pictureAddend = false, digits) {
+    if (typeof expected === 'number') digits ??= String(expected).length;
     const index = fields.length;
     fields.push({question: number, type, expected, digits, sum, pictureAddend, value: ''});
     const symbolClass = typeof expected === 'string' ? ' op-input' : '';
@@ -98,9 +99,9 @@ function renderExerciseQuestion(type, question, number, fields) {
 
 pageTypes.exercise = function exercisePage(config, content) {
   const sections = content.sections ?? [content];
-  const maxAnswer = content.maxAnswer ?? exerciseKeypadMax;
-  if (!Number.isInteger(maxAnswer) || maxAnswer < 0 || maxAnswer > exerciseKeypadMax) {
-    throw new Error(`「${config.title}」的 maxAnswer 必须是 0～${exerciseKeypadMax} 的整数`);
+  const maxAnswer = content.maxAnswer ?? exerciseAnswerMax;
+  if (!Number.isInteger(maxAnswer) || maxAnswer < 0 || maxAnswer > exerciseAnswerMax) {
+    throw new Error(`「${config.title}」的 maxAnswer 必须是 0～${exerciseAnswerMax} 的整数`);
   }
   const continuous = !!content.continuous;
   const byQuestion = content.scoreBy === 'question';
@@ -136,15 +137,17 @@ pageTypes.exercise = function exercisePage(config, content) {
     template,
     mount(root) {
       const form = root.querySelector('form');
-      const backTrail = [];
-      let autoSelect = false;
       const selection = mountExerciseAnswers(form, {
-        wrap: continuous,
-        onSelect(input) {
-          if (!autoSelect) backTrail.length = 0;
-          const field = input && fields[input.dataset.index];
-          selectKeypad(field);
-          keypad.setNumberLimit(field?.sum === undefined ? undefined : maxAnswer);
+        wrap: true,
+        onWrite: replaceValue,
+        maxNumber: input => fields[input.dataset.index].sum === undefined ? null : maxAnswer,
+        onSelect(input, prefix) {
+          selectKeypad(input && fields[input.dataset.index]);
+          if (keypadRoot.dataset.mode === 'sum') keypad.setPrefix(prefix, maxAnswer);
+        },
+        onMove(next) {
+          if (!next) submit.setAttribute('data-ready', '');
+          if (!root.host.hidden) revealNextAnswer(next ?? submit);
         }
       });
       form.addEventListener('click', event => {
@@ -167,7 +170,6 @@ pageTypes.exercise = function exercisePage(config, content) {
       }
 
       function newBatch() {
-        backTrail.length = 0;
         submit.removeAttribute('data-ready');
         fields.length = 0;
         selection.select(null);
@@ -186,8 +188,8 @@ pageTypes.exercise = function exercisePage(config, content) {
           grid.classList.toggle('long-equations', type === 'equation' && items.some(item => !Array.isArray(item) || item.length > 5));
           grid.innerHTML = items.map(item => renderExerciseQuestion(type, item, ++number, fields)).join('');
         });
-        if (byQuestion || continuous) selection.select(form.querySelector('.ans-input'));
-        if (continuous && !root.host.hidden) revealNextAnswer(selection.active);
+        selection.select(form.querySelector('.ans-input'));
+        if (selection.active && !root.host.hidden) revealNextAnswer(selection.active);
         showScore('');
       }
 
@@ -219,42 +221,6 @@ pageTypes.exercise = function exercisePage(config, content) {
         showScore('');
       }
 
-      function backspace() {
-        let active = selection.active;
-        if (!active) return;
-        // 只沿自动跳格的路径回退。手动改选后不删除不相关的答案。
-        if (continuous && !active.value && backTrail.length) {
-          active = backTrail.pop();
-          autoSelect = true;
-          selection.select(active);
-          autoSelect = false;
-          revealNextAnswer(active);
-        }
-        const digits = fields[active.dataset.index].digits;
-        replaceValue(active, continuous && digits ? active.value.slice(0, -1) : '');
-      }
-
-      function write(value) {
-        const active = selection.active;
-        if (!active) {
-          if (symbols.length) alert('请先点选一个空格');
-          return;
-        }
-        const field = fields[active.dataset.index];
-        const append = field.digits && field.value.length < field.digits;
-        replaceValue(active, append ? field.value + value : String(value));
-        if (field.value.length < field.digits) return;
-        autoSelect = true;
-        const next = selection.selectNext();
-        autoSelect = false;
-        if (continuous && next) backTrail.push(active);
-        if (next && !root.host.hidden) revealNextAnswer(next);
-        if (continuous && !next) {
-          submit.setAttribute('data-ready', '');
-          revealNextAnswer(submit);
-        }
-      }
-
       form.addEventListener('submit', event => {
         event.preventDefault();
         submit.removeAttribute('data-ready');
@@ -280,29 +246,26 @@ pageTypes.exercise = function exercisePage(config, content) {
       const keypadRoot = root.getElementById('exercise-keypad');
       let keypad;
       function selectKeypad(field) {
-        let mode = 'default';
-        if (field?.type === 'comparison') mode = 'comparison';
-        else if (field?.digits || field?.type === 'relation') mode = 'digits';
-        else if (continuous && field?.type === 'picture') mode = 'picture';
+        const mode = field?.type === 'comparison' ? 'comparison' :
+          typeof field?.expected === 'string' ? 'symbols' : field?.sum !== undefined ? 'sum' : 'digits';
         if (keypadRoot.dataset.mode === mode) return;
         keypadRoot.dataset.mode = mode;
-        const options = mode === 'comparison' ? {maxNumber: null, symbols: ['<', '=', '>']} :
-          mode === 'digits' ? {maxNumber: 9} :
-          {maxNumber: maxAnswer, symbols: continuous && mode !== 'picture' ? [] : symbols};
         keypad = mountExerciseKeypad(keypadRoot, {
-          ...options, clearLabel: continuous ? '⌫' : '清除',
-          onNumber: write, onSymbol: write, onClear: backspace
+          digits: mode === 'digits' || mode === 'sum',
+          symbols: mode === 'comparison' ? ['<', '=', '>'] : mode === 'symbols' ? symbols : [],
+          onNumber: selection.write, onSymbol: selection.write, onClear: selection.backspace,
+          onNext: mode === 'sum' && maxAnswer >= 10 ? selection.confirm : null
         });
       }
       selectKeypad();
+      root.host.addEventListener('study-cell-open', () => {
+        if (selection.active && window.innerWidth <= 820) revealNextAnswer(selection.active);
+      });
       change.addEventListener('click', newBatch);
       newBatch();
       return {
         onKeyDown(event) {
-          if (continuous && event.key === 'Backspace' && selection.active) {
-            event.preventDefault();
-            backspace();
-          }
+          keypad.onKeyDown(event);
           if (event.key.toLowerCase() === 'r' && !event.repeat) newBatch();
         }
       };

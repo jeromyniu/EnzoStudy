@@ -7,16 +7,20 @@ cells.timedAddsub = {
     const title = get('title');
     const setup = get('setup');
     const answer = get('answer');
-    const next = get('next');
     const seconds = get('seconds');
     const settingError = get('setting-error');
     const round = get('round');
     const side = get('side');
     const results = get('results');
-    const selection = mountExerciseAnswers(round);
+    const selection = mountExerciseAnswers(round, {
+      onWrite(_, value) {
+        answer.value = savedAnswer = value;
+      },
+      onMove: () => advanceQuestion(countdown.elapsed)
+    });
     const document = window.document;
     const questionCount = 10;
-    let questions, records, duration, answeredAt, savedAnswer;
+    let questions, records, duration, savedAnswer;
     const countdown = mountCountdown(shadowRoot, get('countdown'), {
       pauseOnHide: true,
       onExpire: () => advanceQuestion(duration)
@@ -42,28 +46,15 @@ cells.timedAddsub = {
       return shuffleExerciseItems([...plus, ...minus]);
     }
 
-    function saveAnswer(value) {
-      const elapsed = countdown.elapsed;
-      if (running && !countdown.paused && elapsed < duration) {
-        const normalized = value.replace(/\D/g, '').slice(0, 2);
-        if (normalized !== savedAnswer) answeredAt = normalized ? elapsed : null;
-        savedAnswer = normalized;
-        next.disabled = savedAnswer === '';
-      }
-      answer.value = savedAnswer;
-    }
-
     function showQuestion() {
       const {left, right, op} = questions[records.length];
       get('left').textContent = left;
       get('right').textContent = right;
       get('op').textContent = op;
-      next.textContent = records.length === questionCount - 1 ? '查看结果' : '下一题';
-      next.disabled = true;
+      answer.dataset.digits = String(questions[records.length].correct).length;
       get('progress').textContent = '第 ' + (records.length + 1) + ' 题 / 共 ' + questionCount + ' 题';
       savedAnswer = '';
       answer.value = savedAnswer;
-      answeredAt = null;
       countdown.start(duration);
       selection.select(answer);
       if (!shadowRoot.host.hidden) answer.focus({preventScroll: true});
@@ -73,8 +64,8 @@ cells.timedAddsub = {
       if (!running || countdown.paused) return;
       countdown.stop();
       const question = questions[records.length];
-      const value = savedAnswer;
-      records.push({...question, value, elapsed: answeredAt ?? elapsed,
+      const value = savedAnswer.length === Number(answer.dataset.digits) ? savedAnswer : '';
+      records.push({...question, value, elapsed,
         isCorrect: value !== '' && Number(value) === question.correct});
       if (records.length < questionCount) showQuestion();
       else showResults();
@@ -111,10 +102,6 @@ cells.timedAddsub = {
       if (!shadowRoot.host.hidden) score.focus({preventScroll: true});
     }
 
-    answer.addEventListener('beforeinput', event => {
-      if (countdown.paused || countdown.expired) event.preventDefault();
-    });
-    answer.addEventListener('input', () => saveAnswer(answer.value));
     seconds.oninput = () => {
       seconds.value = seconds.value.replace(/\D/g, '').slice(0, 3);
       replaceSeconds = false;
@@ -125,21 +112,34 @@ cells.timedAddsub = {
 
     function inputFromKeypad(number) {
       if (running) {
-        saveAnswer(number);
-        answer.focus({preventScroll: true});
+        if (countdown.paused || countdown.expired) return;
+        if (number === '') selection.backspace();
+        else selection.write(number);
       } else if (!setup.hidden) {
         const start = replaceSeconds ? 0 : seconds.selectionStart;
         const end = replaceSeconds ? seconds.value.length : seconds.selectionEnd;
-        const value = number === '' ? '' : seconds.value.slice(0, start) + number + seconds.value.slice(end);
+        const from = number === '' && start === end ? Math.max(0, start - 1) : start;
+        const value = seconds.value.slice(0, from) + number + seconds.value.slice(end);
         seconds.focus({preventScroll: true});
         seconds.value = value.slice(0, 3);
         seconds.oninput();
-        const caret = Math.min(start + number.length, seconds.value.length);
+        const caret = Math.min(from + number.length, seconds.value.length);
         seconds.setSelectionRange(caret, caret);
       }
     }
-    mountExerciseKeypad(shadowRoot.getElementById('exercise-keypad'), {
-      maxNumber: 18,
+    // 按下时还在上一题，抬手时已超时换题，不能把这次点击算到新题。
+    const keypadRoot = shadowRoot.getElementById('exercise-keypad');
+    let pressedQuestion = null;
+    keypadRoot.addEventListener('pointerdown', () => {
+      pressedQuestion = running ? questions[records.length] : null;
+    });
+    keypadRoot.addEventListener('click', event => {
+      if (event.detail && pressedQuestion && pressedQuestion !== questions[records.length]) {
+        event.stopPropagation();
+      }
+      pressedQuestion = null;
+    }, true);
+    const keypad = mountExerciseKeypad(keypadRoot, {
       onNumber: number => inputFromKeypad(String(number)),
       onClear: () => inputFromKeypad('')
     });
@@ -184,8 +184,8 @@ cells.timedAddsub = {
       if (running) answer.focus({preventScroll: true});
     });
 
-    next.onclick = () => advanceQuestion(countdown.elapsed);
     get('restart').onclick = returnToSetup;
     get('again').onclick = returnToSetup;
+    return {onKeyDown: keypad.onKeyDown};
   }
 };

@@ -65,3 +65,11 @@
 .timed-round-controls {
   margin: 16px 0 0;
 }
+
+/* 窄屏给题干和倒计时留出空间，设置秒数时也用同一排布。 */
+@media (max-width: 640px) {
+  .timed-layout .keypad { padding: 6px; }
+  .timed-layout .keypad-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .timed-layout .keypad .key { min-height: 44px; padding: 0; }
+  .timed-layout .keypad .key-clear { grid-column: 1 / -1; }
+}

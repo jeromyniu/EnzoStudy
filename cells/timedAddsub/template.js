@@ -22,10 +22,9 @@ cellTemplates.timedAddsub = `
           <span id="timed-left"></span><span class="op" id="timed-op"></span>
           <span id="timed-right"></span><span class="op">=</span>
           <input class="form-control ans-input" id="timed-answer" type="text" inputmode="none"
-            maxlength="2" autocomplete="off" aria-label="答案">
+            readonly maxlength="2" autocomplete="off" aria-label="答案">
         </div>
         <div class="controls timed-round-controls">
-          <button class="btn ui-button ui-button--primary" id="timed-next" type="button" disabled>下一题</button>
           <button class="btn ui-button" id="timed-restart" type="button">从头再来</button>
         </div>
       </div>

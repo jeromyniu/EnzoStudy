@@ -1,3 +1,5 @@
+const exerciseAnswerMax = 20;
+
 function exerciseRandomInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
@@ -51,7 +53,7 @@ function makeCalculationBatch(carryRate) {
 }
 
 // 同一道题的空格一起判定。求和题的两个空共享一分，固定答案仍按原有计分单位汇总。
-function gradeExerciseFields(fields, scoreBy = 'field', maxAnswer = exerciseKeypadMax) {
+function gradeExerciseFields(fields, scoreBy = 'field', maxAnswer = exerciseAnswerMax) {
   const groups = new Map();
   fields.forEach(({question}, index) => {
     if (!groups.has(question)) groups.set(question, []);

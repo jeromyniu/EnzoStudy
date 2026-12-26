@@ -39,7 +39,11 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         entries: new Map(),
         checked: false
       }));
-      const answers = mountExerciseAnswers(board, {selectOnBackground: false});
+      const answers = mountExerciseAnswers(board, {
+        selectOnBackground: false, wrap: true,
+        maxNumber: () => maxNumber, onWrite: writeAnswer,
+        onSelect: (_, prefix) => keypad.setPrefix(prefix, maxNumber)
+      });
       let levelIndex = 0;
 
       function clearFeedback() {
@@ -53,8 +57,7 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         next.classList.remove('ui-button--primary');
       }
 
-      function writeAnswer(value) {
-        const input = answers.active;
+      function writeAnswer(input, value) {
         if (!input || input.value === value) return;
         const round = rounds[levelIndex];
         if (round.checked) {
@@ -102,37 +105,11 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         }
       }
 
-      mountExerciseKeypad(root.querySelector('.keypad'), {
-        maxNumber,
-        onNumber: number => writeAnswer(String(number)),
-        onClear: () => writeAnswer('')
-      });
-
-      // 网页键盘一次输入整个数，实体键盘在同一格中可连续输入两位。
-      let firstDigit = '';
-      board.addEventListener('focusout', () => { firstDigit = ''; });
-      board.addEventListener('click', () => { firstDigit = ''; });
-      board.addEventListener('keydown', event => {
-        if (!event.target.matches('.ans-input') || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-        if (/^[0-9]$/.test(event.key)) {
-          const number = firstDigit + event.key;
-          const value = Number(number) <= maxNumber ? number : event.key;
-          writeAnswer(value);
-          firstDigit = Number(value) > 0 && Number(value) * 10 <= maxNumber ? value : '';
-        } else if (event.key === 'Backspace') {
-          firstDigit = event.target.value.slice(0, -1);
-          writeAnswer(firstDigit);
-        } else if (event.key === 'Delete') {
-          firstDigit = '';
-          writeAnswer('');
-        } else {
-          return;
-        }
-        event.preventDefault();
+      const keypad = mountExerciseKeypad(root.querySelector('.keypad'), {
+        onNumber: answers.write, onClear: answers.backspace, onNext: answers.confirm
       });
 
       function renderBoard(status = '') {
-        firstDigit = '';
         const round = rounds[levelIndex];
         const rows = round.rows ??= makeBoard(levelIndex);
         const tiles = document.createDocumentFragment();
@@ -198,6 +175,7 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         renderBoard(' · 新题');
       });
       renderBoard();
+      return {onKeyDown: keypad.onKeyDown};
     }
   };
 };

@@ -161,13 +161,17 @@
 }
 
 @container (width < 500px) {
+  .crossword-feedback { margin-block: 2px; }
+
   .arithmetic-crossword .keypad-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .arithmetic-crossword .key-clear {
-    grid-column: 2 / -1;
+  .arithmetic-crossword .keypad-grid:has(.key-next) .key-clear {
+    grid-column: 1 / 3;
   }
+
+  .arithmetic-crossword .keypad-grid:has(.key-next) .key-next { grid-column: 3 / -1; }
 
   .crossword-actions .btn.ui-button {
     --bs-btn-padding-x: 7px;

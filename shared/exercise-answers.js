@@ -1,22 +1,69 @@
-function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, onSelect} = {}) {
+function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, onSelect, onWrite, onMove, maxNumber} = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
   const isBlank = input => input.value.trim() === '' || input.value.length < Number(input.dataset.digits);
   let active = null;
+  const trail = [];
+  let prefix = '';
 
-  function select(input) {
+  function updatePrefix(value) {
+    prefix = value;
+    onSelect?.(active, prefix);
+  }
+
+  function select(input, automatic = false) {
     if (input === active) return;
+    const followFocus = automatic && active?.matches(':focus');
     active?.classList.remove('selected');
     active = input;
     active?.classList.add('selected');
-    onSelect?.(active);
+    if (!automatic) trail.length = 0;
+    updatePrefix('');
+    if (followFocus) active?.focus({preventScroll: true});
   }
 
   function selectNext(input = active) {
     const inputs = [...root.querySelectorAll(`${questionSelector} ${inputSelector}`)];
     const next = inputs.slice(inputs.indexOf(input) + 1).find(isBlank) ?? (wrap ? inputs.find(isBlank) : null);
-    if (next) select(next);
+    if (next) {
+      trail.push(input);
+      select(next, true);
+    }
+    onMove?.(next);
     return next;
+  }
+
+  // 固定位数按长度跳格。多解题仅在当前值还能追加数字时等待确认。
+  function write(key) {
+    if (!active) return;
+    const digits = Number(active.dataset.digits);
+    const limit = maxNumber?.(active);
+    const append = digits && active.value.length < digits;
+    const value = (append ? active.value : prefix) + key;
+    if (limit != null && Number(value) > limit) return;
+    onWrite(active, value);
+    if (value.length < digits) return;
+    if (limit != null && Number(value) > 0 && Number(value) * 10 <= limit) {
+      updatePrefix(value);
+      return;
+    }
+    confirm();
+  }
+
+  function confirm() {
+    if (prefix) updatePrefix('');
+    selectNext();
+  }
+
+  function backspace() {
+    if (!active) return;
+    if (!active.value && trail.length) {
+      select(trail.pop(), true);
+      onMove?.(active);
+    }
+    const value = active.value.slice(0, -1);
+    onWrite(active, value);
+    if (maxNumber?.(active) != null) updatePrefix(value);
   }
 
   root.addEventListener('focusin', event => {
@@ -29,6 +76,7 @@ function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, on
     const question = target.closest?.(questionSelector);
     if (!question || !root.contains(question)) return;
     if (target.matches(inputSelector)) {
+      trail.length = 0;
       select(target);
       return;
     }
@@ -43,6 +91,6 @@ function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, on
   return {
     get active() { return active; },
     select,
-    selectNext
+    selectNext, write, backspace, confirm
   };
 }
