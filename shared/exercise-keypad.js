@@ -1,16 +1,22 @@
-// Renders keys and reports actions. The page owns the active field and answer rules.
+// 仅渲染协议允许的按键，触屏与实体键盘发送相同的动作。
+function mountExerciseKeypad(root, {source, title = '', hint = ''}) {
+  let keys;
+  source.onState(({symbols, maxDigit, allowConfirm, canConfirm}) => {
+    const mode = symbols.length ? (symbols.includes('<') ? 'comparison' : 'symbols') :
+      allowConfirm ? 'range' : 'digits';
+    if (!keys || mode !== root.dataset.mode || keys.symbols.length !== symbols.length ||
+        symbols.some((symbol, index) => symbol !== keys.symbols[index])) {
+      root.dataset.mode = mode;
+      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm});
+    }
+    keys.numbers.forEach((button, digit) => { button.disabled = digit > maxDigit; });
+    if (keys.next) keys.next.disabled = !canConfirm;
+  });
+  return {onKeyDown: event => keys.onKeyDown(event)};
+}
 
-function mountExerciseKeypad(root, {
-  digits = true,
-  symbols = [],
-  title = '',
-  hint = '',
-  clearLabel = '⌫',
-  onNext,
-  onNumber,
-  onSymbol,
-  onClear
-}) {
+function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm}) {
+  const digits = !symbols.length;
   const document = root.ownerDocument;
   const heading = document.createElement('div');
   heading.className = 'keypad-title';
@@ -34,7 +40,7 @@ function mountExerciseKeypad(root, {
   numbers.className = 'keypad-grid';
   for (let number = 0; digits && number <= 9; number++) {
     numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
-      () => onNumber(number)));
+      () => source.send({type: 'digit', value: String(number)})));
   }
 
   setTitle(title);
@@ -47,15 +53,14 @@ function mountExerciseKeypad(root, {
     const names = {'<': '小于', '=': '等于', '>': '大于', '+': '加', '−': '减'};
     for (const symbol of symbols) {
       operators.appendChild(makeButton(symbol, 'btn op-key', '输入符号 ' + (names[symbol] ?? symbol),
-        () => onSymbol(symbol)));
+        () => source.send({type: 'symbol', value: symbol})));
     }
     root.appendChild(operators);
   }
-  if (onClear) {
-    const clear = makeButton(clearLabel, 'btn key key-clear', clearLabel === '⌫' ? '退格' : '清除', onClear);
-    (symbols.length || !digits ? root : numbers).appendChild(clear);
-  }
-  const next = onNext && makeButton('下一格', 'btn key-next', '确认数字并跳到下一格', onNext);
+  const clear = makeButton('⌫', 'btn key key-clear', '退格', () => source.send({type: 'backspace'}));
+  (digits ? numbers : root).appendChild(clear);
+  const next = allowConfirm && makeButton('下一格', 'btn key-next', '确认数字并跳到下一格',
+    () => source.send({type: 'confirm'}));
   if (next) numbers.appendChild(next);
   if (hint) {
     const footer = document.createElement('div');
@@ -76,10 +81,5 @@ function mountExerciseKeypad(root, {
     if (!event.repeat || key === 'Backspace') button.click();
   }
 
-  function setPrefix(prefix, limit) {
-    if (!digits) return;
-    if (next) next.disabled = !prefix;
-    for (let i = 0; i <= 9; i++) numbers.children[i].disabled = Number(prefix + i) > limit;
-  }
-  return {setTitle, setPrefix, onKeyDown};
+  return {symbols, numbers: [...numbers.querySelectorAll('.key:not(.key-clear)')], next, onKeyDown};
 }

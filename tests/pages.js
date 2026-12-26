@@ -28,6 +28,40 @@ async function testPages() {
     check(keys.map(k => k.textContent).join(',') === '0,1,2,3,4,5,6,7,8,9', '只显示十个数字键');
     for (const digit of String(value)) keys[Number(digit)].click();
   }
+  // 两端独立挂载，不依赖真实页卡或另一端的 DOM。
+  {
+    const a = createExerciseInputChannel();
+    const b = createExerciseInputChannel();
+    const actions = [];
+    const pad = document.createElement('div');
+    a.target.onAction(action => actions.push(action));
+    a.target.publish({symbols: ['+', '−']});
+    mountExerciseKeypad(pad, {source: a.source});
+    pad.querySelector('.op-key').click();
+    pad.querySelector('.key-clear').click();
+    check(actions[0].type === 'symbol' && actions[0].value === '+' && actions[1].type === 'backspace',
+      '键盘独立接收初始状态并发送动作');
+    const form = document.createElement('div');
+    form.innerHTML = '<div data-exercise-question><input class="ans-input"><input class="ans-input"></div>';
+    const [first, second] = form.children[0].children;
+    let state;
+    b.source.onState(value => { state = value; });
+    const answers = mountExerciseAnswers(form, {
+      target: b.target, maxNumber: () => 12,
+      onWrite(input, value) { input.value = value; }
+    });
+    answers.select(first);
+    b.source.send({type: 'digit', value: '1'});
+    check(state.maxDigit === 2 && state.canConfirm && first.value === '1', '数据框独立发布可追加范围');
+    b.source.send({type: 'digit', value: '3'});
+    b.source.send({type: 'digit', value: '12'});
+    b.source.send({type: 'symbol', value: '+'});
+    check(first.value === '1' && answers.active === first, '协议拒绝非法动作');
+    b.source.send({type: 'confirm'});
+    check(answers.active === second && !state.canConfirm && actions.length === 2 &&
+      !pad.querySelector('.keypad-grid'), '跨页动作和状态互不影响');
+  }
+
   const add = await visit('addsub');
   check(typeof soundMemoryDigitAudio === 'undefined', '首屏不加载音频');
   const first = add.querySelector('.ans-input');

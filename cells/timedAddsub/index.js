@@ -12,7 +12,10 @@ cells.timedAddsub = {
     const round = get('round');
     const side = get('side');
     const results = get('results');
+    const {source, target} = createExerciseInputChannel();
     const selection = mountExerciseAnswers(round, {
+      target,
+      canInput: () => running && !countdown.paused && !countdown.expired,
       onWrite(_, value) {
         answer.value = savedAnswer = value;
       },
@@ -110,23 +113,19 @@ cells.timedAddsub = {
     };
     seconds.onfocus = () => seconds.select();
 
-    function inputFromKeypad(number) {
-      if (running) {
-        if (countdown.paused || countdown.expired) return;
-        if (number === '') selection.backspace();
-        else selection.write(number);
-      } else if (!setup.hidden) {
-        const start = replaceSeconds ? 0 : seconds.selectionStart;
-        const end = replaceSeconds ? seconds.value.length : seconds.selectionEnd;
-        const from = number === '' && start === end ? Math.max(0, start - 1) : start;
-        const value = seconds.value.slice(0, from) + number + seconds.value.slice(end);
-        seconds.focus({preventScroll: true});
-        seconds.value = value.slice(0, 3);
-        seconds.oninput();
-        const caret = Math.min(from + number.length, seconds.value.length);
-        seconds.setSelectionRange(caret, caret);
-      }
-    }
+    target.onAction(({type, value: digit}) => {
+      if (setup.hidden || (type !== 'digit' && type !== 'backspace')) return;
+      const number = type === 'backspace' ? '' : digit;
+      const start = replaceSeconds ? 0 : seconds.selectionStart;
+      const end = replaceSeconds ? seconds.value.length : seconds.selectionEnd;
+      const from = number === '' && start === end ? Math.max(0, start - 1) : start;
+      const value = seconds.value.slice(0, from) + number + seconds.value.slice(end);
+      seconds.focus({preventScroll: true});
+      seconds.value = value.slice(0, 3);
+      seconds.oninput();
+      const caret = Math.min(from + number.length, seconds.value.length);
+      seconds.setSelectionRange(caret, caret);
+    });
     // 按下时还在上一题，抬手时已超时换题，不能把这次点击算到新题。
     const keypadRoot = shadowRoot.getElementById('exercise-keypad');
     let pressedQuestion = null;
@@ -139,10 +138,7 @@ cells.timedAddsub = {
       }
       pressedQuestion = null;
     }, true);
-    const keypad = mountExerciseKeypad(keypadRoot, {
-      onNumber: number => inputFromKeypad(String(number)),
-      onClear: () => inputFromKeypad('')
-    });
+    const keypad = mountExerciseKeypad(keypadRoot, {source});
 
     setup.onsubmit = event => {
       event.preventDefault();

@@ -137,13 +137,17 @@ pageTypes.exercise = function exercisePage(config, content) {
     template,
     mount(root) {
       const form = root.querySelector('form');
+      const {source, target} = createExerciseInputChannel();
+      const keypad = mountExerciseKeypad(root.getElementById('exercise-keypad'), {source});
       const selection = mountExerciseAnswers(form, {
+        target,
         wrap: true,
         onWrite: replaceValue,
         maxNumber: input => fields[input.dataset.index].sum === undefined ? null : maxAnswer,
-        onSelect(input, prefix) {
-          selectKeypad(input && fields[input.dataset.index]);
-          if (keypadRoot.dataset.mode === 'sum') keypad.setPrefix(prefix, maxAnswer);
+        symbolsFor(input) {
+          const field = fields[input.dataset.index];
+          if (field.type === 'comparison') return ['<', '=', '>'];
+          return typeof field.expected === 'string' ? symbols : [];
         },
         onMove(next) {
           if (!next) submit.setAttribute('data-ready', '');
@@ -243,21 +247,6 @@ pageTypes.exercise = function exercisePage(config, content) {
         }
       });
 
-      const keypadRoot = root.getElementById('exercise-keypad');
-      let keypad;
-      function selectKeypad(field) {
-        const mode = field?.type === 'comparison' ? 'comparison' :
-          typeof field?.expected === 'string' ? 'symbols' : field?.sum !== undefined ? 'sum' : 'digits';
-        if (keypadRoot.dataset.mode === mode) return;
-        keypadRoot.dataset.mode = mode;
-        keypad = mountExerciseKeypad(keypadRoot, {
-          digits: mode === 'digits' || mode === 'sum',
-          symbols: mode === 'comparison' ? ['<', '=', '>'] : mode === 'symbols' ? symbols : [],
-          onNumber: selection.write, onSymbol: selection.write, onClear: selection.backspace,
-          onNext: mode === 'sum' && maxAnswer >= 10 ? selection.confirm : null
-        });
-      }
-      selectKeypad();
       root.host.addEventListener('study-cell-open', () => {
         if (selection.active && window.innerWidth <= 820) revealNextAnswer(selection.active);
       });

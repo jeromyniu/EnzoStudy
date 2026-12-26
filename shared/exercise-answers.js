@@ -1,4 +1,7 @@
-function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, onSelect, onWrite, onMove, maxNumber} = {}) {
+function mountExerciseAnswers(root, {
+  target, selectOnBackground = true, wrap = false, onWrite, onMove,
+  maxNumber, symbolsFor, canInput = () => true
+} = {}) {
   const questionSelector = '[data-exercise-question]';
   const inputSelector = '.ans-input:not(:disabled)';
   const isBlank = input => input.value.trim() === '' || input.value.length < Number(input.dataset.digits);
@@ -8,7 +11,13 @@ function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, on
 
   function updatePrefix(value) {
     prefix = value;
-    onSelect?.(active, prefix);
+    const limit = active ? maxNumber?.(active) : null;
+    target?.publish({
+      symbols: active ? symbolsFor?.(active) : [],
+      maxDigit: limit == null ? 9 : Math.min(9, limit - Number(prefix) * 10),
+      allowConfirm: limit >= 10,
+      canConfirm: !!prefix
+    });
   }
 
   function select(input, automatic = false) {
@@ -66,6 +75,13 @@ function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, on
     if (maxNumber?.(active) != null) updatePrefix(value);
   }
 
+  target?.onAction(({type, value}) => {
+    if (!active || !canInput()) return;
+    if (type === 'digit' || type === 'symbol') write(value);
+    else if (type === 'backspace') backspace();
+    else if (type === 'confirm' && prefix) confirm();
+  });
+
   root.addEventListener('focusin', event => {
     const input = event.target;
     if (input.matches(inputSelector) && input.closest(questionSelector)) select(input);
@@ -91,6 +107,6 @@ function mountExerciseAnswers(root, {selectOnBackground = true, wrap = false, on
   return {
     get active() { return active; },
     select,
-    selectNext, write, backspace, confirm
+    selectNext
   };
 }

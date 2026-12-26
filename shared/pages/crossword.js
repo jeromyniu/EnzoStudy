@@ -39,10 +39,11 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         entries: new Map(),
         checked: false
       }));
+      const {source, target} = createExerciseInputChannel();
       const answers = mountExerciseAnswers(board, {
+        target,
         selectOnBackground: false, wrap: true,
-        maxNumber: () => maxNumber, onWrite: writeAnswer,
-        onSelect: (_, prefix) => keypad.setPrefix(prefix, maxNumber)
+        maxNumber: () => maxNumber, onWrite: writeAnswer
       });
       let levelIndex = 0;
 
@@ -105,9 +106,7 @@ pageTypes.crossword = function crosswordPage(config, {levelCount, maxNumber, mak
         }
       }
 
-      const keypad = mountExerciseKeypad(root.querySelector('.keypad'), {
-        onNumber: answers.write, onClear: answers.backspace, onNext: answers.confirm
-      });
+      const keypad = mountExerciseKeypad(root.querySelector('.keypad'), {source});
 
       function renderBoard(status = '') {
         const round = rounds[levelIndex];
