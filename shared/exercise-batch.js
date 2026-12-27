@@ -107,13 +107,18 @@ function makeSequenceBatch() {
   const bands = shuffleExerciseItems([1, 16, 31, 46, 61, 76]);
   const gaps = shuffleExerciseItems([exerciseRandomInt(1, 2), 2, 2, 3, 3, 3]);
   const signs = shuffleExerciseItems([1, 1, 1, -1, -1, -1]);
+  // 十种挖空组合等概率抽取，同批六道不重复位置。
+  const pairs = [];
+  for (let left = 0; left < 4; left++) {
+    for (let right = left + 1; right < 5; right++) pairs.push([left, right]);
+  }
+  shuffleExerciseItems(pairs);
   return bands.map((min, index) => {
     const gap = gaps[index];
     const base = exerciseRandomInt(min, min === 76 ? 100 - 4 * gap : min + 14);
-    const known = exerciseRandomInt(2, 4);
     return Array.from({length: 5}, (_, i) => {
       const value = base + (signs[index] > 0 ? i : 4 - i) * gap;
-      return i < 2 || i === known ? value : {answer: value, digits: String(value).length};
+      return pairs[index].includes(i) ? {answer: value, digits: String(value).length} : value;
     });
   });
 }

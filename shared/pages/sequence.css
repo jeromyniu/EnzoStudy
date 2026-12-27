@@ -150,3 +150,14 @@
   .study-dialog .seq-hint { height:36px; }
   .study-dialog .seq .actions { margin-top:4px; }
 }
+
+.seq-split {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px, 2cqi, 16px);
+  margin-block:20px;
+  font-size:clamp(17px, 5cqi, 26px);
+}
+.seq-split b { background:var(--surface-card); padding:8px; border-radius:10px; }
+.seq-split span { color:var(--info-text); white-space:nowrap; }

@@ -389,26 +389,52 @@ async function testPages() {
   check(combinedScore().endsWith('5 / 66') && !symbol.matches('.wrong'), '清空比较符号撤销错误');
   answerWith(signs[0]);
   check(symbol.matches('.selected'), '清空并重填符号也不跳格');
+  // 穷举 10 种空位，两个方向和三种步长。隐藏答案不提供给推理函数。
+  for (let a = 0; a < 4; a++) {
+    for (let b = a + 1; b < 5; b++) {
+      for (const d of [-3, -2, -1, 1, 2, 3]) {
+        const full = Array.from({length: 5}, (_, i) => (d > 0 ? 1 : 100) + d * i);
+        const testRow = full.map((n, i) => i === a || i === b ? null : n);
+        const plan = sequencePlan(testRow);
+        check(plan.step === d && plan.moves.length === 2, '从任意三个已知数推导步长');
+        for (const {from, to, check: [x, y]} of plan.moves) {
+          check(testRow[from] !== null && testRow[to] === null && Math.abs(to - from) === 1,
+            '从紧邻的已知格开始填');
+          testRow[to] = testRow[from] + (to - from) * d;
+          check(testRow[to] === full[to] && Math.abs(x - y) === 1 && (x === to || y === to) &&
+            testRow[x] + (y - x) * d === testRow[y], '逐格填空并反向检查');
+        }
+      }
+    }
+  }
   for (let round = 0; round < 50; round++) {
     const batch = makeSequenceBatch();
     const starts = new Set();
+    const positions = new Set();
     for (const row of batch) {
       const values = row.map(n => n.answer ?? n);
-      const step = row[1] - row[0];
+      const step = values[1] - values[0];
+      positions.add(row.map(n => typeof n === 'number' ? '1' : '0').join(''));
       check(row.filter(n => typeof n === 'object').length === 2 &&
-        values.every((n, i) => n >= 1 && n <= 100 && n === row[0] + i * step),
-        '随机数列首对可见、两空、等差且不越界');
+        values.every((n, i) => n >= 1 && n <= 100 && n === values[0] + i * step),
+        '随机数列两空、等差且不越界');
       starts.add(Math.min(...values));
     }
-    check(starts.size === 6, '同一组不重复出题');
+    check(starts.size === 6 && positions.size === 6, '同一组不重复出题或空位组合');
   }
   const rows = [...combined.querySelectorAll('.pattern-row')];
   check(rows.length === 6, '找规律保留六道');
   const twoDigitRows = rows.filter(row => row.querySelector('[data-digits="2"]'));
-  const steps = rows.map(row => Number(row.children[1].textContent) - Number(row.children[0].textContent));
+  function readSequence(row) {
+    const known = [...row.children].flatMap((cell, i) => cell.querySelector('input') ? [] : [[i, +cell.textContent]]);
+    const [[i, first], [j, second]] = known;
+    const step = (second - first) / (j - i);
+    return {step, start: first - i * step};
+  }
+  const steps = rows.map(row => readSequence(row).step);
   check(twoDigitRows.length >= 5 && steps.filter(step => Math.abs(step) === 1).length <= 1 &&
     steps.filter(step => Math.abs(step) === 3).length >= 2, '找规律以两位数、步长 2 和 3 为主');
-  check(rows.filter(row => +row.children[0].textContent > +row.children[1].textContent).length === 3,
+  check(steps.filter(step => step < 0).length === 3,
     '找规律同时练习递增和递减');
   // 同一套操作断言分别在答后浮层和独立讲台上运行。
   function checkSequenceGuide(guide) {
@@ -420,7 +446,7 @@ async function testPages() {
     guide.querySelector('[data-manual]').click();
     check(!guide.querySelector('.seq-stage').inert, '手动接管当前题');
     const choices = guide.querySelectorAll('.seq-compare');
-    const lessonNumbers = guide.querySelectorAll('.seq-row b');
+    const lessonNumbers = guide.querySelectorAll('.seq-row b.active');
     const growing = +lessonNumbers[0].textContent < +lessonNumbers[1].textContent;
     choices[growing ? 1 : 0].click();
     check(!guide.querySelector('.seq-go') && guide.querySelector('.seq-rule').textContent.includes(growing ? '＜' : '＞') &&
@@ -458,8 +484,8 @@ async function testPages() {
   check(!explanation.open && rows[0].isConnected &&
     combined.querySelector('.selected').value === beforeReviewInput &&
     combined.getElementById('score').textContent === previousScore, '关闭解题思路保持答案和得分');
-  const tenBox = rows.slice(1).find(row => +row.children[0].textContent >= 25 &&
-    +row.children[0].textContent <= 85).querySelector('input');
+  const tenBox = rows.slice(1).find(row => readSequence(row).start >= 25 &&
+    readSequence(row).start <= 85).querySelector('input');
   tenBox.click();
   check([...combined.querySelectorAll('.ans-input')].every(box => !box.placeholder), '空格不提示答案位数');
   check(combined.querySelectorAll('.key:not(.key-clear)').length === 10 && !symbolsShown(), '两位数按位输入');
@@ -478,8 +504,7 @@ async function testPages() {
   check(!tenBox.value, '键盘退格清除十位');
   rows[1].querySelector('input').click();
   for (const row of rows.slice(1)) {
-    const start = Number(row.children[0].textContent);
-    const step = Number(row.children[1].textContent) - start;
+    const {start, step} = readSequence(row);
     for (const [i, cell] of [...row.children].entries()) {
       const n = start + i * step;
       const box = cell.querySelector('input');

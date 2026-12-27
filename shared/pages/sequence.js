@@ -1,3 +1,22 @@
+// 只根据题面给出的数找规律。没有相邻已知数时，必为「数 □ 数 □ 数」。
+function sequencePlan(items) {
+  const known = items.flatMap((value, i) => typeof value === 'number' ? [i] : []);
+  const left = known.find(i => known.includes(i + 1)) ?? known[0];
+  const right = known.find(i => i > left);
+  const step = (items[right] - items[left]) / (right - left);
+  const filled = new Set(known);
+  const moves = [];
+  while (filled.size < items.length) {
+    // 连续两空从靠近已知数的格子开始，优先从左邻接着数。
+    const to = items.findIndex((_, i) => !filled.has(i) && (filled.has(i - 1) || filled.has(i + 1)));
+    const from = filled.has(to - 1) ? to - 1 : to + 1;
+    const checkFromRight = from < to && known.includes(to + 1);
+    moves.push({from, to, check: checkFromRight ? [to + 1, to] : [to, from]});
+    filled.add(to);
+  }
+  return {left, right, step, moves};
+}
+
 // 讲台独立出题，演示和动手共用当前例题。
 function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
   panel.classList.add('seq');
@@ -59,12 +78,14 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
 
   function start(items) {
     setMode('manual');
-    const [first, second] = items;
-    const step = second - first;
+    const {left, right, step, moves} = sequencePlan(items);
+    const first = items[left], second = items[right];
+    const split = right - left === 2;
+    const difference = Math.abs(second - first);
     const gap = Math.abs(step);
     const high = Math.max(first, second);
     const low = Math.min(first, second);
-    const blanks = items.flatMap((v, i) => typeof v === 'number' ? [] : [i]);
+    const blanks = moves.map(move => move.to);
     const values = items.map(v => typeof v === 'number' ? v : null);
     const slots = get('.seq-row');
     slots.innerHTML = items.map(() => '<b></b>').join('');
@@ -105,8 +126,8 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       </div>`;
     }
     function compare() {
-      const signal = scene('① 看变化', [0, 1], compare);
-      cells[0].dataset.arrow = '→';
+      const signal = scene('① 看变化', [left, right], compare);
+      for (let i = left; i < right; i++) cells[i].dataset.arrow = '→';
       hint.textContent = '从 ' + first + ' 到 ' + second + '，变大还是变小？';
       stage.innerHTML = pair(false) + `<div class="seq-rule"></div>
         <div class="seq-choices"><button class="seq-compare">变大 ↗</button>
@@ -138,8 +159,8 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       });
     }
     function subtract() {
-      const signal = scene('② 谁减谁', [0, 1], subtract);
-      cells[0].dataset.arrow = '→';
+      const signal = scene('② 谁减谁', [left, right], subtract);
+      for (let i = left; i < right; i++) cells[i].dataset.arrow = '→';
       stage.innerHTML = pair(true) + `<div class="seq-rule"></div>
         <div class="seq-equation"><b>□</b> − <b>□</b> = <b>?</b></div>`;
       get('.seq-trend').textContent = directionText;
@@ -165,7 +186,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
           const slot = parts[placed];
           await flyTeachingNumber(button.querySelector('span'), slot, signal);
           if (signal.aborted) return;
-          slot.textContent = items[i];
+          slot.textContent = i === 0 ? first : second;
           slot.classList.remove('waiting');
           placed++;
           if (placed === 1) {
@@ -176,13 +197,29 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
             ready(choices[1 - i]);
             if (mode === 'manual') choices[1 - i].focus({preventScroll: true});
           } else {
-            parts[2].textContent = gap;
+            parts[2].textContent = difference;
+            if (split) {
+              hint.textContent = '走两格，一共相差 ' + difference;
+              emphasizeTeachingNumber(parts[2], signal);
+              next('一格差几？ →', splitDifference);
+              return;
+            }
             hint.textContent = '相差 ' + gap + '，每次' + (growing ? '多 ' : '少 ') + gap;
             emphasizeTeachingNumber(parts[2], signal);
             next('伸手指 →', stretch);
           }
         };
       });
+    }
+    function splitDifference() {
+      const signal = scene('② 一格差几', [left, right], splitDifference);
+      const change = (growing ? '＋' : '−') + gap;
+      hint.textContent = '两格一样长，把 ' + difference + ' 分成一样多的两份';
+      stage.innerHTML = `<div class="seq-equation">${difference} ＝ ${gap} ＋ ${gap}</div>
+        <div class="seq-split"><b>${first}</b><span>${change} →</span><b>□</b><span>${change} →</span><b>${second}</b></div>
+        <div class="seq-rule">每格${growing ? '多' : '少'} ${gap}</div>`;
+      revealTeachingOutlines([...stage.querySelectorAll('.seq-split span')], signal);
+      next('伸手指 →', stretch);
     }
     // 手掌和指尖共用固定坐标。伸出的数量只在准备阶段改变。
     function hand(raised) {
@@ -198,9 +235,9 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       </div>`;
     }
     function stretch() {
-      const signal = scene('③ 伸手指', [0, 1], stretch);
-      hint.textContent = '相差 ' + gap + '，伸出 ' + gap + ' 根手指';
-      stage.innerHTML = `<div class="seq-equation">${high} − ${low} = <b>${gap}</b></div>
+      const signal = scene('③ 伸手指', [left, right], stretch);
+      hint.textContent = '每格差 ' + gap + '，伸出 ' + gap + ' 根手指';
+      stage.innerHTML = `<div class="seq-equation">${split ? difference + ' = ' + gap + ' ＋ ' : high + ' − ' + low + ' = '}<b>${gap}</b></div>
         ${hand(0)}<button class="seq-raise">伸一根</button>`;
       const fingers = stage.querySelectorAll('.seq-finger');
       const button = get('.seq-raise');
@@ -214,7 +251,8 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         if (raised === gap) {
           button.disabled = true;
           hint.textContent = gap + ' 根手指，数 ' + gap + ' 次';
-          next('先数一遍 →', () => walk('demo', 0));
+          if (split) next('填第一个空 →', () => walk('fill', 0));
+          else next('先数一遍 →', () => walk('demo', 0));
         } else ready(button);
       };
     }
@@ -222,24 +260,22 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
     function walk(phase, index) {
       const demo = phase === 'demo';
       const check = phase === 'check';
-      const target = demo ? 1 : blanks[index];
-      // 有已知右邻时从右邻倒推。连空和末空从本格退回左邻，避免重复检查同一段。
-      const rightKnown = typeof items[target + 1] === 'number';
-      const from = check ? (rightKnown ? target + 1 : target) : target - 1;
-      const to = from + (check ? -1 : 1);
+      const move = moves[index];
+      const [from, to] = demo ? [left, right] : check ? move.check : [move.from, move.to];
       const origin = values[from];
-      const direction = Math.sign(step) * (check ? -1 : 1);
-      if (phase === 'fill') values[target] = null;
+      const backwards = from > to;
+      const direction = Math.sign(step) * (backwards ? -1 : 1);
+      if (phase === 'fill') values[to] = null;
       const replayWalk = () => walk(phase, index);
       const signal = scene(check ? '⑤ 反过来检查' : demo ? '④ 先数一遍' : '④ 接着数',
-        [from, to], replayWalk, check && to === target ? target : -1);
-      cells[from].dataset.arrow = check ? '←' : '→';
+        [from, to], replayWalk, check && to === move.to ? to : -1);
+      cells[from].dataset.arrow = backwards ? '←' : '→';
       const path = Array.from({length: gap + 1}, (_, i) => origin + direction * i);
       const arrow = direction > 0 ? '往大数 →' : '← 往小数';
-      const back = step > 0 ? '＋' : '−';
+      const original = step > 0 ? '＋' : '−';
       const operation = (direction > 0 ? '＋' : '−') + gap;
       const labels = direction > 0 ? path : [...path].reverse();
-      stage.innerHTML = `<div class="seq-rule">${check ? back + gap + '  ↶  ' : ''}${operation}　${arrow}</div>
+      stage.innerHTML = `<div class="seq-rule">${backwards ? original + gap + '  ↶  ' : ''}${operation}　${arrow}</div>
         <div class="seq-line">${labels.map(n => `<b data-n="${n}">${n}</b>`).join('')}<i></i></div>
         <div class="seq-ten-change"></div>${hand(gap)}`;
       const ticks = path.map(n => get('[data-n="' + n + '"]'));
@@ -247,7 +283,8 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       const fingers = [...stage.querySelectorAll('.seq-finger.up')];
       const change = get('.seq-ten-change');
       let count = 0, busy = false;
-      hint.textContent = origin + ' 是起点，手指还没亮';
+      hint.textContent = backwards && !check ? '空格在左边，从 ' + origin + ' 反过来数' :
+        origin + ' 是起点，手指还没亮';
       ticks[0].dataset.caption = '起点';
       cursor.style.left = ticks[0].offsetLeft + 'px';
       function prompt() {
@@ -311,7 +348,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         }
         if (demo) {
           hint.textContent = '全亮了，正好到 ' + b;
-          next('数第一个空 →', () => walk('fill', 0));
+          next('填第 ' + (moves[0].to + 1) + ' 格 →', () => walk('fill', 0));
         } else if (check) {
           const expected = values[to];
           if (expected !== b) {
@@ -346,7 +383,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
             if (signal.aborted) return;
             values[to] = b;
             cells[to].textContent = b;
-            hint.textContent = origin + (step > 0 ? ' ＋ ' : ' − ') + gap + ' ＝ ' + b;
+            hint.textContent = origin + (direction > 0 ? ' ＋ ' : ' − ') + gap + ' ＝ ' + b;
             if (index === 0) next('下一个空 →', () => walk('fill', 1));
             else next('反过来检查 ↶', () => walk('check', 0));
           };
