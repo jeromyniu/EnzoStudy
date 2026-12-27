@@ -170,10 +170,8 @@
   .keypad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
-/* 连续输入保留一个答案格。两条短线表示十位和个位，第一位输入后留出个位。 */
+/* 连续输入保留一个答案格。两位数输入十位后才显示个位短线。 */
 .pattern-row .cell:has([data-digits="2"]) { position: relative; }
-.pattern-row [data-digits="2"]::placeholder { color: transparent; }
-.pattern-row [data-digits="2"].selected::placeholder { color: var(--text-muted); font-size: 20px; }
 .pattern-row .cell .ans-input[data-partial] { padding-right: 1ch; }
 .pattern-row .cell:has([data-partial])::after {
   content: ""; position: absolute; left: 53%; bottom: 22%; width: .48em;

@@ -452,6 +452,7 @@ async function testPages() {
   const tenBox = rows.slice(1).find(row => +row.children[0].textContent >= 25 &&
     +row.children[0].textContent <= 85).querySelector('input');
   tenBox.click();
+  check([...combined.querySelectorAll('.ans-input')].every(box => !box.placeholder), '空格不提示答案位数');
   check(combined.querySelectorAll('.key:not(.key-clear)').length === 10 && !symbolsShown(), '两位数按位输入');
   answerWith(2);
   check(!reviewJump.offsetWidth && getComputedStyle(reviewButton).visibility === 'hidden', '改答撤销入口');

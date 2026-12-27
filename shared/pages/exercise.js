@@ -55,7 +55,7 @@ function renderExerciseQuestion(type, question, number, fields, {showUnderline =
     fields.push({question: number, type, expected, digits, sum, pictureAddend, value: ''});
     const symbolClass = typeof expected === 'string' ? ' op-input' : '';
     return `<input class="form-control ans-input${symbolClass}${showUnderline ? ' ans-underline' : ''}" id="box-${index}" data-index="${index}"
-      ${digits ? `data-digits="${digits}"` : ''} ${digits === 2 ? 'placeholder="_ _"' : ''}
+      ${digits ? `data-digits="${digits}"` : ''}
       type="text" readonly inputmode="none" aria-label="第 ${number} 题第 ${++blank} 空">`;
   }
 
