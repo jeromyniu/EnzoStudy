@@ -119,7 +119,8 @@ function mountSequenceReview(root) {
         button.className = 'btn ui-button review-trigger';
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-label', '第 ' + (i + 1) + ' 排解题思路');
-        button.textContent = '解题思路';
+        button.title = '解题思路';
+        button.textContent = '💡';
         row.replaceWith(wrapper);
         wrapper.append(row, button);
         button.onclick = () => {
