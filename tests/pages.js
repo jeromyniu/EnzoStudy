@@ -145,21 +145,30 @@ async function testPages() {
   const cards = [...crossing.querySelectorAll('.calc-item')];
   check(cards.length === 15 && new Set(cards.map(card => card.textContent)).size === 15 &&
     !crossing.querySelector('.ten-frame, .ten-tray'), '跨十口算题目独立且组内不重复');
+  check(cards.filter(card => Number(card.firstElementChild.textContent) >= 20).length === 4,
+    '跨十减法每组混入四道二十几减一位数');
   const submitCrossing = () => crossing.querySelector('[data-submit]').click();
   const scoreCrossing = () => crossing.getElementById('score').textContent;
   submitCrossing();
   check(scoreCrossing().includes('漏填 15') && !crossing.querySelector('.wrong'), '跨十减法空白未作答');
   for (const [i, card] of cards.entries()) {
     const [a, op, b, eq, answer] = card.children;
-    const difference = Number(a.textContent) - Number(b.textContent);
-    check(op.textContent === '−' && eq.textContent === '=' && Number(a.textContent) > 10 &&
-      difference > 0 && difference < 10 && answer.matches('input.selected'), '跨十减法只填得数并自动选格');
-    crossing.querySelectorAll('.key')[i ? difference : 0].click();
+    const left = Number(a.textContent);
+    const take = Number(b.textContent);
+    const difference = left - take;
+    check(op.textContent === '−' && eq.textContent === '=' && left > 10 && left < 30 &&
+      left % 10 > 0 && left % 10 < take && take <= 9 && answer.matches('input.selected'),
+      '跨十减法只填得数并自动选格');
+    if (difference >= 10) {
+      enterDigits(crossing, 1);
+      check(answer.matches('.selected[data-partial]'), '跨十减法输入十位后留在原格');
+    }
+    enterDigits(crossing, (difference + (i ? 0 : 1)) % 10);
   }
   submitCrossing();
   check(scoreCrossing().includes('14/15') && cards[0].querySelector('.wrong'), '跨十减法错答');
   cards[0].click();
-  crossing.querySelectorAll('.key')[Number(cards[0].children[0].textContent) - Number(cards[0].children[2].textContent)].click();
+  enterDigits(crossing, Number(cards[0].children[0].textContent) - Number(cards[0].children[2].textContent));
   check(!scoreCrossing() && !crossing.querySelector('.wrong'), '跨十改答清除旧判分');
   submitCrossing();
   submitCrossing();
