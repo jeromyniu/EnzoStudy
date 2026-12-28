@@ -244,14 +244,13 @@ async function moveTeachingNumberAlong(points, source, target, stage, signal, du
   }
 }
 
-// 数字尺走一格，落地后由调用方固定光圈并点亮手指。取消后恢复原位。
-async function moveSequenceMarker(marker, from, to, signal) {
+// 只改变格子的宽高，保持数字字号和底边不动。
+async function raiseSequenceTile(tile, signal) {
   if (signal.aborted) return;
-  const dx = to.offsetLeft - from.offsetLeft;
-  const motion = marker.animate([
-    {transform: 'translate(0, 0)'},
-    {transform: `translate(${dx/2}px, -10px)`},
-    {transform: `translate(${dx}px, 0)`}
-  ], {duration: 650, easing: 'ease-in-out'});
+  const size = () => ({width: tile.offsetWidth + 'px', height: tile.offsetHeight + 'px'});
+  const before = size();
+  tile.classList.add('raised');
+  if (!tile.animate) return;
+  const motion = tile.animate([before, size()], {duration: 650, easing: 'ease-in-out'});
   await finishTeachingAnimations([motion], signal);
 }

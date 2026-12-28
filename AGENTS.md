@@ -35,7 +35,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 公共讲解浮层 | [mountStudyDialog](shared/study-dialog.js)、[样式](shared/study-dialog.css) | `mountStudyDialog(root, {title, content, onClose})` 负责模态显示、焦点和切页清理，详见[接入示例](docs/study-dialog.md) |
-| 数列分步讲解 | [数字尺与手指](shared/pages/sequence.js)、[讲解样式](shared/pages/sequence.css) | 讲台用 `page: "sequence"` 与 `{questions: makeSequenceBatch}`。讲台独立出题，练习提交后仅复用当前题的讲解，不回填、不切页 |
+| 数列分步讲解 | [数字台阶与算式](shared/pages/sequence.js)、[讲解样式](shared/pages/sequence.css) | 讲台用 `page: "sequence"` 与 `{questions: makeSequenceBatch}`。讲台独立出题，练习提交后仅复用当前题的讲解，不回填、不切页 |
 | 讲台布局与分步播放 | [lectureTemplate](shared/lecture-template.js)、[讲台样式](shared/lecture.css)、[registerSlides](shared/slides.js) | 自定义讲解复用讲台布局。按步骤展示图文、算式与重播可用幻灯片 |
 | 教学图示与动画 | [分合图](shared/number-bond.js)、[十格框与数字动画](shared/ten-frame.js)、[圆点分组](shared/place-tray.css) | `numberBondTemplate` 画分合图，`makeTenCell`、`moveTenDot` 创建和搬移圆点，`makeTenCell(document, color, true)` 创建可操作格，由模板设置名称和可用状态，`flyTeachingNumber` 演示数字移位，`drawTeachingWire` 按路径绘制引线，`moveTeachingNumberAlong` 让数字沿路径落入目标格 |
 | 钟面与拨针 | [钟面组件](shared/clock.js)、[钟面样式](shared/clock.css) | `mountClock(container, {time, showSeconds, onTimeChange})` 以 24 小时秒数 `T` 为唯一正式时刻，三针角度全部由 `ClockCore.angles(T)` 推导。手势只保存起点、累计角度和预览值：`onTimeChange({time, source, phase})` 的 `phase` 为 `preview`（不改 `T`）、`commit`（松手/键盘/自动走秒确认一次）或 `cancel`（恢复起点）。分针每步从 `startT + 累计角度 × 10` 重算，磁吸只影响预览；时针松手立即确认最近整点并把分针、秒针归零，再播放 `180ms` 收拢动效（动画不写时间）；秒针松手吸附整秒。三根指针都要先超过 8px 拖动阈值，未达阈值的轻点保留原时刻、不触发磁吸或确认，越过阈值时仍从最初按下位置累计角度。返回 `time`、`setTime`、`previewTime`、`beginExternalGesture`、`cancelExternalGesture`、`endExternalGesture`、`setPaused`、`setAutoSeconds`、`setShowSeconds`、`cancelDrag`；`showSeconds` 选项或 `setShowSeconds(false)` 隐藏秒针与刻度圆点、拒绝秒针拖动并停止自动走秒；自动走秒仅在可见、显示秒针、开关开启且无钟面或外部手势时计时 | 
@@ -157,7 +157,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |
-| 数字尺移动 | `shared/ten-frame.js` 的 `moveSequenceMarker` | 点指或示范时光圈用 650ms ease-in-out 跳一格，落地后高亮指尖，取消回原位。 |
+| 台阶成形 | `shared/ten-frame.js` 的 `raiseSequenceTile` | 650ms ease-in-out 改变宽高，底边对齐，字号不变。 |
 | 教学数字移位 | `shared/ten-frame.js` 的 `flyTeachingNumber` | 来源数字脉冲 `380ms ease-in-out`，副本飞入目标槽 `1500ms ease-in-out`，完成或取消时移除副本。 |
 | 绘制教学引线 | `shared/ten-frame.js` 的 `drawTeachingWire` | 路径沿 `stroke-dashoffset` 在 `650ms ease-in-out` 内画出；完成或取消后清除临时虚线偏移，由页卡按状态重绘或移除路径。 |
 | 数字沿箭头落位 | `shared/ten-frame.js` 的 `moveTeachingNumberAlong` | 复制来源数字沿采样曲线在 `1400ms ease-in-out` 内移动并缩放到目标字号；完成或取消时移除副本，由页卡显示目标格数字。 |

@@ -107,12 +107,11 @@ function makeSequenceBatch() {
   const bands = shuffleExerciseItems([1, 16, 31, 46, 61, 76]);
   const gaps = shuffleExerciseItems([exerciseRandomInt(1, 2), 2, 2, 3, 3, 3]);
   const signs = shuffleExerciseItems([1, 1, 1, -1, -1, -1]);
-  // 十种挖空组合等概率抽取，同批六道不重复位置。
-  const pairs = [];
-  for (let left = 0; left < 4; left++) {
-    for (let right = left + 1; right < 5; right++) pairs.push([left, right]);
-  }
-  shuffleExerciseItems(pairs);
+  // 只有第 2、4 格同时留空时，没有两个相邻的已知数可以直接相减。
+  const pairs = shuffleExerciseItems([
+    [0, 1], [0, 2], [0, 3], [0, 4],
+    [1, 2], [1, 4], [2, 3], [2, 4], [3, 4]
+  ]);
   return bands.map((min, index) => {
     const gap = gaps[index];
     const base = exerciseRandomInt(min, min === 76 ? 100 - 4 * gap : min + 14);

@@ -389,20 +389,21 @@ async function testPages() {
   check(combinedScore().endsWith('5 / 66') && !symbol.matches('.wrong'), '清空比较符号撤销错误');
   answerWith(signs[0]);
   check(symbol.matches('.selected'), '清空并重填符号也不跳格');
-  // 穷举 10 种空位，两个方向和三种步长。隐藏答案不提供给推理函数。
+  // 穷举 9 种合法空位，两个方向和三种步长。隐藏答案不提供给推理函数。
   for (let a = 0; a < 4; a++) {
     for (let b = a + 1; b < 5; b++) {
+      if (a === 1 && b === 3) continue;
       for (const d of [-3, -2, -1, 1, 2, 3]) {
         const full = Array.from({length: 5}, (_, i) => (d > 0 ? 1 : 100) + d * i);
         const testRow = full.map((n, i) => i === a || i === b ? null : n);
         const plan = sequencePlan(testRow);
-        check(plan.step === d && plan.moves.length === 2, '从任意三个已知数推导步长');
-        for (const {from, to, check: [x, y]} of plan.moves) {
+        check(plan.right === plan.left + 1 && testRow[plan.left] !== null && testRow[plan.right] !== null &&
+          plan.step === d && plan.moves.length === 2, '用两个相邻已知数直接求差');
+        for (const {from, to} of plan.moves) {
           check(testRow[from] !== null && testRow[to] === null && Math.abs(to - from) === 1,
             '从紧邻的已知格开始填');
           testRow[to] = testRow[from] + (to - from) * d;
-          check(testRow[to] === full[to] && Math.abs(x - y) === 1 && (x === to || y === to) &&
-            testRow[x] + (y - x) * d === testRow[y], '逐格填空并反向检查');
+          check(testRow[to] === full[to], '按步长逐格填空');
         }
       }
     }
@@ -414,7 +415,9 @@ async function testPages() {
     for (const row of batch) {
       const values = row.map(n => n.answer ?? n);
       const step = values[1] - values[0];
-      positions.add(row.map(n => typeof n === 'number' ? '1' : '0').join(''));
+      const pattern = row.map(n => typeof n === 'number' ? '1' : '0').join('');
+      check(pattern.includes('11'), '每题至少有两个相邻的已知数');
+      positions.add(pattern);
       check(row.filter(n => typeof n === 'object').length === 2 &&
         values.every((n, i) => n >= 1 && n <= 100 && n === values[0] + i * step),
         '随机数列两空、等差且不越界');
@@ -427,8 +430,8 @@ async function testPages() {
   const twoDigitRows = rows.filter(row => row.querySelector('[data-digits="2"]'));
   function readSequence(row) {
     const known = [...row.children].flatMap((cell, i) => cell.querySelector('input') ? [] : [[i, +cell.textContent]]);
-    const [[i, first], [j, second]] = known;
-    const step = (second - first) / (j - i);
+    const [i, first] = known.find(([i], k) => known[k + 1]?.[0] === i + 1);
+    const step = Number(row.children[i + 1].textContent) - first;
     return {step, start: first - i * step};
   }
   const steps = rows.map(row => readSequence(row).step);
@@ -437,7 +440,7 @@ async function testPages() {
   check(steps.filter(step => step < 0).length === 3,
     '找规律同时练习递增和递减');
   // 同一套操作断言分别在答后浮层和独立讲台上运行。
-  function checkSequenceGuide(guide) {
+  async function checkSequenceGuide(guide) {
     const play = guide.querySelector('[data-auto]');
     play.click();
     check(guide.querySelector('.seq-stage').inert && play.textContent.includes('暂停'), '演示时锁定题面');
@@ -446,20 +449,30 @@ async function testPages() {
     guide.querySelector('[data-manual]').click();
     check(!guide.querySelector('.seq-stage').inert, '手动接管当前题');
     const choices = guide.querySelectorAll('.seq-compare');
-    const lessonNumbers = guide.querySelectorAll('.seq-row b.active');
+    const lessonNumbers = guide.querySelectorAll('.seq-tile.active b');
     const growing = +lessonNumbers[0].textContent < +lessonNumbers[1].textContent;
     choices[growing ? 1 : 0].click();
     check(!guide.querySelector('.seq-go') && guide.querySelector('.seq-rule').textContent.includes(growing ? '＜' : '＞') &&
       !guide.querySelector('.ten-dot'), '方向选错时按原题顺序提示比较');
     choices[growing ? 0 : 1].click();
+    for (let tick = 0; tick < 60 && !guide.querySelector('.seq-go'); tick++) {
+      guide.getAnimations({subtree:true}).forEach(a => a.finish());
+      await Promise.resolve();
+    }
+    const tiles = [...guide.querySelectorAll('.seq-tile')];
+    check(tiles.every((tile, i) => !i || (tile.offsetHeight > tiles[i-1].offsetHeight) === growing)
+      && new Set(tiles.map(tile => tile.offsetTop + tile.offsetHeight)).size === 1, '台阶等底边，按题目方向变化');
     guide.querySelector('.seq-go').click();
-    const operands = guide.querySelectorAll('.seq-pair button');
+    const operands = guide.querySelectorAll('.seq-tile:enabled');
+    check(operands.length === 2 && [...operands].every(tile =>
+      tile.matches('.operand') && getComputedStyle(tile).borderTopWidth === '4px' &&
+      guide.querySelector('.seq-hint').textContent.includes(tile.textContent)), '找差值同时框出提示里的两个数');
     operands[growing ? 0 : 1].click();
-    check(!guide.querySelector('button:disabled') && guide.querySelector('.waiting').textContent === '□',
+    check(guide.querySelectorAll('.seq-tile:enabled').length === 2 && guide.querySelector('.waiting').textContent === '?',
       '小数不能先放在减号前');
     operands[growing ? 1 : 0].click();
     guide.querySelector('[data-replay]').click();
-    check(!guide.querySelector('button:disabled'), '重看恢复选数操作');
+    check(guide.querySelectorAll('.seq-tile:enabled').length === 2, '重看恢复选数操作');
   }
   const explanation = combined.querySelector('.study-dialog');
   const reviewButton = combined.querySelector('.review-trigger');
@@ -474,8 +487,8 @@ async function testPages() {
   reviewButton.click();
   check(explanation.open && !explanation.querySelector('[data-next]') &&
     [...explanation.querySelectorAll('.seq-row b')].every((node, i) =>
-      node.textContent === (rows[0].children[i].textContent || '□')), '讲解对应本题且没有换题');
-  checkSequenceGuide(explanation.querySelector('.seq'));
+      node.textContent === (rows[0].children[i].textContent || '?')), '讲解对应本题且没有换题');
+  await checkSequenceGuide(explanation.querySelector('.seq'));
   const beforeReviewInput = combined.querySelector('.selected').value;
   explanation.querySelector('[data-auto]').click();
   key('4');
@@ -604,7 +617,7 @@ async function testPages() {
   check(!guide.querySelector('[data-close], [data-write], input'), '讲台没有返回练习或回填入口');
   check(document.querySelectorAll('script[src$="shared/pages/sequence.js"]').length === 1,
     '讲台和练习只加载一份数列讲解脚本');
-  checkSequenceGuide(guide);
+  await checkSequenceGuide(guide);
 
   check(sequencePage.querySelector('.lecture-page.seq') && !sequencePage.querySelector('dialog') &&
     sequencePage.querySelectorAll('.seq-row b').length === 5, '讲台右侧直接显示数列');
