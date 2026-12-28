@@ -449,6 +449,7 @@ async function testPages() {
     guide.querySelector('[data-manual]').click();
     check(!guide.querySelector('.seq-stage').inert, '手动接管当前题');
     const choices = guide.querySelectorAll('.seq-compare');
+    check(choices[0].textContent.includes('上楼梯') && choices[1].textContent.includes('下楼梯'), '用楼梯方向描述数列变化');
     const lessonNumbers = guide.querySelectorAll('.seq-tile.active b');
     const growing = +lessonNumbers[0].textContent < +lessonNumbers[1].textContent;
     choices[growing ? 1 : 0].click();
@@ -463,6 +464,17 @@ async function testPages() {
     check(tiles.every((tile, i) => !i || (tile.offsetHeight > tiles[i-1].offsetHeight) === growing)
       && new Set(tiles.map(tile => tile.offsetTop + tile.offsetHeight)).size === 1, '台阶等底边，按题目方向变化');
     guide.querySelector('.seq-go').click();
+    async function finishQuestionArrow() {
+      const arrows = guide.querySelectorAll('.seq-arrow:not([hidden])');
+      check(arrows.length === 1 && arrows[0].textContent === '?' && !guide.querySelector('.seq-equation'),
+        '求差先画一个带问号的箭头，再列式');
+      for (let tick = 0; tick < 60 && !guide.querySelector('.seq-equation'); tick++) {
+        guide.getAnimations({subtree:true}).forEach(a => a.finish());
+        await Promise.resolve();
+      }
+      check(guide.querySelector('.seq-rule').textContent === '大数 − 小数 = 差值', '说明相邻两个数如何求差');
+    }
+    await finishQuestionArrow();
     const operands = guide.querySelectorAll('.seq-tile:enabled');
     check(operands.length === 2 && [...operands].every(tile =>
       tile.matches('.operand') && getComputedStyle(tile).borderTopWidth === '4px' &&
@@ -472,7 +484,22 @@ async function testPages() {
       '小数不能先放在减号前');
     operands[growing ? 1 : 0].click();
     guide.querySelector('[data-replay]').click();
+    await finishQuestionArrow();
     check(guide.querySelectorAll('.seq-tile:enabled').length === 2, '重看恢复选数操作');
+    const equation = guide.querySelector('.seq-equation');
+    check(getComputedStyle(equation).color === getComputedStyle(guide.querySelector('.seq-tile.blank')).color,
+      '找差值的减号和等号用问号的灰色');
+    for (const [index, tile] of (growing ? [operands[1], operands[0]] : operands).entries()) {
+      tile.click();
+      const ready = () => index === 0 ? equation.children[1].classList.contains('waiting') : equation.children[2].textContent !== '?';
+      for (let tick = 0; tick < 60 && !ready(); tick++) {
+        guide.getAnimations({subtree:true}).forEach(a => a.finish());
+        await Promise.resolve();
+      }
+    }
+    check([...equation.children].slice(0, 2).every(n => getComputedStyle(n).color === getComputedStyle(operands[0]).color),
+      '找差值的两个数落位后仍与原题同色');
+    guide.querySelector('[data-replay]').click();
   }
   const explanation = combined.querySelector('.study-dialog');
   const reviewButton = combined.querySelector('.review-trigger');

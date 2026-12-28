@@ -116,7 +116,6 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       // 原题的箭头始终从左指向右。逆运算只在下方算式中进行。
       const start = growing ? 61 : 45, end = growing ? 45 : 61;
       arrow.querySelector('path').setAttribute('d', `M6 ${start} Q50 -34 94 ${end} l1 -13 M94 ${end} l-13 -5`);
-      arrow.setAttribute('aria-label', '向右' + sign(step));
       slots.append(arrow);
       return arrow;
     });
@@ -132,13 +131,15 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         tile.classList.toggle('raised', restartScene !== compare);
         tile.classList.toggle('blank', values[i] === null);
         tile.classList.toggle('active', focus.includes(i));
-        tile.classList.toggle('operand', restartScene === subtract && focus.includes(i));
-        tile.classList.toggle('filled', blanks.includes(i) && values[i] !== null);
+        tile.classList.toggle('operand', restartScene !== compare && focus.includes(i) && values[i] !== null);
+        tile.classList.remove('filled');
         cells[i].textContent = values[i] ?? '?';
       });
       arrows.forEach(arrow => {
         arrow.lastChild.textContent = sign(step);
         arrow.hidden = !showArrows;
+        arrow.removeAttribute('aria-label');
+        if (showArrows) arrow.setAttribute('aria-label', '向右' + sign(step));
         arrow.disabled = true;
         arrow.onclick = null;
         arrow.classList.remove('current');
@@ -165,16 +166,20 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
     }
     async function transfer(source, slot, signal) {
       const value = source.textContent;
-      await animate(flyTeachingNumber, source, slot, signal);
+      await animate(flyTeachingNumber, source, slot, signal, value, {keepSourceColor:true});
       if (signal.aborted) return;
       slot.textContent = value;
       slot.classList.remove('waiting');
+      // 颜色跟随来源，逆向移项时也不依赖数字在算式中的位置。
+      if (slot.closest('.seq-equation') && source.closest('.operand, .seq-arrow.current')) {
+        slot.classList.add('operand');
+      }
     }
     function compare() {
       const signal = scene('① 看变化', known, compare);
-      hint.textContent = '从左往右看，跳过空格，数变大还是变小？';
+      hint.textContent = '跳过问号，从左往右看，是上楼梯还是下楼梯？';
       stage.innerHTML = `<div class="seq-rule"></div><div class="seq-choices">
-        <button class="seq-compare">变大 ↗</button><button class="seq-compare">变小 ↘</button></div>`;
+        <button class="seq-compare">上楼梯 ↗</button><button class="seq-compare">下楼梯 ↘</button></div>`;
       const rule = get('.seq-rule');
       const numbers = known.map(i => values[i]);
       const relation = growing ? ' ＜ ' : ' ＞ ';
@@ -203,17 +208,26 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
             else await raiseSequenceTile(tiles[i], signal);
           }
           if (signal.aborted) return;
-          hint.textContent = growing ? '往右越来越大，上台阶' : '往右越来越小，下台阶';
+          hint.textContent = growing ? '往右越来越大，上楼梯' : '往右越来越小，下楼梯';
           tiles.forEach(tile => tile.classList.remove('active'));
           await Promise.all(blanks.map(i => reduced.matches ? tiles[i].classList.add('raised') : raiseSequenceTile(tiles[i], signal)));
-          if (!signal.aborted) next('谁减谁？ →', subtract);
+          if (!signal.aborted) next('这一级相差几？ →', subtract);
         };
       });
     }
-    function subtract() {
+    async function subtract() {
       const signal = scene('② 找差值', [left, right], subtract);
-      hint.textContent = '看框里的 ' + first + ' 和 ' + second + '，先点大数';
+      const question = first + ' 和 ' + second + ' 相差几？';
+      hint.textContent = question + '箭头上的问号就是它们的差值';
+      const arrow = arrows[left];
+      arrow.hidden = false;
+      arrow.classList.add('current');
+      arrow.lastChild.textContent = '?';
+      await animate(drawTeachingWire, arrow.querySelector('path'), signal);
+      if (signal.aborted) return;
+      hint.textContent = question + '算差值，先点大数';
       stage.innerHTML = '<div class="seq-equation"><b class="waiting">?</b> − <b>?</b> = <b>?</b></div><div class="seq-rule"></div>';
+      get('.seq-rule').textContent = '大数 − 小数 = 差值';
       const [a, b, result] = stage.querySelectorAll('b');
       const big = growing ? right : left, small = growing ? left : right;
       tiles[small].disabled = false;
@@ -226,13 +240,14 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         await transfer(cells[big], a, signal);
         if (signal.aborted) return;
         b.classList.add('waiting');
+        get('.seq-rule').textContent = '大数 − 小数 = 差值';
         hint.textContent = '再点小数，放在减号后';
         prompt(tiles[small], async () => {
           await transfer(cells[small], b, signal);
           if (signal.aborted) return;
           result.textContent = gap;
           get('.seq-rule').textContent = '';
-          hint.textContent = '每级差 ' + gap;
+          hint.textContent = first + ' 和 ' + second + ' 相差 ' + gap;
           await animate(emphasizeTeachingNumber, result, signal);
           if (signal.aborted) return;
           await showSteps(signal, result);
@@ -241,8 +256,16 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
     }
     async function showSteps(signal, result) {
       hint.textContent = '往右走一级，每次' + (growing ? '加 ' : '减 ') + gap;
-      const order = [...arrows.keys()].sort((a,b) => Math.abs(a-left) - Math.abs(b-left));
-      for (const i of order) {
+      // 保留最先算出的标记。其余位置由远到近填，避免移动副本盖住已落位的数字。
+      const original = arrows[left].lastChild;
+      original.textContent = '';
+      await transfer(result, original, signal);
+      if (signal.aborted) return;
+      original.textContent = sign(step);
+      hint.textContent = '每一级都一样，往右都' + (growing ? '加 ' : '减 ') + gap;
+      const others = [...arrows.keys()].filter(i => i !== left)
+        .sort((a, b) => Math.abs(b - left) - Math.abs(a - left));
+      for (const i of others) {
         if (signal.aborted) return;
         const arrow = arrows[i];
         arrow.hidden = false;
@@ -251,11 +274,11 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         label.textContent = '';
         await animate(drawTeachingWire, arrow.firstChild.firstChild, signal);
         if (signal.aborted) return;
-        if (i === left) await transfer(result, label, signal);
+        await transfer(original, label, signal);
         if (signal.aborted) return;
-        label.textContent = sign(step);
         arrow.classList.remove('current');
       }
+      arrows[left].classList.remove('current');
       next('填第一个空 →', () => fill(0));
     }
 
@@ -308,6 +331,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         start.textContent = '';
         await transfer(result, start, signal);
         if (signal.aborted) return;
+        result.classList.remove('operand');
         result.textContent = '?';
         hint.textContent = step < 0 ? '往右减了 ' + gap + '，往回算要加回来' : '往右加了 ' + gap + '，往回算要减掉';
         change.textContent = sign(delta);

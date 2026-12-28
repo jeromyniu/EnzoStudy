@@ -41,7 +41,9 @@
   background:var(--warning-soft); color:var(--warning-text);
   border:4px solid currentColor; box-shadow:none;
 }
-.seq-tile:enabled:not(.operand),.seq-arrow:enabled > span {
+.seq-tile.blank.active { border-color:var(--warning-text); box-shadow:none; }
+.seq-tile.blank.active:focus-visible { outline:none; border-width:4px; }
+.seq-arrow:enabled > span {
   outline:3px dashed var(--warning-text); outline-offset:3px;
 }
 .seq-arrow {
@@ -55,17 +57,19 @@
   white-space:nowrap; padding:2px 6px; border-radius:14px; line-height:1.2;
   background:var(--surface-inset); font-size:clamp(18px,4cqw,26px);
 }
-.seq-arrow.current,.seq-stage .seq-equation b:nth-child(2) { color:var(--warning-text); }
+.seq-arrow.current,.seq-equation .operand { color:var(--warning-text); }
 .seq-arrow.current > span { background:var(--warning-soft); border:2px solid currentColor; }
 /* 画线和数字飞入时只保留落点，不给空标签或数字副本画边框。 */
 .seq-arrow.current > span:is(:empty, :has(.teaching-number-flight)) {
-  background:transparent; border-color:transparent; height:calc(1.2em + 8px);
+  z-index:2; background:transparent; border-color:transparent; height:calc(1.2em + 8px);
 }
 .seq-stage {
   height:206px; display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:14px; border-radius:18px; background:var(--surface-inset);
 }
-.seq-rule,.seq-equation { font-size:clamp(23px,5cqw,36px); color:var(--info-text); }
+.seq-rule,.seq-equation { font-size:clamp(23px,5cqw,36px); }
+.seq-rule { color:var(--info-text); }
+.seq-equation,.seq-equation + .seq-rule { color:var(--text-muted); }
 .seq-choices,.seq-equation { display:flex; align-items:center; justify-content:center; gap:10px; }
 .seq-compare { font-size:22px; padding:10px 16px; }
 .seq-equation b {

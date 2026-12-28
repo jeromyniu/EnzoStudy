@@ -153,13 +153,14 @@ async function revealTeachingOutlines(outlines, signal) {
 // Before each transfer, pulse the source once in place. Then send a copy to
 // the destination (or its increment) over 1500ms with ease-in-out. Remove the copy on landing
 // or cancellation before the next number is picked up.
-async function flyTeachingNumber(source, slot, signal, value = source.textContent) {
+async function flyTeachingNumber(source, slot, signal, value = source.textContent, {keepSourceColor = false} = {}) {
   if (signal?.aborted || typeof slot.animate !== 'function') return;
+  const { ownerDocument: document } = source;
+  const { defaultView: window } = document;
+  const sourceColor = keepSourceColor && window.getComputedStyle(source).color;
   await emphasizeTeachingNumber(source, signal);
   if (signal?.aborted) return;
 
-  const { ownerDocument: document } = source;
-  const { defaultView: window } = document;
   const start = source.getBoundingClientRect();
   const end = slot.getBoundingClientRect();
   const dx = start.left + start.width / 2 - (end.left + end.width / 2);
@@ -168,6 +169,7 @@ async function flyTeachingNumber(source, slot, signal, value = source.textConten
     parseFloat(window.getComputedStyle(slot).fontSize);
   const flight = document.createElement('span');
   flight.className = 'teaching-number-flight';
+  if (sourceColor) flight.style.color = sourceColor;
   flight.textContent = value;
   flight.setAttribute('aria-hidden', 'true');
   slot.appendChild(flight);

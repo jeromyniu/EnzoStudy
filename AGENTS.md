@@ -158,7 +158,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |
 | 演示十格圆点搬移 | `shared/ten-frame.js` 的 `moveTenDot` | 保留共享实现的默认 `850ms` 和缓动。 |
 | 台阶成形 | `shared/ten-frame.js` 的 `raiseSequenceTile` | 650ms ease-in-out 改变宽高，底边对齐，字号不变。 |
-| 教学数字移位 | `shared/ten-frame.js` 的 `flyTeachingNumber` | 来源数字脉冲 `380ms ease-in-out`，副本飞入目标槽 `1500ms ease-in-out`，完成或取消时移除副本。 |
+| 教学数字移位 | `shared/ten-frame.js` 的 `flyTeachingNumber` | 来源数字脉冲 `380ms ease-in-out`，副本飞入目标槽 `1500ms ease-in-out`，完成或取消时移除副本。找规律传入第五个参数 `{keepSourceColor: true}`，副本保持来源数字的颜色。 |
 | 绘制教学引线 | `shared/ten-frame.js` 的 `drawTeachingWire` | 路径沿 `stroke-dashoffset` 在 `650ms ease-in-out` 内画出；完成或取消后清除临时虚线偏移，由页卡按状态重绘或移除路径。 |
 | 数字沿箭头落位 | `shared/ten-frame.js` 的 `moveTeachingNumberAlong` | 复制来源数字沿采样曲线在 `1400ms ease-in-out` 内移动并缩放到目标字号；完成或取消时移除副本，由页卡显示目标格数字。 |
 | 轮廓转正 | `shared/shape-animations.js` 的 `rectifyOutline` | 采样投影轮廓与正视图路径后逐点插值，`900ms ease-in-out`；完成停在正视图，取消恢复投影形状。 |
