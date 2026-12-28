@@ -153,6 +153,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
 | 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
+| 唯一点击目标 | `shared/button-feedback.css` 的 `data-tap-cue` | 手动模式仅给唯一题面目标加属性，如 `target.setAttribute('data-tap-cue', '')`。每 2 秒轻跳一次，点击或切换状态时移除。判断题、推进按钮和自动演示不使用。 |
 | 答错定位 | `shared/button-feedback.css` 的 `data-answer-shake` | 每次新判错时，错误项在 `180ms ease-out` 内轻微左右移动一次并回到原位，保留错误描边。 |
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |

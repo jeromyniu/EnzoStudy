@@ -31,6 +31,16 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
   // 每次只排一个动作。动画落定后，当前步骤才交出下一个可操作的按钮。
   function schedule() {
     clearTimeout(timer);
+    get('[data-tap-cue]')?.removeAttribute('data-tap-cue');
+    // 两个数都能点时让孩子自己判断，不提示正确选项。
+    if (mode === 'manual' && pending) {
+      const targets = panel.querySelectorAll('.seq-row button:enabled');
+      if (targets.length === 1 && targets[0] === pending.button) {
+        const target = targets[0];
+        const cue = target.matches('.seq-arrow') ? target.querySelector('span') : target;
+        cue.setAttribute('data-tap-cue', '');
+      }
+    }
     if (mode !== 'auto' || !pending) return;
     const {button, action} = pending;
     timer = setTimeout(() => {
@@ -76,8 +86,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
     if (finished) restart();
   };
   function stop() {
-    clearTimeout(timer);
-    pending = null;
+    ready(null);
     pausedAnimations = [];
     controller?.abort();
     controller = null;

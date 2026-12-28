@@ -43,9 +43,6 @@
 }
 .seq-tile.blank.active { border-color:var(--warning-text); box-shadow:none; }
 .seq-tile.blank.active:focus-visible { outline:none; border-width:4px; }
-.seq-arrow:enabled > span {
-  outline:3px dashed var(--warning-text); outline-offset:3px;
-}
 .seq-arrow {
   position:absolute; width:20%; height:57.6px; bottom:calc(var(--tile-base) + 2px + var(--tile-rise) * var(--level));
   background:transparent; color:var(--text-muted); border:none;

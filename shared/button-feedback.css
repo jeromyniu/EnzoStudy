@@ -100,3 +100,12 @@ button:focus-visible, .btn:focus-visible {
   50% { transform: translateX(3px); }
   75% { transform: translateX(-2px); }
 }
+
+/* Only the single actionable teaching target gets a cue. Keep press transforms independent. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-tap-cue] { animation: teaching-tap-cue 2s ease-in-out infinite; }
+  @keyframes teaching-tap-cue {
+    0%, 25%, 100% { translate: 0 0; scale: 1; }
+    12.5% { translate: 0 -4px; scale: 1.06; }
+  }
+}

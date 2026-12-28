@@ -475,6 +475,7 @@ async function testPages() {
       check(guide.querySelector('.seq-rule').textContent === '大数 − 小数 = 差值', '说明相邻两个数如何求差');
     }
     await finishQuestionArrow();
+    check(!guide.querySelector('[data-tap-cue]'), '选大数时不提示正确答案');
     const operands = guide.querySelectorAll('.seq-tile:enabled');
     check(operands.length === 2 && [...operands].every(tile =>
       tile.matches('.operand') && getComputedStyle(tile).borderTopWidth === '4px' &&
@@ -491,10 +492,15 @@ async function testPages() {
       '找差值的减号和等号用问号的灰色');
     for (const [index, tile] of (growing ? [operands[1], operands[0]] : operands).entries()) {
       tile.click();
+      check(!guide.querySelector('[data-tap-cue]'), '点击后停止轻跳再移位');
       const ready = () => index === 0 ? equation.children[1].classList.contains('waiting') : equation.children[2].textContent !== '?';
       for (let tick = 0; tick < 60 && !ready(); tick++) {
         guide.getAnimations({subtree:true}).forEach(a => a.finish());
         await Promise.resolve();
+      }
+      if (index === 0) {
+        const cues = guide.querySelectorAll('[data-tap-cue]');
+        check(cues.length === 1 && cues[0] === operands[growing ? 0 : 1], '大数落位后只提示小数');
       }
     }
     check([...equation.children].slice(0, 2).every(n => getComputedStyle(n).color === getComputedStyle(operands[0]).color),
