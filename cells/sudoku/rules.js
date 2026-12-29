@@ -68,3 +68,27 @@ function solveSudoku(grid) {
   if (!search()) return null;
   return grid.map((_, row) => cells.slice(row * size, (row + 1) * size));
 }
+
+// 优先看选中的空格，否则找只缺一个数的行、列或宫。
+function sudokuClue(grid, selection) {
+  const size = grid.length;
+  const values = grid.flat();
+  const units = sudokuUnits(size);
+  const selected = selection && selection.r * size + selection.c;
+  const single = units.find(unit => unit.filter(i => !values[i]).length === 1 &&
+    (selected == null || values[selected] || unit.includes(selected)));
+  const index = selected != null && !values[selected] ? selected :
+    single ? single.find(i => !values[i]) : values.indexOf(0);
+  if (index < 0) return null;
+  const peers = single || units.filter(unit => unit.includes(index)).flat();
+  return {
+    r: Math.floor(index / size), c: index % size,
+    peers: new Set(peers), occupied: new Set(peers.map(i => values[i]).filter(Boolean))
+  };
+}
+
+function sudokuFinishedUnits(grid, index) {
+  const values = grid.flat();
+  return sudokuUnits(grid.length).filter(unit => unit.includes(index) &&
+    unit.every(i => values[i]) && new Set(unit.map(i => values[i])).size === grid.length);
+}

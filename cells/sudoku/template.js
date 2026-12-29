@@ -2,27 +2,35 @@ cellTemplates.sudoku = `
 <div class="app">
   <header class="top">
     <button class="icon-btn" id="soundBtn" title="声音"></button>
-    <h1>快乐数独</h1>
+    <h1><span>快</span><span>乐</span><span>数</span><span>独</span></h1>
   </header>
-  <p class="sub" id="tip">点一个空格，再选下面的数字吧～</p>
+
 
   <div class="main">
     <div class="sudoku-column col-left">
       <div class="board-wrap">
         <div class="board" data-size="4" id="board"></div>
       </div>
+      <div class="nest" id="nest" role="img">
+        <i class="sprite egg"></i><i class="sprite crack"></i><i class="sprite hatch"></i>
+        <b id="count"></b>
+      </div>
       <div class="dots" id="dots"></div>
     </div>
     <div class="sudoku-column col-right">
-      <div class="card sudoku-panel">
+      <div class="guide">
+        <i class="sprite detective" aria-hidden="true"></i>
+        <p id="tip" role="status"></p>
+      </div>
+      <div class="sudoku-panel">
         <div class="seg" id="sizeSeg">
-          <button class="btn sudoku-tool on" data-size="4" style="--c:#4D96FF">4 宫格</button>
-          <button class="btn sudoku-tool" data-size="6" style="--c:#8E7BFF">6 宫格</button>
+          <button class="btn sudoku-tool on" data-size="4">4 宫格</button>
+          <button class="btn sudoku-tool" data-size="6">6 宫格</button>
         </div>
         <div class="seg" id="levelSeg">
-          <button class="btn sudoku-tool on" data-level="easy" style="--c:#2FB56B">😊 容易</button>
-          <button class="btn sudoku-tool" data-level="mid" style="--c:#F08C00">🙂 中等</button>
-          <button class="btn sudoku-tool" data-level="hard" style="--c:#FF6B8A">😎 困难</button>
+          <button class="btn sudoku-tool on" data-level="easy">容易</button>
+          <button class="btn sudoku-tool" data-level="mid">中等</button>
+          <button class="btn sudoku-tool" data-level="hard">困难</button>
         </div>
       </div>
 
@@ -40,7 +48,7 @@ cellTemplates.sudoku = `
 
 <div class="win-layer" id="winLayer" inert role="dialog" aria-labelledby="winText">
   <div class="win-card">
-    <div class="win-emoji" id="winEmoji">🎉</div>
+    <div class="sprite" id="winEmoji"></div>
     <div class="win-title" id="winTitle">太棒了！</div>
     <p class="win-text" id="winText">你填对了所有数字啦～</p>
     <div class="win-actions">

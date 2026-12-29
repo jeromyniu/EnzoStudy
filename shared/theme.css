@@ -113,6 +113,9 @@
   --key-fill: var(--action-secondary-fill);
   --key-fill-hover: var(--action-secondary-hover);
   --key-border: var(--border-control);
+  /* 数独线索底色，搭配深色数字及蓝色选框 */
+  --sudoku-clue: var(--yellow-100);
+  --sudoku-sky: color-mix(in srgb, var(--surface-card) 26%, transparent);
   --highlight: var(--yellow-300);
   --highlight-strong: var(--yellow-500);
   --highlight-line: var(--orange-600);

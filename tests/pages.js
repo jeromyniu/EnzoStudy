@@ -772,6 +772,12 @@ async function testPages() {
     check(solveSudoku(solved) === null, '拒绝冲突终盘');
   }
   sudoku.getElementById('soundBtn').click();
+  for (const size of [6, 4]) {
+    sudoku.querySelector(`#sizeSeg [data-size="${size}"]`).click();
+    const heights = Array.from(sudoku.querySelectorAll('.cell'), cell => cell.getBoundingClientRect().height);
+    check(heights.length === size * size && Math.min(...heights) > 0 &&
+      Math.max(...heights) - Math.min(...heights) < 0.1, `切换到 ${size} 宫格后所有格子等高`);
+  }
   sudoku.querySelectorAll('.cell')[2].click();
   key('1');
   const saved = localStorage.getItem('kidSudoku.v1');
@@ -1937,7 +1943,13 @@ async function testPages() {
   const originalSudoku = await visit('sudoku');
   originalSudoku.getElementById('restartBtn').click();
   for (const digit of sudokuPuzzles['4_easy'][0].flat()) {
-    if (!digit) originalSudoku.getElementById('hintBtn').click();
+    if (digit) continue;
+    const hint = originalSudoku.getElementById('hintBtn');
+    const before = localStorage.getItem('kidSudoku.v1');
+    hint.click();
+    check(originalSudoku.querySelector('.clue.sel') && localStorage.getItem('kidSudoku.v1') === before, '首次提示只显示线索');
+    hint.click();
+    check(originalSudoku.querySelector('.hint') && !originalSudoku.querySelector('.clue'), '再次提示填入答案');
   }
   check(originalSudoku.querySelector('#winLayer.show'), '正常完成显示通关操作');
   // 重新挂载，验证从存档恢复时不依赖内存中的 won。
@@ -1959,6 +1971,27 @@ async function testPages() {
   replay.querySelectorAll('.cell')[2].click();
   key('3');
   check(replay.querySelectorAll('.cell')[2].textContent === '3', '重玩后可正常答题');
+  check(replay.querySelectorAll('.lit').length === 4, '填满一行点亮四格');
+  replay.querySelectorAll('.cell')[14].click();
+  key('2');
+  replay.querySelectorAll('.cell')[2].click();
+  key('Delete');
+  key('3');
+  check(replay.querySelectorAll('.lit').length === 7 && replay.querySelector('.star.sel'), '交叉点同时点亮行列');
+  for (let phase = 1; phase <= 3; phase++) {
+    if (phase > 1) replay.getElementById('goNextBtn').click();
+    if (phase === 3) replay.querySelector('#sizeSeg [data-size="6"]').click();
+    for (const empty of replay.querySelectorAll('.cell .v:empty')) {
+      replay.getElementById('hintBtn').click();
+      replay.getElementById('hintBtn').click();
+    }
+    check(replay.querySelector('#winLayer.show') && replay.querySelectorAll('.earned').length === phase,
+      '重玩不重复计数，跨尺寸累计孵蛋进度');
+  }
+  const hatched = await reloadSudoku();
+  check(hatched.querySelector('#winEmoji.hatch') && hatched.getElementById('count').textContent === '× 1',
+    '刷新保留孵化结果');
+  hatched.getElementById('goNextBtn').click();
 
   // ----- ClockCore 纯时间模型 -----
   {
