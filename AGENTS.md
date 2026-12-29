@@ -29,9 +29,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 需要的能力 | 复用入口 | 适用场景或参考 |
 | --- | --- | --- |
 | 目录、加载与切页 | [加载器](shared/cells.js)、[应用外壳](shared/app.js) | 按需加载、样式隔离、挂载复用、重试、切页事件与当前页快捷键转发 |
-| 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js)、[横竖算式棋盘](shared/pages/crossword.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
+| 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
-| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
+| 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。 |
 | 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
@@ -55,13 +55,12 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | --- | --- | --- |
 | `exercise` | `maxAnswer` 和每批的 `questions()` 或静态 `questions` 数组，数字或符号表示已知项，`{answer: 值}` 表示待填项。默认按空计分，`scoreBy: 'question'` 按题计分。多组用 `sections`，每组含 `title`、`type`、`questions` | `makeTenPractice`、`subtractTenPractice`、`addsub`、`commutativePractice`、`comprehensive` |
 | `ten-frame` | `examples()` 提供每题的框内数量 `inside`、框外数量 `outside`，减法另给 `take`。`steps(problem)` 返回步骤数组。每步给出 `equation` 和 `message`，非末步提供按钮文案 `action`，需要搬点时再加 `move`。末步省略 `action` 和 `move`，避免显示无法推进的按钮。每页使用同一种运算。跨十减法用 `examples: makeCrossTenProblems`，分两次移走框外、框内圆点，支持点选、拖放和分段示范，`action` 可用函数按本步剩余数量返回按钮文案。可选 `algorithms` 提供多种算法（每项含 `id`、`label` 和 `steps(problem)`），首项默认生效，操作区末尾显示切换按钮，切换时保留当前题目并重置进度；搬点步骤可用 `from: 'frame' | 'outside'` 指明来源，省略时先框外、后框内 | `makeTen`、`subtractTen` |
-| `crossword` | 关卡数 `levelCount`、上限 `maxNumber`、出题 `makeBoard(level, previous)` 和判题 `checkBoard(level, values)`。棋盘用 `.` 表示空地、`?` 表示作答格。判题结果包括等号位置、方向和对错 | `arithmeticCrossword` |
 
 练习的 `type` 可用 `equation`（默认算式）、`comparison`（用 `[左数, 右数]` 生成比大小题，选中时只提供小于、等于、大于和清除键）、`bond`（总数和两个部分）、`sequence`（数列）、`picture`（提供 `left`、`right`、`operation`，设 `fixedEquals: true` 可预填等号）和 `relation`（两排圆点比较）。在练习配置或各个 `sections` 条目中设置 `showUnderline: true` 可给该组填空答案加下划线，默认关闭。数列中的 `{answer: 30, digits: 2}` 使用 0～9 键逐位输入，填满两位才跳格。固定长度的输入不受整数字键上限约束。看图题自动提供符号。加法允许交换图中两组数量，每组只能用一次，减法按图中划去的数量判定。其他含运算符填空的练习可以用 `symbols` 声明符号集合。
 
 `relation` 使用 `{kind, base, gap}`，下排有 `base` 颗，差为 `gap`。用 `difference` 求差，`more` 或 `less` 求上排数量，两排各不超过 9 颗。配对和增减只辅助思考，按答案格判分。算式可用 `exerciseCalculation(13, '−', 5, 8, 'right')` 挖空第二个数。
 
-`maxAnswer` 必须是 0～20 的整数，默认 20。数字区固定为 0～9，固定答案按答案位数逐位输入，也可显式提供 `digits`。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。求和题和算式棋盘按范围限制输入，当前值还能追加数字时可点“下一格”确认。
+`maxAnswer` 必须是 0～20 的整数，默认 20。数字区固定为 0～9，固定答案按答案位数逐位输入，也可显式提供 `digits`。求和题的目标和是 0 到 `2 * maxAnswer` 之间的整数，每个加数都不能超过 `maxAnswer`。求和题按范围限制输入，当前值还能追加数字时可点“下一格”确认。
 
 算式支持多解。例 `cellContent.sumPractice = {"maxAnswer": 5, "questions": [{"sum": 5}]};` 会生成「□ + □ = 5」。两个范围内的非负整数相加等于目标即正确，允许 0 和交换顺序。两个空合计一分，漏填时暂不标错。固定答案题仍用 `{answer: 值}`，可以与求和题放在同一批。`questions()` 可动态返回同样的数据。
 

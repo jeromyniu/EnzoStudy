@@ -698,27 +698,6 @@ async function testPages() {
   check(patterns.querySelector('[data-pattern-title]').textContent === '拖进空位' &&
     hint.offsetHeight === 1 && hint.textContent, '找规律保留读屏操作说明');
 
-  const crossword = await visit('arithmeticCrossword');
-  const boardAction = action => crossword.querySelector('[data-crossword-' + action + ']').click();
-  const firstTile = () => crossword.querySelector('.ans-input');
-  boardAction('check');
-  check(crossword.querySelector('[data-crossword-feedback]').textContent.includes('空格'), '棋盘漏填');
-  enterDigits(crossword, 1);
-  check(firstTile().matches('.selected') && !crossword.querySelector('.key-next').disabled, '棋盘 1 可继续输入');
-  key('2');
-  check(firstTile().value === '12' && !firstTile().matches('.selected'), '棋盘两位数自动跳格');
-  crossword.querySelector('.key-clear').click();
-  check(firstTile().value === '1' && firstTile().matches('.selected'), '棋盘回删个位');
-  crossword.querySelector('.key-next').click();
-  check(!firstTile().matches('.selected'), '棋盘确认个位数');
-  firstTile().click();
-  enterDigits(crossword, 0);
-  boardAction('next');
-  boardAction('previous');
-  check(firstTile().value === '0', '往返保留棋盘答案');
-  boardAction('refresh');
-  check(firstTile().value === '', '换题清空棋盘');
-
   const sudoku = await visit('sudoku');
   for (const grid of Object.values(sudokuPuzzles).flat()) {
     const solved = solveSudoku(grid);
