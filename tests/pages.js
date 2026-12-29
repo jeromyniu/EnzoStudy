@@ -3351,6 +3351,7 @@ async function testPages() {
       check(rect('mathInput').right <= rect('keys').left && rect('erase').left >= rect('keys').right,
         '横屏输入在键盘左边，退格在右边');
     }
+    check(el('gameTime').textContent === '3:00','整局时限三分钟');
     const firstIncoming = el('prompt').textContent;
     check(!firstIncoming.includes('，'), '双题先出现一艘');
     await delay(1100);
@@ -3519,6 +3520,30 @@ async function testPages() {
     el('decks').lastChild.click();
     check(!el('mathOptions').hidden && el('englishOptions').hidden && el('chineseOptions').hidden,
       '混合模式不受英语专项和语文主题限制');
+    el('decks').firstChild.click();
+    el('mathOptions').firstElementChild.click();
+    el('start').click();
+    press(answer(el('prompt').textContent));
+    await delay(1150);
+    check(el('gameTime').textContent === '2:59','命中换题不重置整局时钟');
+    el('pause').click();
+    await delay(1100);
+    el('start').click();
+    check(el('gameTime').textContent === '2:59','暂停不计入时限');
+    press('9');
+    // 快进到截止点，等待整局时钟自动结算，无需再答一道题。
+    const now = performance.now.bind(performance);
+    try {
+      performance.now = () => now() + 179000;
+      await delay(1050);
+    } finally {
+      delete performance.now;
+    }
+    check(el('headline').textContent === '3 分钟到！' && el('detail').textContent.includes('击落 1 艘') &&
+      reportAtBottom() && el('reportRows').textContent.includes('9'), '时间到保留本局成绩和末题错误');
+    el('start').click();
+    check(el('gameTime').textContent === '3:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
+    leaveBattle();
   }
   await visit('soundMemory');
   check(typeof soundMemoryDigitAudio !== 'undefined' &&

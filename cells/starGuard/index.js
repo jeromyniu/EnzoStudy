@@ -45,6 +45,13 @@ cells.starGuard = {
     // 在倒计时组件清理之前保存已用时间。
     root.host.addEventListener('study-cell-hide', pause);
     const clock = mountCountdown(root, get('clock'), {onExpire: () => resolve(false)});
+    // 整局时钟独立于飞碟计时。朗读、补题和命中动画均计入本局，暂停时保存余额。
+    const gameLimit = 3 * 60 * 1000;
+    let remaining;
+    const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+    const gameClock = mountCountdown(root, get('gameTime'), {
+      format:formatTime, onExpire:() => finish(true)
+    });
     const maxHp = Number(get('life').getAttribute('aria-valuemax'));
     for (let i = 0; i < maxHp; i++) get('life').append(win.document.createElement('i'));
     // 每艘飞碟在入场时锁定自己的下落时长，连击仅影响后续新题。
@@ -129,7 +136,7 @@ cells.starGuard = {
       get('hp').textContent = '连击 ' + streak;
       get('hp').setAttribute('aria-label', '连续答对 ' + streak + ' 题');
       const stage = running() && card.holes ? (card.repair ? ' · 错位复习' : ' · 拼写 ' + card.level + ' 级') : '';
-      get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '无尽模式';
+      get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '限时 3 分钟';
       get('score').textContent = '★ 击落 ' + hits;
     }
     function panel(title, detail, button) {
@@ -147,6 +154,7 @@ cells.starGuard = {
       }
     }
     function menu() {
+      gameClock.stop();
       combo.clear();
       freeze();
       phase = 'menu';
@@ -158,19 +166,29 @@ cells.starGuard = {
       battleLayout(false);
       get('pause').disabled = true;
       get('prompt').textContent = '';
-      panel('守住星球！', '守住炮台，看看能击落多少艘飞碟', '▶ 开始游戏');
+      panel('守住星球！', '每局最多 3 分钟，看看能击落多少艘飞碟', '▶ 开始游戏');
       hud(); draw();
     }
-    function finish() {
+    function finishReview() {
+      if (phase === 'fall' && wrong) {
+        card.complete?.(true,value);
+        card.settle?.(false);
+        review.record(card, false);
+      }
+      review.finish();
+    }
+    function finish(timedOut = false) {
+      gameClock.stop();
+      finishReview();
       combo.clear();
       freeze();
       phase = 'end';
-      review.finish();
+      get('prompt').textContent = '';
       syncMusic();
       hud();
       get('pause').disabled = true;
       battleLayout(false);
-      panel('炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
+      panel(timedOut && hp ? '3 分钟到！' : '炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
       draw();
     }
     function startClock() {
@@ -326,6 +344,7 @@ cells.starGuard = {
     }
     function resolve(success) {
       if (paused) return;
+      if (gameClock.expired) return finish(true);
       if (phase !== 'fall') {
         if (!running()) return;
         freeze();
@@ -399,6 +418,9 @@ cells.starGuard = {
     }
     function pause() {
       if (!running() || paused) return;
+      remaining -= gameClock.elapsed;
+      if (remaining <= 0) return finish(true);
+      gameClock.stop();
       offset += clock.elapsed;
       paused = true;
       combo.clear();
@@ -407,7 +429,7 @@ cells.starGuard = {
       get('keys').inert = true;
       get('pause').disabled = true;
       get('voice').disabled = true;
-      panel('已暂停', '第 ' + wave + ' 波 · 已击落 ' + hits + ' 艘', '▶ 继续游戏');
+      panel('已暂停', '剩余 ' + formatTime(Math.ceil(remaining / 1000)) + ' · 已击落 ' + hits + ' 艘', '▶ 继续游戏');
     }
     function start() {
       if (sound) audioContext();
@@ -417,6 +439,8 @@ cells.starGuard = {
       get('pause').disabled = false;
       get('play').inert = false;
       scene.resize();
+      if (!paused) remaining = gameLimit;
+      gameClock.start(remaining);
       if (paused) {
         paused = false;
         get('keys').inert = phase !== 'fall';
@@ -434,6 +458,7 @@ cells.starGuard = {
       get('pause').focus({preventScroll:true});
     }
     target.onAction(action => {
+      if (gameClock.expired) return finish(true);
       if (phase !== 'fall' || paused || listening || clock.expired) return;
       if (action.type === 'backspace' && !value) return;
       if (action.type === 'backspace') value = value.slice(0,-1);
@@ -531,14 +556,7 @@ cells.starGuard = {
     };
     get('start').onclick = start;
     function returnToMenu() {
-      if (running()) {
-        if (phase === 'fall' && wrong) {
-          card.complete?.(true,value);
-          card.settle?.(false);
-          review.record(card, false);
-        }
-        review.finish();
-      }
+      if (running()) finishReview();
       menu();
       get('start').focus({preventScroll:true});
       get('battlefield').scrollIntoView({block:'nearest'});

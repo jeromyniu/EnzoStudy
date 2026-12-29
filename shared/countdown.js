@@ -1,5 +1,5 @@
 // 每个页卡有独立的作答时钟。用实际经过的毫秒判定截止，只在显示秒数改变时刷新。
-function mountCountdown(root, label, {onExpire, pauseOnHide = false}) {
+function mountCountdown(root, label, {onExpire, pauseOnHide = false, format = seconds => '剩余 ' + seconds + ' 秒'}) {
   let duration = 0;
   let startedAt = 0;
   let pausedAt = null;
@@ -25,7 +25,7 @@ function mountCountdown(root, label, {onExpire, pauseOnHide = false}) {
       return;
     }
     const seconds = Math.ceil(remaining / 1000);
-    label.textContent = '剩余 ' + seconds + ' 秒';
+    label.textContent = format(seconds);
     timer = setTimeout(tick, remaining - (seconds - 1) * 1000);
   }
 

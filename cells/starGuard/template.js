@@ -18,6 +18,7 @@ cellTemplates.starGuard = `
       </div>
       <span id="repair" class="visually-hidden" role="status"></span>
       <span id="hp" class="visually-hidden"></span>
+      <span id="gameTime" role="timer" aria-label="本局剩余时间"></span>
       <span id="round"></span>
       <span id="score"></span>
       <button class="btn ui-button" id="pause" aria-label="暂停和设置" disabled>Ⅱ</button>
