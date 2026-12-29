@@ -4,17 +4,16 @@
   text-align:center; font:bold 18px/1.3 system-ui,sans-serif;
 }
 .seq .actions {
-  display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px;
+  display:grid; grid-template-columns:minmax(0,100px) minmax(0,190px);
+  justify-content:center; gap:8px; margin-top:8px;
 }
-.seq .actions .btn { padding-inline:10px; white-space:nowrap; }
-.seq .actions [aria-pressed="true"]::before { content:"✓ "; }
-.seq .actions [data-auto] { min-width:146px; }
-.seq .seq-go { min-width:180px; }
+.seq .actions:has([data-next]) { grid-template-columns:repeat(2,minmax(0,100px)) minmax(0,190px); }
+.seq .actions .btn { min-width:0; padding-inline:4px; white-space:nowrap; }
 .seq header { font-size:22px; }
 .seq button:disabled { opacity:1; cursor:default; }
 .seq button:focus-visible { outline:3px solid var(--focus-ring); outline-offset:3px; }
 .seq .lecture-content > .seq-hint { color:var(--text-body); }
-.seq-hint,.seq footer { height:60px; display:grid; place-items:center; }
+.seq-hint { height:60px; display:grid; place-items:center; }
 .seq-row {
   --tile-base:66.6px; --tile-rise:14.4px; --tile-width:61.2%;
   position:relative; display:grid; grid-template-columns:repeat(5,1fr);
@@ -80,11 +79,10 @@
 .seq-work .keypad-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
 .seq-work .keypad .key { min-height:45px; padding:0; }
 .seq-work .keypad .key-clear { grid-column:span 2; }
-.seq:has([data-auto][aria-pressed=true]) .seq-work .keypad { visibility:hidden; }
-.seq footer { color:var(--brand-text); }
 @container (max-width:520px) {
-  .seq .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .seq .actions .btn { min-width:0; padding-inline:1px; font-size:15px; }
+  .seq .actions { gap:4px; }
+  .seq .actions:has([data-next]) { grid-template-columns:1fr 1.2fr 2fr; }
+  .seq .actions .btn { padding-inline:1px; font-size:clamp(12px,4.4cqw,15px); }
   .seq-tile { border-radius:9px; }
   .seq-arrow > span { padding-inline:2px; }
   .seq-hint { font-size:16px; }
@@ -93,7 +91,7 @@
 
 @media (orientation:landscape) and (max-height:760px) {
   .lecture-page.seq { padding-block:10px; }
-  .seq-hint,.seq footer { height:50px; }
+  .seq-hint { height:50px; }
   .seq-stage { height:184px; gap:10px; }
   .seq .actions { margin-top:4px; }
 }

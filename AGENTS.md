@@ -44,7 +44,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 立体几何与面数据 | [SolidGeometry](shared/solid-geometry.js) | 无 DOM 等轴测投影纯函数：`project`、`boxFaces`、`cubeFaces`、`cylinderFaces`、`prismFaces`、`sphere`、`planeOutline`、`makeSolid(id, view, paramsOverride)`、`makeSolids`、`printableFaces`，仿 `ClockCore` 范式可在 Node 下单测；`FaceSpec` 同时保存投影 `path`、真实尺寸 `realSize` 与全局唯一 `faceKey = solidId + ':' + id`，圆柱椭圆短半轴 `ry = rx / √3` |
 | 立体 SVG 渲染 | [mountSolidView](shared/solid-view.js)、[立体视图样式](shared/solid-view.css) | `mountSolidView(container, spec, {interactive, pose, onFaceActivate, labelPrefix})` 按 `SolidSpec` 渲染可见面，每面为独立 `<g>`（点击、高亮、`data-drop` 与读屏按钮合一）；返回 `element`、`highlightFace`、`highlightMatchingFaces`、`getFaceElement`、`setDimmed`、`setPose`、`destroy`，参考 `cells/shapeIntro/` |
 | 扩展图形动效 | [shape-animations.js](shared/shape-animations.js) | `slideSolid`、`rollSolid`、`rectifyOutline`、`rotatePieceTo`、`flyShapeAlong`、`flyPuzzlePiece`、`pauseShape`，均接受 `AbortSignal`，参考 `cells/shapeIntro/` |
-| 配色、按钮与作答反馈 | [角色令牌](shared/theme.css)、[按钮反馈](shared/button-feedback.css)、[答案状态](shared/exercise-answer.css) | 复用栏目色、按压和焦点反馈、选中、对错边框及答错定位 |
+| 配色、按钮与作答反馈 | [角色令牌](shared/theme.css)、[按钮反馈](shared/button-feedback.css)、[唯一点击提示](shared/button-feedback.js)、[答案状态](shared/exercise-answer.css) | 复用栏目色、按压和焦点反馈、选中、对错边框及答错定位 |
 
 ## 新增同类页卡
 
@@ -153,7 +153,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
 | 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
-| 唯一点击目标 | `shared/button-feedback.css` 的 `data-tap-cue` | 手动模式仅给唯一题面目标加属性，如 `target.setAttribute('data-tap-cue', '')`。每 2 秒轻跳一次，点击或切换状态时移除。判断题、推进按钮和自动演示不使用。 |
+| 唯一点击目标 | `shared/button-feedback.js` 和 `shared/button-feedback.css` | 用 `const cue = createTapCue(area)` 绑定题面，手动等待时调用 `cue.update(button)`，退出时调用 `cue.clear()`。可用 `data-tap-cue-part` 指定局部动画。每 2 秒弹跳一轮，落地时轻压，回弹高度依次递减，点击或切换状态时移除。判断题、推进按钮和自动演示不使用。 |
 | 答错定位 | `shared/button-feedback.css` 的 `data-answer-shake` | 每次新判错时，错误项在 `180ms ease-out` 内轻微左右移动一次并回到原位，保留错误描边。 |
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
 | 切换讲解步骤 | `shared/slides.js` 的 `registerSlides` | `650ms ease-out` 的淡入和轻微上移。 |

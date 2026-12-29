@@ -103,9 +103,20 @@ button:focus-visible, .btn:focus-visible {
 
 /* Only the single actionable teaching target gets a cue. Keep press transforms independent. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-tap-cue] { animation: teaching-tap-cue 2s ease-in-out infinite; }
+  [data-tap-cue] {
+    transform-origin: center bottom;
+    animation: teaching-tap-cue 2s ease-out infinite;
+  }
   @keyframes teaching-tap-cue {
-    0%, 25%, 100% { translate: 0 0; scale: 1; }
-    12.5% { translate: 0 -4px; scale: 1.06; }
+    0%, 46%, 100% { translate: 0 0; scale: 1; }
+    /* Slow down on the way up, accelerate back to the baseline. */
+    10%, 29%, 40% { scale: 1; animation-timing-function: ease-in; }
+    10% { translate: 0 -7px; }
+    29% { translate: 0 -3px; }
+    40% { translate: 0 -1px; }
+    20%, 35%, 43% { translate: 0 0; scale: 1; }
+    23% { scale: 1.045 .93; translate: 0 0; }
+    37% { scale: 1.02 .97; translate: 0 0; }
+    44% { scale: 1.01 .99; translate: 0 0; }
   }
 }

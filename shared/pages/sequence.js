@@ -17,77 +17,20 @@ function sequencePlan(items) {
   return {left, right, step, moves};
 }
 
-// 讲台独立出题，演示和动手共用当前例题。
+// 讲台和练习浮层共用手动讲解。
 function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
   panel.classList.add('seq');
   const get = selector => panel.querySelector(selector);
+  const tapCue = createTapCue(get('.seq-row'));
   const stage = get('.seq-stage');
   const hint = get('.seq-hint');
-  const footer = get('footer');
+  const progress = get('.seq-go');
   let controller, replay;
-  const auto = get('[data-auto]');
-  const manual = get('[data-manual]');
-  let timer, pending, mode, restart;
-  // 每次只排一个动作。动画落定后，当前步骤才交出下一个可操作的按钮。
-  function schedule() {
-    clearTimeout(timer);
-    get('[data-tap-cue]')?.removeAttribute('data-tap-cue');
-    // 两个数都能点时让孩子自己判断，不提示正确选项。
-    if (mode === 'manual' && pending) {
-      const targets = panel.querySelectorAll('.seq-row button:enabled');
-      if (targets.length === 1 && targets[0] === pending.button) {
-        const target = targets[0];
-        const cue = target.matches('.seq-arrow') ? target.querySelector('span') : target;
-        cue.setAttribute('data-tap-cue', '');
-      }
-    }
-    if (mode !== 'auto' || !pending) return;
-    const {button, action} = pending;
-    timer = setTimeout(() => {
-      if (mode === 'auto' && pending?.button === button && !root.host.hidden && button.isConnected) {
-        pending = null;
-        action();
-      }
-    }, button.classList.contains('seq-go') ? 1650 : 1100);
-  }
-  function ready(button, action = () => button.click()) {
-    pending = button ? {button, action} : null;
-    schedule();
-  }
-  let pausedAnimations = [];
-  function setMode(value) {
-    if (value === 'paused') {
-      pausedAnimations = panel.getAnimations({subtree:true}).filter(a =>
-        a.playState === 'running' && !('transitionProperty' in a));
-      pausedAnimations.forEach(a => a.pause());
-    } else if (mode === 'paused') {
-      pausedAnimations.forEach(a => { if (a.playState === 'paused') a.play(); });
-      pausedAnimations = [];
-    }
-    mode = value;
-    auto.textContent = mode === 'auto' ? 'Ⅱ 暂停' : mode === 'paused' ? '▶ 继续演示' :
-      mode === 'done' ? '↻ 再演示' : '▶ 自动演示';
-    manual.textContent = mode === 'done' ? '自己试一遍' : '自己动手';
-    auto.setAttribute('aria-pressed', String(mode === 'auto'));
-    manual.setAttribute('aria-pressed', String(mode === 'manual'));
-    auto.classList.toggle('ui-button--primary', mode !== 'manual');
-    manual.classList.toggle('ui-button--primary', mode === 'manual');
-    get('.seq-row').inert = stage.inert = footer.inert = mode === 'auto' || mode === 'paused';
-    schedule();
-  }
-  auto.onclick = () => {
-    const finished = mode === 'done';
-    setMode(mode === 'auto' ? 'paused' : 'auto');
-    if (finished) restart();
-  };
-  manual.onclick = () => {
-    const finished = mode === 'done';
-    setMode('manual');
-    if (finished) restart();
-  };
   function stop() {
-    ready(null);
-    pausedAnimations = [];
+    tapCue.clear();
+    progress.disabled = true;
+    progress.onclick = null;
+    progress.textContent = '下一步 →';
     controller?.abort();
     controller = null;
     replay = null;
@@ -96,7 +39,6 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
   root.host.addEventListener('study-cell-hide', stop);
 
   function start(items) {
-    setMode('manual');
     const {left, right, step, moves} = sequencePlan(items);
     const first = items[left], second = items[right];
     const gap = Math.abs(step);
@@ -121,7 +63,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       arrow.className = 'seq-arrow';
       arrow.style.left = (10 + 20 * i) + '%';
       arrow.style.setProperty('--level', Math.min(level(i), level(i + 1)));
-      arrow.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path/></svg><span></span>';
+      arrow.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path/></svg><span data-tap-cue-part></span>';
       // 原题的箭头始终从左指向右。逆运算只在下方算式中进行。
       const start = growing ? 61 : 45, end = growing ? 45 : 61;
       arrow.querySelector('path').setAttribute('d', `M6 ${start} Q50 -34 94 ${end} l1 -13 M94 ${end} l-13 -5`);
@@ -154,24 +96,21 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         arrow.classList.remove('current');
       });
       stage.replaceChildren();
-      footer.replaceChildren();
       hint.textContent = '';
       return controller.signal;
     }
     function prompt(button, action) {
       button.disabled = false;
       button.onclick = () => {
-        ready(null);
         button.disabled = true;
         action();
       };
-      ready(button);
-      if (mode === 'manual') button.focus({preventScroll:true});
+      tapCue.update(button);
+      button.focus({preventScroll:true});
     }
     function next(label, action) {
-      footer.innerHTML = '<button type="button" class="btn ui-button ui-button--primary seq-go"></button>';
-      footer.firstChild.textContent = label;
-      prompt(footer.firstChild, action);
+      progress.textContent = label;
+      prompt(progress, action);
     }
     async function transfer(source, slot, signal) {
       const value = source.textContent;
@@ -194,7 +133,6 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       const relation = growing ? ' ＜ ' : ' ＞ ';
       rule.textContent = numbers.join('　');
       const choices = [...stage.querySelectorAll('button')];
-      ready(choices[growing ? 0 : 1]);
       choices.forEach((button, index) => {
         button.onclick = async () => {
           if ((index === 0) !== growing) {
@@ -205,7 +143,6 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
             rule.textContent = numbers.join(relation);
             return;
           }
-          ready(null);
           choices.forEach(b => { b.disabled = true; });
           button.classList.add('more');
           for (const [j, i] of known.entries()) {
@@ -220,7 +157,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
           hint.textContent = growing ? '往右越来越大，上楼梯' : '往右越来越小，下楼梯';
           tiles.forEach(tile => tile.classList.remove('active'));
           await Promise.all(blanks.map(i => reduced.matches ? tiles[i].classList.add('raised') : raiseSequenceTile(tiles[i], signal)));
-          if (!signal.aborted) next('这一级相差几？ →', subtract);
+          if (!signal.aborted) next('算差值 →', subtract);
         };
       });
     }
@@ -334,7 +271,7 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
       }
 
       async function reverseEquation() {
-        footer.replaceChildren();
+        progress.textContent = '下一步 →';
         hint.textContent = '从 ' + values[from] + ' 往左走，回到空格';
         change.textContent = '…';
         start.textContent = '';
@@ -367,18 +304,20 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         const {source, target} = createExerciseInputChannel();
         const keypad = mountExerciseKeypad(work.firstChild, {source});
         let digits = '';
-        ready(work, finish);
-        if (mode === 'manual') work.querySelector('button').focus({preventScroll:true});
+        let accepting = true;
+        work.querySelector('button').focus({preventScroll:true});
         panel.addEventListener('keydown', e => {
-          if (mode === 'manual' && pending?.button === work && !e.ctrlKey && !e.metaKey && !e.altKey) keypad.onKeyDown(e);
+          if (accepting && !e.ctrlKey && !e.metaKey && !e.altKey) keypad.onKeyDown(e);
         }, {signal});
         target.onAction(action => {
-          if (mode !== 'manual' || pending?.button !== work) return;
+          if (!accepting || signal.aborted) return;
           if (action.type === 'backspace') digits = digits.slice(0, -1);
           else digits = (result.hasAttribute('aria-invalid') ? '' : digits) + action.value;
           result.textContent = digits || '?';
-          if (digits === String(answer)) finish();
-          else if (!String(answer).startsWith(digits)) {
+          if (digits === String(answer)) {
+            accepting = false;
+            finish();
+          } else if (!String(answer).startsWith(digits)) {
             hint.textContent = '再试试，从 ' + values[from] + (delta > 0 ? ' 加 ' : ' 减 ') + gap;
             result.setAttribute('aria-invalid','true');
           } else {
@@ -388,7 +327,6 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         });
       }
       async function finish() {
-        ready(null);
         get('.seq-work').replaceChildren();
         result.className = 'answer';
         result.removeAttribute('aria-invalid');
@@ -403,17 +341,16 @@ function mountSequenceGuide(root, panel = root.querySelector('.lecture-page')) {
         if (index + 1 < moves.length) {
           next('下一个空 →', () => fill(index + 1));
         } else {
-          setMode('done');
+          progress.textContent = '已完成 ✓';
           replay = restart;
-          footer.textContent = '两个空都填好了 ✓';
+          hint.textContent = '两个空都填好了 ✓';
         }
       }
     }
-    restart = () => {
-      if (mode === 'done') setMode('auto');
+    function restart() {
       blanks.forEach(i => { values[i] = null; });
       compare();
-    };
+    }
     compare();
   }
   return {start, stop};
@@ -423,12 +360,11 @@ function sequenceTemplate({showNext = true} = {}) {
   return lectureTemplate('找规律填数字', {
     content: `<header><strong></strong></header>
       <div class="seq-row"></div><div class="seq-hint" role="status"></div>
-      <div class="seq-stage"></div><footer></footer>`,
+      <div class="seq-stage"></div>`,
     actions: `
-      <button type="button" class="btn ui-button" data-auto>▶ 自动演示</button>
-      <button type="button" class="btn ui-button" data-manual>自己动手</button>
-      <button type="button" class="btn ui-button" data-replay>↻ 重看</button>
-      ${showNext ? '<button type="button" class="btn ui-button" data-next>下一题 →</button>' : ''}`
+      <button type="button" class="btn ui-button" data-replay>↻ 重置</button>
+      ${showNext ? '<button type="button" class="btn ui-button" data-next>下一题 →</button>' : ''}
+      <button type="button" class="btn ui-button ui-button--primary seq-go" disabled>下一步 →</button>`
   });
 }
 

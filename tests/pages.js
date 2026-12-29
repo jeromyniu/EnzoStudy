@@ -3,6 +3,30 @@ async function testPages() {
     if (!condition) throw new Error(name);
   }
 
+  {
+    const area = document.createElement('div');
+    area.innerHTML = '<button>A</button><button><span data-tap-cue-part>B</span></button>';
+    const [a, b] = area.children;
+    const cue = createTapCue(area);
+    const active = () => area.querySelector('[data-tap-cue]');
+    cue.update(a);
+    check(!active(), '多个可选项不提示答案');
+    b.disabled = true;
+    cue.update(a);
+    check(active() === a, '唯一目标整格弹跳');
+    a.hidden = true;
+    b.disabled = false;
+    cue.update(b);
+    check(active() === b.firstChild && !a.hasAttribute('data-tap-cue'), '切换提示并只让指定子元素弹跳');
+    b.click();
+    check(!active(), '点击整个按钮停止局部动画');
+    cue.update(a);
+    check(!active(), '唯一可用项与待点击目标不符时不提示');
+    cue.update(b);
+    cue.clear();
+    check(!active(), '退出题面时清理提示');
+  }
+
   async function visit(id) {
     await openItem(findItem(id));
     check(currentId === id && pageError.hidden, '打开 ' + id);
@@ -441,29 +465,30 @@ async function testPages() {
     '找规律同时练习递增和递减');
   // 同一套操作断言分别在答后浮层和独立讲台上运行。
   async function checkSequenceGuide(guide) {
-    const play = guide.querySelector('[data-auto]');
-    play.click();
-    check(guide.querySelector('.seq-stage').inert && play.textContent.includes('暂停'), '演示时锁定题面');
-    play.click();
-    check(play.textContent.includes('继续'), '演示暂停');
-    guide.querySelector('[data-manual]').click();
-    check(!guide.querySelector('.seq-stage').inert, '手动接管当前题');
+    check(!guide.querySelector('[data-auto], [data-manual]') && !guide.querySelector('.seq-stage').inert,
+      '找规律直接手动操作，不显示模式切换');
     const choices = guide.querySelectorAll('.seq-compare');
     check(choices[0].textContent.includes('上楼梯') && choices[1].textContent.includes('下楼梯'), '用楼梯方向描述数列变化');
     const lessonNumbers = guide.querySelectorAll('.seq-tile.active b');
     const growing = +lessonNumbers[0].textContent < +lessonNumbers[1].textContent;
     choices[growing ? 1 : 0].click();
-    check(!guide.querySelector('.seq-go') && guide.querySelector('.seq-rule').textContent.includes(growing ? '＜' : '＞') &&
+    const go = guide.querySelector('.actions .seq-go');
+    const width = go.offsetWidth;
+    check(go.disabled && width > 0 && go.matches(':last-child'), '推进按钮常驻最右侧，未完成时禁用');
+    check(go.disabled && guide.querySelector('.seq-rule').textContent.includes(growing ? '＜' : '＞') &&
       !guide.querySelector('.ten-dot'), '方向选错时按原题顺序提示比较');
     choices[growing ? 0 : 1].click();
-    for (let tick = 0; tick < 60 && !guide.querySelector('.seq-go'); tick++) {
+    for (let tick = 0; tick < 60 && go.disabled; tick++) {
       guide.getAnimations({subtree:true}).forEach(a => a.finish());
       await Promise.resolve();
     }
     const tiles = [...guide.querySelectorAll('.seq-tile')];
     check(tiles.every((tile, i) => !i || (tile.offsetHeight > tiles[i-1].offsetHeight) === growing)
       && new Set(tiles.map(tile => tile.offsetTop + tile.offsetHeight)).size === 1, '台阶等底边，按题目方向变化');
-    guide.querySelector('.seq-go').click();
+    check(!go.disabled && go.offsetWidth === width && [...guide.querySelectorAll('.actions button')].every(button =>
+      Math.abs(button.getBoundingClientRect().top - go.getBoundingClientRect().top) < 1), '推进按钮与重置、下一题同一行');
+    go.click();
+    check(go.disabled && go.offsetWidth === width, '推进后原按钮禁用且宽度不变');
     async function finishQuestionArrow() {
       const arrows = guide.querySelectorAll('.seq-arrow:not([hidden])');
       check(arrows.length === 1 && arrows[0].textContent === '?' && !guide.querySelector('.seq-equation'),
@@ -486,13 +511,13 @@ async function testPages() {
     operands[growing ? 1 : 0].click();
     guide.querySelector('[data-replay]').click();
     await finishQuestionArrow();
-    check(guide.querySelectorAll('.seq-tile:enabled').length === 2, '重看恢复选数操作');
+    check(guide.querySelectorAll('.seq-tile:enabled').length === 2, '重置恢复选数操作');
     const equation = guide.querySelector('.seq-equation');
     check(getComputedStyle(equation).color === getComputedStyle(guide.querySelector('.seq-tile.blank')).color,
       '找差值的减号和等号用问号的灰色');
     for (const [index, tile] of (growing ? [operands[1], operands[0]] : operands).entries()) {
       tile.click();
-      check(!guide.querySelector('[data-tap-cue]'), '点击后停止轻跳再移位');
+      check(!guide.querySelector('[data-tap-cue]'), '点击后停止弹跳再移位');
       const ready = () => index === 0 ? equation.children[1].classList.contains('waiting') : equation.children[2].textContent !== '?';
       for (let tick = 0; tick < 60 && !ready(); tick++) {
         guide.getAnimations({subtree:true}).forEach(a => a.finish());
@@ -523,7 +548,6 @@ async function testPages() {
       node.textContent === (rows[0].children[i].textContent || '?')), '讲解对应本题且没有换题');
   await checkSequenceGuide(explanation.querySelector('.seq'));
   const beforeReviewInput = combined.querySelector('.selected').value;
-  explanation.querySelector('[data-auto]').click();
   key('4');
   key('r');
   explanation.querySelector('.study-dialog-bar button').click();
@@ -654,7 +678,7 @@ async function testPages() {
 
   check(sequencePage.querySelector('.lecture-page.seq') && !sequencePage.querySelector('dialog') &&
     sequencePage.querySelectorAll('.seq-row b').length === 5, '讲台右侧直接显示数列');
-  check(sequencePage.querySelectorAll('.actions > .btn.ui-button').length === 4 &&
+  check(sequencePage.querySelector('.actions > [data-replay] + [data-next] + .seq-go') &&
     !sequencePage.querySelector('header button') &&
     sequencePage.querySelector('.actions').getBoundingClientRect().top >=
       sequencePage.querySelector('.seq-stage').getBoundingClientRect().bottom, '讲解功能键排在下方');
