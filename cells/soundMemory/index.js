@@ -28,7 +28,12 @@ cells.soundMemory = {
     const preview = root.getElementById('preview');
     const confirm = root.getElementById('confirm');
 
-    const activeVoices = new Set();
+    const speaker = createSpeechPlayer(window, {onState(state) {
+      if (state === 'error' || state === 'unsupported') {
+        audioError.hidden = false;
+        audioError.textContent = '声音没能播放，请再点一次。';
+      }
+    }});
     let audio;
     let pageRevision = 0;
     let previousAudioSessionType;
@@ -78,15 +83,7 @@ cells.soundMemory = {
     }
 
     function playDigit(id, time) {
-      const voice = audio.createBufferSource();
-      voice.buffer = digitBuffers[id];
-      voice.connect(audio.destination);
-      voice.onended = () => {
-        activeVoices.delete(voice);
-        voice.disconnect();
-      };
-      voice.start(time);
-      activeVoices.add(voice);
+      speaker.play({text:digits[id], lang:'zh-CN', clip:{context:audio, buffer:digitBuffers[id], time}});
     }
 
     async function unlockAudio() {
@@ -295,9 +292,9 @@ cells.soundMemory = {
         try {
           if (await prepareSound() && revision === pageRevision && phase === 'ready' && audio.currentTime >= readyUntil) {
             const time = audio.currentTime + 0.02;
+            audioError.hidden = true;
             playDigit(id, time);
             readyUntil = time + digitBuffers[id].duration;
-            audioError.hidden = true;
           }
         } catch {
           if (revision === pageRevision && !root.host.hidden && phase === 'ready') {
@@ -406,12 +403,7 @@ cells.soundMemory = {
     root.host.addEventListener('study-cell-hide', () => {
       pageRevision++;
       window.clearTimeout(timer);
-      for (const voice of activeVoices) {
-        voice.onended = null;
-        voice.disconnect();
-        voice.stop();
-      }
-      activeVoices.clear();
+      speaker.stop();
       const context = audio;
       audio = undefined;
       if (context) context.close().catch(() => {});

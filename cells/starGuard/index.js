@@ -24,12 +24,12 @@ cells.starGuard = {
       music.sync(!paused && running());
     }
     let listening = false;
-    const speaker = createGuardSpeaker(win, state => {
+    const speaker = createSpeechPlayer(win, {onState(state) {
       music.duck(state === 'loading' || state === 'playing');
-      if (listening && ['done','error','unsupported'].includes(state)) {
+      if (listening && ['done','empty','error','unsupported'].includes(state)) {
         endListening();
       }
-    });
+    }});
     const {source, target} = createExerciseInputChannel();
     const keypad = mountExerciseKeypad(get('keys'), {
       source, symbolLabel: (_, i) => card?.labels?.[i],
@@ -289,7 +289,7 @@ cells.starGuard = {
       get('keys').inert = true;
       feedback('听一听…');
       draw();
-      speaker.play(card.speech, .86);
+      speaker.play({text:card.speech, lang:'en-US', rate:.86});
     }
     function endListening() {
       listening = false;
@@ -388,7 +388,7 @@ cells.starGuard = {
       if (card.chinese) {
         get('cue').hidden = false;
         get('cue').textContent = card.hint;
-        if (sound) speaker.play(card.solution,.9,'zh-CN');
+        if (sound) speaker.play({text:card.solution, lang:'zh-CN', rate:.9});
       }
       if (bothMissed) partner = null;
       hud(hp - before);

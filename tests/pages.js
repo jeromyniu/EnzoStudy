@@ -4,6 +4,71 @@ async function testPages() {
   }
 
   {
+    const states = [], jobs = [];
+    let timeout;
+    const clock = {
+      setTimeout(fn) { timeout = fn; return fn; },
+      clearTimeout(fn) { if (timeout === fn) timeout = null; }
+    };
+    const player = createSpeechPlayer(clock, {
+      engine(request, events) {
+        jobs.push({request, events});
+        if (request.text === 'fail') return Promise.reject(new Error('offline'));
+      },
+      onState:state => states.push(state)
+    });
+    player.play({text:'apple', lang:'en-US', rate:.86});
+    const first = jobs[0];
+    check(first.request.rate === .86 && first.request.lang === 'en-US', '朗读引擎接收语种和语速');
+    first.events.started();
+    const stale = timeout;
+    player.play({text:'山'});
+    const second = jobs[1];
+    check(first.events.signal.aborted && second.request.lang === 'zh-CN', '新朗读取消旧任务');
+    stale();
+    first.events.done();
+    first.events.fail();
+    second.events.started();
+    second.events.done();
+    second.events.done();
+    check(!timeout && states.join() === 'loading,playing,idle,loading,playing,done', '旧超时和重复完成不能影响当前语音');
+    player.play({text:'超时'});
+    timeout();
+    check(jobs[2].events.signal.aborted && states.at(-1) === 'error', '引擎未启动时解除等待');
+    player.play({text:'fail'});
+    await Promise.resolve();
+    check(!timeout && states.at(-1) === 'error', '异步引擎失败不阻塞');
+    player.play({text:'暂停'});
+    player.stop();
+    jobs[4].events.started();
+    check(!timeout && states.at(-1) === 'idle', '暂停后忽略迟到的开始通知');
+
+    let line, cancelled = 0, stopped = 0, when;
+    const env = {...clock, SpeechSynthesisUtterance:class { constructor(text) { this.text = text; } },
+      speechSynthesis:{
+        getVoices:() => [{lang:'en-US',name:'Samantha'}, {lang:'zh-CN',localService:true}],
+        speak(value) { line = value; line.onstart(); },
+        cancel() { cancelled++; }
+      }};
+    const speaker = createSpeechPlayer(env, {onState:state => states.push(state)});
+    speaker.play({text:'月亮'});
+    check(line.voice.lang === 'zh-CN' && line.text === '月亮', '中文朗读选用普通话');
+    line.onend();
+    speaker.play({text:'moon',lang:'en-US',rate:.86});
+    check(line.voice.name === 'Samantha' && line.rate === .86, '英文朗读保留英语音色');
+    timeout();
+    check(cancelled === 1 && states.at(-1) === 'error', '播放中超时停止引擎');
+    const voice = {playbackRate:{}, connect(){}, disconnect(){}, start(time){ when = time; }, stop(){ stopped++; }};
+    const clip = {context:{createBufferSource:() => voice}, buffer:{}, time:3.2};
+    speaker.play({text:'1',clip});
+    check(voice.buffer === clip.buffer && when === clip.time, '预录语音保留指定播放时间');
+    speaker.stop();
+    check(stopped === 1 && cancelled === 1 && !timeout, '取消录音不影响系统朗读');
+    createSpeechPlayer(clock,{onState:state => states.push(state)}).play({text:'山'});
+    check(states.at(-1) === 'unsupported' && !timeout, '缺少语音服务正常降级');
+  }
+
+  {
     const area = document.createElement('div');
     area.innerHTML = '<button>A</button><button><span data-tap-cue-part>B</span></button>';
     const [a, b] = area.children;

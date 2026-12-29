@@ -33,6 +33,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
 | 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。 |
 | 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
+| 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js) | 星球保卫战中英文朗读、听声排队预录数字。每页创建独立播放器，统一停止、超时和状态通知 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 公共讲解浮层 | [mountStudyDialog](shared/study-dialog.js)、[样式](shared/study-dialog.css) | `mountStudyDialog(root, {title, content, onClose})` 负责模态显示、焦点和切页清理，详见[接入示例](docs/study-dialog.md) |
@@ -84,6 +85,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 有存档的页卡应按需校验题目标识、数据结构和值域，再恢复进度。处理旧格式、损坏数据或存储不可用的情况，只回退受影响的状态，避免用初始化的空数据覆盖有效进度。
 
 ## 共享组件接入细节
+
+- 语音在挂载时创建 `const speaker = createSpeechPlayer(win, {onState})`。调用 `speaker.play({text:'山', lang:'zh-CN', rate:1})` 或传入英文和 `lang:'en-US'`。预录语音额外传 `clip:{context,buffer,time}`，使用已解锁的 Web Audio 上下文和绝对播放时间。暂停、切页时调用 `speaker.stop()`。等待朗读的页卡在 `done`、`empty`、`error`、`unsupported` 恢复作答，主动停止的 `idle` 不触发恢复。
+- 全站更换朗读引擎只需在 `shared/speech-engines.js` 的 `createSpeechEngine` 替换文本分支。单页可用 `createSpeechPlayer(win, {engine, onState})` 注入。引擎签名为 `engine({text,lang,rate,clip}, {signal,started,done,fail,unsupported})`，播放开始和结束时分别调用 `started()` 和 `done()`。失败调用 `fail()` 或抛出异常，不支持时调用 `unsupported()`。用 `signal` 取消请求、停止音频，异步加载后检查 `signal.aborted` 再播放。播放器负责加载及播放超时和过期回调过滤。
 
 - 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide})`。每页挂载一次，每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
