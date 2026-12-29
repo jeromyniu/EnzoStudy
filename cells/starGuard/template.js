@@ -34,6 +34,9 @@ cellTemplates.starGuard = `
   <div id="settings">
     <div id="decks" role="group" aria-label="题库"></div>
     <div id="intro"></div>
+    <label id="chineseOptions" hidden>练习主题
+      <select id="topic" class="btn ui-button"><option value="">全部主题</option></select>
+    </label>
     <div id="englishOptions" role="group" aria-label="英语题型" hidden></div>
     <div id="mathOptions" role="group" aria-label="每波数学题数">
       <button class="btn ui-button" aria-pressed="false">单题</button>

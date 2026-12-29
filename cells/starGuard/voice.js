@@ -12,16 +12,17 @@ function createGuardSpeaker(win, onState) {
     onState(state);
   }
 
-  function play(text, rate = 1) {
+  function play(text, rate = 1, lang = 'en-US') {
     stop();
     if (!text) return onState('empty');
     if (!synth || !win.SpeechSynthesisUtterance) return onState('unsupported');
     try {
       const line = new win.SpeechSynthesisUtterance(text);
-      line.lang = 'en-US';
+      line.lang = lang;
       line.rate = rate;
       // 部分浏览器初次点击时声音列表仍为空，由系统按 lang 选择。
-      const voices = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
+      const voices = synth.getVoices().filter(v => lang === 'zh-CN'
+        ? /^zh[-_](CN|Hans)([-_]|$)/i.test(v.lang) : /^en([-_]|$)/i.test(v.lang));
       // macOS 按名称排序时首个英语音色可能是 Albert 等特效声音。
       const local = voices.filter(v => v.localService);
       const pool = local.length ? local : voices;

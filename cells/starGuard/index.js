@@ -232,12 +232,14 @@ cells.starGuard = {
       updatePrompt();
       target.publish({symbols: card.symbols});
       get('keys').inert = false;
-      get('mathInput').hidden = !!card.speech;
+      const chinese = !!card.chinese;
+      get('space').classList.toggle('picture-task',chinese);
+      get('mathInput').hidden = chinese || !!card.speech;
       get('mathInput').textContent = '_';
-      get('play').dataset.type = card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
+      get('play').dataset.type = chinese ? 'chinese' : card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
       get('voice').hidden = !card.speech;
       get('voice').disabled = !card.speech || !sound;
-      get('erase').hidden = !!card.speech && !card.holes;
+      get('erase').hidden = chinese || (!!card.speech && !card.holes);
       get('erase').disabled = true;
       get('keys').dataset.lesson = card.kind || '';
       get('keys').style.setProperty('--choices', card.symbols.length);
@@ -359,7 +361,8 @@ cells.starGuard = {
         get('cue').textContent = card.reveal;
       }
       get('erase').disabled = true;
-      if (!card.speech) get('mathInput').textContent = card.solution;
+      if (!get('mathInput').hidden) get('mathInput').textContent = card.solution;
+      card.settle?.(success && !wrong);
       review.record(card, success);
       if (bothMissed) review.record(partner, false);
       const before = hp;
@@ -379,12 +382,18 @@ cells.starGuard = {
         hp = Math.max(0, hp - (bothMissed ? 2 : 1));
         streak = 0;
         combo.clear();
-        feedback(bothMissed ? card.hint + '\n' + partner.hint : card.hint, true);
+        feedback(card.chinese ? '再认一认' : bothMissed ? card.hint + '\n' + partner.hint : card.hint, true);
         tone(180,45);
+      }
+      if (card.chinese) {
+        get('cue').hidden = false;
+        get('cue').textContent = card.hint;
+        if (sound) speaker.play(card.solution,.9,'zh-CN');
       }
       if (bothMissed) partner = null;
       hud(hp - before);
       length = paired ? (success ? 420 : 520) : success ? (hp > before ? 1100 : 640) : 1700;
+      if (card.chinese) length = Math.max(length,1500);
       offset = 0;
       startClock();
     }
@@ -451,7 +460,7 @@ cells.starGuard = {
         updateCue();
         feedback(instruction());
       } else feedback(instruction());
-      if (!card.speech) get('mathInput').textContent = value ? value + ' _' : '_';
+      if (!get('mathInput').hidden) get('mathInput').textContent = value ? value + ' _' : '_';
       get('erase').disabled = !value;
     });
     let pressed;
@@ -497,12 +506,16 @@ cells.starGuard = {
       englishOptions.append(button);
     }
     englishOptions.firstChild.click();
+    const topic = get('topic');
+    for (const name of guardDecks.find(item => item.topics).topics) topic.add(new win.Option(name,name));
+    topic.onchange = () => { settings.topic = topic.value; };
     for (const item of guardDecks) {
       const button = win.document.createElement('button');
       button.className = 'btn ui-button';
       button.textContent = item.name;
       button.onclick = () => {
         deck = item;
+        get('chineseOptions').hidden = !item.topics;
         englishOptions.hidden = !item.englishOptions;
         get('mathOptions').hidden = !item.math;
         updateIntro();
@@ -521,6 +534,7 @@ cells.starGuard = {
       if (running()) {
         if (phase === 'fall' && wrong) {
           card.complete?.(true,value);
+          card.settle?.(false);
           review.record(card, false);
         }
         review.finish();
@@ -551,7 +565,12 @@ cells.starGuard = {
         else pause();
         return;
       }
-      if (!paused && !listening && phase === 'fall') keypad.onKeyDown(event);
+      if (!paused && !listening && phase === 'fall') {
+        if (card.chinese && /^[1-4]$/.test(event.key) && !event.repeat) {
+          const button = get('keys').querySelectorAll('.op-key')[Number(event.key)-1];
+          button?.click();
+        } else keypad.onKeyDown(event);
+      }
     }};
   }
 };

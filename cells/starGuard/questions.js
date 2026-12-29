@@ -211,22 +211,25 @@ const guardDecks = (() => {
     let turn = 0;
     return () => sources[turn++ % sources.length]();
   }
-  function mixed(settings) {
-    const sources = [math(settings), english(settings)];
-    let order = [];
+  function mixed(settings = {}) {
+    // 每轮各题型各一波。专项中的主题和英语筛选不限制混合练习。
+    const sources = [math(settings), ...lessons.map(item => item.create(settings)),
+      guardChinesePractice({...settings, topic:''})];
+    let order = [], previous;
     return live => {
       if (!order.length) {
-        const blocks = settings.double ? [[0,0],[0,0,0],[1],[1],[1],[1],[1]] :
-          [[0],[0],[0],[0],[0],[1],[1],[1],[1],[1]];
-        order = shuffleExerciseItems(blocks).flat();
+        order = shuffleExerciseItems(sources.slice());
+        if (order[order.length-1] === previous) order.unshift(order.pop());
       }
-      return sources[order.pop()](live);
+      previous = order.pop();
+      return previous(live);
     };
   }
   const englishOptions = [{id:'all',name:'综合'}, ...lessons];
   return [
     {name: '数学', description: '从 5 以内开始，逐步挑战进退位和两位数', math: true, create: math},
     {name: '英语练习', description: '选择英语题型，答对击毁飞碟', englishOptions, create:english},
-    {name: '混合', description: '数学和所选英语题型随机交替', englishOptions, math:true, create:mixed}
+    {name:'语文', description:'看图识字词 · 从简单单字到双字词，先二选一再四选一', topics:Object.keys(guardChineseTopics), create:guardChinesePractice},
+    {name:'混合', description:'数学、单词含义、单词拼写、看图识字词随机轮换', math:true, create:mixed}
   ];
 })();

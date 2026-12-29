@@ -3239,12 +3239,22 @@ async function testPages() {
     check(again.repair && again.level === 4 && again.holes.length === 1, '补答不升级');
     localStorage.removeItem(v2);
     localStorage.removeItem(spellingKey);
-    const mixed = guardDecks[2].create({double:true});
-    let live, mathCount = 0, englishCount = 0;
+    check(guardDecks.map(d => d.name).join() === '数学,英语练习,语文,混合','混合入口排最后');
+    const mixed = guardDecks[3].create({double:true,focus:'meaning',topic:'自然'});
+    let live, mathCount = 0, previousKind;
+    const cycle = new Set();
     for (let i = 0; i < 500; i++) {
       const pair = mixed(live);
+      const kind = pair[0].kind || '数学';
+      check(kind !== previousKind && !cycle.has(kind),'混合每轮题型不重复');
+      previousKind = kind;
+      cycle.add(kind);
+      if (cycle.size === 4) {
+        check(['数学','单词含义','拼写','看图识字词'].every(k => cycle.has(k)), '混合覆盖全部题型');
+        cycle.clear();
+      }
       if (pair.length === 1) {
-        check(pair[0].kind === ['单词含义','拼写'][englishCount++ % 2], '混合模式轮换两种英语题');
+        pair[0].settle?.(true);
         pair[0].complete?.(true,pair[0].solution);
         live = null;
         continue;
@@ -3263,7 +3273,7 @@ async function testPages() {
       check(!pair[0].conflicts(String(answer(pair[1].prompt))), '同屏答案不会提前开炮');
       live = pair[1];
     }
-    check(mathCount === 500, '混合题库循环不耗尽');
+    check(mathCount === 250, '混合题库循环不耗尽');
     el('start').click();
     const rect = id => el(id).getBoundingClientRect();
     const fieldHeight = rect('space').height;
@@ -3393,10 +3403,57 @@ async function testPages() {
     await delay(750);
     check(el('cue').textContent === 'ap_le', '含义题不覆盖拼写错位复习');
     leaveBattle();
+    {
+      const chinese = guardDecks.find(deck => deck.topics);
+      const answers = new Map();
+      const easy = chinese.create({});
+      for (let i = 0; i < 30; i++) {
+        const [card] = easy();
+        check(card.symbols.every(w => w.length === 1 && '山月口手马牛鸟虫书尺弓车风'.includes(w)), '未掌握时不提前出现难字或词');
+        card.settle(false);
+      }
+      for (const topic of chinese.topics) {
+        const draw = chinese.create({topic});
+        const progress = new Map();
+        for (let i = 0; i < 100; i++) {
+          const [item] = draw();
+          if (i < 4) check(item.solution.length === 1,'主题先练四个单字');
+          const count = progress.get(item.solution) || 0;
+          check(item.symbols.length === (count >= 2 ? 4 : 2) &&
+            new Set(item.symbols).size === item.symbols.length &&
+            item.symbols.every(w => w.length === item.solution.length) &&
+            !guardChineseConflicts.some(pair => pair.includes(item.solution) && pair.every(w => item.symbols.includes(w))) &&
+            item.symbols.filter(w => item.judge(w) === 'hit').length === 1, '语文选项等长、分级且答案唯一');
+          progress.set(item.solution,count+1);
+          answers.set(item.prompt,item.solution);
+          item.settle(true);
+        }
+        check(progress.size === 12,'主题内单字和双字词均可抽到');
+      }
+      check(answers.size === 144,'字词复习标识不能冲突');
+      el('decks').children[2].click();
+      check(!el('chineseOptions').hidden && el('englishOptions').hidden && el('mathOptions').hidden,'语文独立选题');
+      el('topic').value = '身边动物';
+      el('topic').dispatchEvent(new Event('change'));
+      el('start').click();
+      const answer = answers.get(el('prompt').textContent);
+      const keys = [...game.querySelectorAll('.op-key')];
+      check(keys.length === 2 && el('voice').hidden && el('erase').hidden && el('mathInput').hidden,'识字入门二选一');
+      const wrong = keys.find(b => b.textContent !== answer);
+      wrong.click();
+      check(el('feedback').textContent === '再试试','认错可补答');
+      keys.find(b => b.textContent === answer).click();
+      check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(answer),'语文击毁显示图文');
+      leaveBattle();
+      check(reportAtBottom() && el('reportRows').textContent.includes(wrong.textContent),'语文错题报告保留误选');
+      el('start').click();
+      check(answers.get(el('prompt').textContent) === answer,'语文优先复习上局错题');
+      leaveBattle();
+    }
     game.querySelector('[data-focus="meaning"]').click();
-    el('decks').children[2].click();
-    check(!el('mathOptions').hidden && !el('englishOptions').hidden &&
-      game.querySelector('[data-focus="meaning"]').getAttribute('aria-pressed') === 'true', '混合模式保留题型选择');
+    el('decks').lastChild.click();
+    check(!el('mathOptions').hidden && el('englishOptions').hidden && el('chineseOptions').hidden,
+      '混合模式不受英语专项和语文主题限制');
   }
   await visit('soundMemory');
   check(typeof soundMemoryDigitAudio !== 'undefined' &&
