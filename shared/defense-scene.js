@@ -77,7 +77,8 @@ function mountDefenseScene(svg) {
     if (!w || !h) return;
     const cx = w / 2, cy = h - 32;
     const scale = paired ? Math.min(unit, w / 372) : unit;
-    const x = cx + lane * (paired ? w / 4 : (cx - 94 * unit) * (1 - fall ** 3));
+    // 宽屏双题适当收拢，两个目标中心的距离不超过 480 像素。
+    const x = cx + lane * (paired ? Math.min(w / 4,240) : (cx - 94 * unit) * (1 - fall ** 3));
     const heightAt = fraction => 44 + 50 * unit + (cy - 44 - 123 * unit) * fraction;
     const y = heightAt(fall);
     const angle = Math.atan2(x-cx,cy-y) * 180 / Math.PI;

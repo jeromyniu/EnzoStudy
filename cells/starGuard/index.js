@@ -3,35 +3,44 @@ cells.starGuard = {
   template: cellTemplates.starGuard,
   mount(root, win) {
     const get = id => root.getElementById(id);
+    const guard = root.querySelector('.guard');
+    function battleLayout(active) {
+      guard.classList.toggle('in-battle',active);
+      get('menuBar').hidden = active;
+      get('settings').hidden = active;
+      get('play').hidden = !active;
+      if (!active) {
+        get('battlefield').append(get('panel'));
+        get('menuBar').append(get('audioOptions'));
+        get('panel').removeAttribute('role');
+        get('play').inert = false;
+      }
+    }
+    const review = createGuardReview(win, root);
     const scene = mountDefenseScene(get('space'));
     const combo = mountComboBadge(get('combo'));
-    const music = get('bgm');
-    let musicEnabled = true;
-    try { musicEnabled = win.localStorage.getItem('guard-music') !== 'off'; } catch {}
-    music.volume = .22;
+    const music = createGuardMusic(win, get('bgm'), get('music'), audioContext);
     function syncMusic() {
-      get('music').textContent = musicEnabled ? '音乐开' : '音乐关';
-      get('music').setAttribute('aria-pressed', musicEnabled);
-      if (!musicEnabled || paused || !running()) music.pause();
-      else music.play().catch(() => {
-        if (musicEnabled && running() && !paused && music.paused) {
-          get('music').textContent = '重试音乐';
-          get('music').setAttribute('aria-pressed', false);
-        }
-      });
+      music.sync(!paused && running());
     }
-    get('music').onclick = () => {
-      musicEnabled = get('music').getAttribute('aria-pressed') !== 'true';
-      try { win.localStorage.setItem('guard-music', musicEnabled ? 'on' : 'off'); } catch {}
-      syncMusic();
-    };
+    let listening = false;
     const speaker = createGuardSpeaker(win, state => {
-      music.volume = state === 'loading' || state === 'playing' ? .055 : .22;
-      if (state === 'error' || state === 'unsupported') feedback('暂时无法朗读');
+      music.duck(state === 'loading' || state === 'playing');
+      if (listening && ['done','error','unsupported'].includes(state)) {
+        endListening();
+      }
     });
     const {source, target} = createExerciseInputChannel();
     const keypad = mountExerciseKeypad(get('keys'), {
-      source, symbolLabel: (_, i) => card?.labels?.[i]
+      source, symbolLabel: (_, i) => card?.labels?.[i],
+      renderSymbol(button, symbol) {
+        if (!card?.pictures) return;
+        const index = card.symbols.indexOf(symbol);
+        const picture = win.document.createElement('span');
+        picture.textContent = card.pictures[index];
+        picture.setAttribute('aria-hidden','true');
+        button.replaceChildren(picture,card.labels[index]);
+      }
     });
     // 在倒计时组件清理之前保存已用时间。
     root.host.addEventListener('study-cell-hide', pause);
@@ -39,7 +48,7 @@ cells.starGuard = {
     const maxHp = Number(get('life').getAttribute('aria-valuemax'));
     for (let i = 0; i < maxHp; i++) get('life').append(win.document.createElement('i'));
     // 每艘飞碟在入场时锁定自己的下落时长，连击仅影响后续新题。
-    const slowest = 10000, fastest = 4000;
+    const slowest = 12000, fastest = 6000;
     let pace = slowest, duration = slowest, otherDuration = slowest;
     let deck = guardDecks[0], nextWave, card, partner, paired, value;
     // 以当前计时段起点为基准记录两条轨道各自已下落的毫秒数。
@@ -49,6 +58,21 @@ cells.starGuard = {
     let hp, hits, wave, streak, best, lane, wrong, offset, length;
     const running = () => phase === 'fall' || phase === 'hit' || phase === 'crash';
 
+    let impactBuffer, impactSource, impactPending = false;
+    function stopImpact() {
+      if (!impactSource) return;
+      impactSource.stop();
+      impactSource.disconnect();
+      impactSource = null;
+    }
+    function playImpact() {
+      if (!sound || audio?.state !== 'running') return;
+      impactBuffer ??= guardImpactBuffer(audio);
+      impactSource = audio.createBufferSource();
+      impactSource.buffer = impactBuffer;
+      impactSource.connect(audio.destination);
+      impactSource.start();
+    }
     function tone(from, to) {
       if (!audio || !sound) return;
       const osc = audio.createOscillator(), gain = audio.createGain();
@@ -60,12 +84,14 @@ cells.starGuard = {
       osc.connect(gain).connect(audio.destination);
       osc.start(); osc.stop(t + .23);
     }
-    function enableSound() {
-      if (!sound || !win.AudioContext) return;
+    function audioContext() {
+      const Context = win.AudioContext || win.webkitAudioContext;
+      if (!Context) return null;
       try {
-        audio ??= new win.AudioContext();
-        audio.resume().catch(() => {});
-      } catch { audio = null; }
+        audio ??= new Context();
+        if (audio.state !== 'running') audio.resume().catch(() => {});
+        return audio;
+      } catch { return null; }
     }
     function feedback(text, retry = false) {
       get('feedback').toggleAttribute('data-wrong', retry);
@@ -75,19 +101,26 @@ cells.starGuard = {
       const delta = offset + clock.elapsed;
       const underway = phase === 'fall' ? delta : 0;
       const moving = underway || (phase === 'hit' ? delta : 0);
-      scene.draw({prompt: running() ? card.prompt : '', lane, hp, maxHp, paired,
+      scene.draw({prompt: running() ? card.icon || card.prompt : '', lane, hp, maxHp, paired,
         partner: running() && partner && otherAge >= 0 ? partner.prompt : '',
         fall: (age + underway) / duration, partnerFall: Math.min(1, (otherAge + moving) / otherDuration),
         effect: phase, progress: delta / length});
+      // 与 defense-scene 中光束到达、飞碟消失的帧对齐，重绘和暂停续播不重复发声。
+      if (impactPending && !paused && phase === 'hit' && delta >= length * .32) {
+        impactPending = false;
+        playImpact();
+      }
     }
     function freeze() {
+      stopImpact();
+      listening = false;
       scene.stop();
       clock.stop();
       speaker.stop();
     }
     function hud(change = 0) {
       get('pace').hidden = !running();
-      get('pace').textContent = '新题 ' + pace / 1000 + ' 秒';
+      get('pace').textContent = (card?.extraTime ? '本题 ' + duration / 1000 : '新题 ' + pace / 1000) + ' 秒';
       get('life').setAttribute('aria-valuenow', hp);
       get('lifeText').textContent = '生命 ' + hp + '/' + maxHp;
       [...get('life').children].slice(1).forEach((bar, i) => bar.classList.toggle('filled', i < hp));
@@ -95,7 +128,8 @@ cells.starGuard = {
         : change < 0 ? '受损 −' + Math.abs(change) : hp === maxHp ? '满血' : '回血进度 ' + streak % 3 + '/3';
       get('hp').textContent = '连击 ' + streak;
       get('hp').setAttribute('aria-label', '连续答对 ' + streak + ' 题');
-      get('round').textContent = wave ? '第 ' + wave + ' 波' : '无尽模式';
+      const stage = running() && card.holes ? (card.repair ? ' · 错位复习' : ' · 拼写 ' + card.level + ' 级') : '';
+      get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '无尽模式';
       get('score').textContent = '★ 击落 ' + hits;
     }
     function panel(title, detail, button) {
@@ -103,7 +137,14 @@ cells.starGuard = {
       get('headline').textContent = title;
       get('detail').textContent = detail;
       get('start').textContent = button;
-      get('home').hidden = phase === 'menu';
+      get('restart').hidden = phase === 'menu';
+      if (paused) {
+        guard.append(get('panel'));
+        get('panel').setAttribute('role','dialog');
+        get('restart').before(get('audioOptions'));
+        get('play').inert = true;
+        if (!root.host.hidden) get('start').focus({preventScroll:true});
+      }
     }
     function menu() {
       combo.clear();
@@ -114,8 +155,7 @@ cells.starGuard = {
       hp = maxHp; hits = wave = streak = best = 0;
       reserve = pending = null;
       lane = age = otherAge = offset = 0; length = 1;
-      get('play').hidden = true;
-      get('settings').hidden = false;
+      battleLayout(false);
       get('pause').disabled = true;
       get('prompt').textContent = '';
       panel('守住星球！', '守住炮台，看看能击落多少艘飞碟', '▶ 开始游戏');
@@ -125,11 +165,11 @@ cells.starGuard = {
       combo.clear();
       freeze();
       phase = 'end';
+      review.finish();
       syncMusic();
       hud();
       get('pause').disabled = true;
-      get('play').hidden = true;
-      get('settings').hidden = false;
+      battleLayout(false);
       panel('炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
       draw();
     }
@@ -144,7 +184,7 @@ cells.starGuard = {
       pending = null;
       paired = !!partner;
       lane = paired ? -1 : shuffleExerciseItems([-1,-.5,0,.5,1])[0];
-      duration = otherDuration = pace;
+      duration = otherDuration = pace + (card.extraTime || 0);
       age = otherAge = 0;
       beginFall();
     }
@@ -192,12 +232,70 @@ cells.starGuard = {
       updatePrompt();
       target.publish({symbols: card.symbols});
       get('keys').inert = false;
+      get('mathInput').hidden = !!card.speech;
+      get('mathInput').textContent = '_';
+      get('play').dataset.type = card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
+      get('voice').hidden = !card.speech;
       get('voice').disabled = !card.speech || !sound;
-      get('voice').textContent = card.speech ? '🔊 听' : '⌫';
-      feedback(card.symbols.length ? '选图片' : partner && otherAge >= 0 ? '先答哪题都行' : '输入答案');
+      get('erase').hidden = !!card.speech && !card.holes;
+      get('erase').disabled = true;
+      get('keys').dataset.lesson = card.kind || '';
+      get('keys').style.setProperty('--choices', card.symbols.length);
+      updateCue();
+      scene.resize();
       hud();
+      if (card.speech && sound) listen();
+      else {
+        feedback(instruction());
+        startClock();
+      }
+    }
+    function instruction() {
+      if (card.instruction) return card.instruction;
+      if (card.holes) return card.meaning + ' · 点字母';
+      return partner && otherAge >= 0 ? '先答哪题都行' : '输入答案';
+    }
+    function showLetters(failed = false, reveal = false) {
+      const line = win.document.createElement('span');
+      line.className = 'spell-line';
+      const current = card.holes[value.length];
+      card.slots(value).split(' ').forEach((letter, i) => {
+        const cell = win.document.createElement('span');
+        cell.textContent = reveal ? card.solution[i] : letter;
+        if (letter === '_' && reveal) cell.className = 'missed';
+        else if (i === current) {
+          cell.className = 'current';
+          if (failed) cell.setAttribute('data-answer-shake','');
+        } else if (card.holes.includes(i)) cell.className = 'filled-letter';
+        line.append(cell);
+      });
+      get('cue').replaceChildren(line);
+    }
+    function updateCue() {
+      const cue = get('cue');
+      cue.hidden = !card.holes;
+      if (card.holes) showLetters();
+      else cue.textContent = '';
+    }
+    function listen() {
+      if (!sound || !card.speech || paused || phase !== 'fall' || listening || clock.expired) return;
+      offset += clock.elapsed;
+      scene.stop();
+      clock.stop();
+      listening = true;
+      get('voice').disabled = true;
+      get('keys').inert = true;
+      feedback('听一听…');
+      draw();
+      speaker.play(card.speech, .86);
+    }
+    function endListening() {
+      listening = false;
+      updateCue();
+      get('voice').disabled = !sound;
+      get('keys').inert = false;
+      feedback(instruction());
       startClock();
-      if (sound && card.speech) speaker.play(card.speech, .86);
     }
     // 先播完旧目标的动画，再取新题。只有空出的轨道从顶部重新计时。
     function afterEffect() {
@@ -249,8 +347,21 @@ cells.starGuard = {
       const bothMissed = !success && partner && otherAge >= otherDuration;
       freeze();
       phase = success ? 'hit' : 'crash';
+      impactPending = success && sound;
       get('keys').inert = true;
       get('voice').disabled = true;
+      if (card.holes) {
+        showLetters(false,true);
+        card.complete(success,value);
+      }
+      if (card.reveal) {
+        get('cue').hidden = false;
+        get('cue').textContent = card.reveal;
+      }
+      get('erase').disabled = true;
+      if (!card.speech) get('mathInput').textContent = card.solution;
+      review.record(card, success);
+      if (bothMissed) review.record(partner, false);
       const before = hp;
       if (success) {
         hits++;
@@ -287,32 +398,35 @@ cells.starGuard = {
       get('keys').inert = true;
       get('pause').disabled = true;
       get('voice').disabled = true;
-      panel('已暂停', '生命值和进度已保留', '▶ 继续');
+      panel('已暂停', '第 ' + wave + ' 波 · 已击落 ' + hits + ' 艘', '▶ 继续游戏');
     }
     function start() {
-      enableSound();
+      if (sound) audioContext();
       if (phase !== 'menu' && phase !== 'end' && !paused) return;
-      get('settings').hidden = get('panel').hidden = true;
-      get('play').hidden = get('pause').disabled = false;
+      battleLayout(true);
+      get('panel').hidden = true;
+      get('pause').disabled = false;
+      get('play').inert = false;
       scene.resize();
       if (paused) {
         paused = false;
         get('keys').inert = phase !== 'fall';
         get('voice').disabled = phase !== 'fall' || (card.speech ? !sound : !value);
-        startClock();
+        if (phase === 'fall' && card.speech && sound) listen();
+        else startClock();
       } else {
         hp = maxHp; hits = wave = streak = best = 0;
         reserve = pending = null;
         pace = slowest;
-        nextWave = deck.create(settings);
+        nextWave = deck.create({...settings, win, review:review.start()});
         spawn();
       }
       syncMusic();
-      get('space').scrollIntoView({block:'nearest'});
-      if (win.innerWidth <= 820) root.host.scrollIntoView({block:'start'});
+      get('pause').focus({preventScroll:true});
     }
     target.onAction(action => {
-      if (phase !== 'fall' || paused || clock.expired) return;
+      if (phase !== 'fall' || paused || listening || clock.expired) return;
+      if (action.type === 'backspace' && !value) return;
       if (action.type === 'backspace') value = value.slice(0,-1);
       else value += action.value;
       const result = value ? card.judge(value) : 'pending';
@@ -323,13 +437,22 @@ cells.starGuard = {
         return resolve(true);
       }
       if (result === 'retry' && other !== 'pending') {
-        value = ''; wrong = true; streak = 0;
+        review.retry(value, !!partner && otherAge >= 0);
+        card.mistake?.(value);
+        value = card.holes ? value.slice(0,-1) : '';
+        wrong = true; streak = 0;
         combo.clear();
         hud();
-        feedback('再试试', true);
+        if (card.holes) showLetters(true);
+        else updateCue();
+        feedback(card.holes ? card.meaning + ' · 再试试' : '再试试', true);
         tone(270,190);
-      } else feedback(value ? value + ' _' : '输入答案');
-      if (!card.speech) get('voice').disabled = !value;
+      } else if (card.slots) {
+        updateCue();
+        feedback(instruction());
+      } else feedback(instruction());
+      if (!card.speech) get('mathInput').textContent = value ? value + ' _' : '_';
+      get('erase').disabled = !value;
     });
     let pressed;
     get('keys').addEventListener('pointerdown', () => { pressed = card; }, true);
@@ -337,26 +460,52 @@ cells.starGuard = {
       if (event.detail && pressed && pressed !== card) event.stopPropagation();
       pressed = null;
     }, true);
-    get('voice').onclick = () => {
-      if (card.speech) speaker.play(card.speech,.86);
-      else source.send({type:'backspace'});
-    };
+    get('voice').onclick = listen;
+    get('erase').onclick = () => source.send({type:'backspace'});
     get('sound').onclick = () => {
       sound = !sound;
       get('sound').textContent = sound ? '🔊 音效' : '🔇 音效';
       get('sound').setAttribute('aria-pressed',sound);
-      if (sound) enableSound();
-      else speaker.stop();
+      if (sound) audioContext();
+      else {
+        impactPending = false;
+        stopImpact();
+        speaker.stop();
+        if (phase === 'fall' && card.speech) {
+          updateCue();
+          if (listening) endListening();
+        }
+      }
       if (!paused && phase === 'fall' && card.speech) get('voice').disabled = !sound;
     };
+    function updateIntro() {
+      get('intro').textContent = deck.englishOptions && settings.focus === 'spelling'
+        ? '新词先补 1 格，同级连续答对两次多补 1 格，直到全拼'
+        : deck.description;
+    }
+    const englishOptions = get('englishOptions');
+    for (const lesson of guardDecks.find(item => item.englishOptions).englishOptions) {
+      const button = win.document.createElement('button');
+      button.className = 'btn ui-button';
+      button.textContent = lesson.name;
+      button.dataset.focus = lesson.id;
+      button.onclick = () => {
+        settings.focus = lesson.id;
+        updateIntro();
+        for (const el of englishOptions.children) el.setAttribute('aria-pressed',el === button);
+      };
+      englishOptions.append(button);
+    }
+    englishOptions.firstChild.click();
     for (const item of guardDecks) {
       const button = win.document.createElement('button');
       button.className = 'btn ui-button';
       button.textContent = item.name;
       button.onclick = () => {
         deck = item;
+        englishOptions.hidden = !item.englishOptions;
         get('mathOptions').hidden = !item.math;
-        get('intro').textContent = item.description;
+        updateIntro();
         for (const el of get('decks').children) el.setAttribute('aria-pressed',el === button);
       };
       get('decks').append(button);
@@ -368,15 +517,41 @@ cells.starGuard = {
       for (const el of modes) el.setAttribute('aria-pressed',el === button);
     };
     get('start').onclick = start;
-    get('home').onclick = get('restart').onclick = menu;
+    function returnToMenu() {
+      if (running()) {
+        if (phase === 'fall' && wrong) {
+          card.complete?.(true,value);
+          review.record(card, false);
+        }
+        review.finish();
+      }
+      menu();
+      get('start').focus({preventScroll:true});
+      get('battlefield').scrollIntoView({block:'nearest'});
+    }
+    get('restart').onclick = returnToMenu;
     get('pause').onclick = pause;
     win.document.addEventListener('visibilitychange', () => { if (win.document.hidden) pause(); });
     win.addEventListener('pagehide', pause);
     new win.ResizeObserver(() => { scene.resize(); draw(); }).observe(get('space'));
     menu();
     return {onKeyDown(event) {
-      if (event.key === 'Escape') pause();
-      if (!paused && phase === 'fall') keypad.onKeyDown(event);
+      if (event.key === 'Tab' && running()) {
+        const buttons = [...guard.querySelectorAll('button:enabled')].filter(button =>
+          button.offsetWidth && !button.closest('[inert]'));
+        const index = buttons.indexOf(root.activeElement);
+        if (buttons.length && (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length-1))) {
+          event.preventDefault();
+          buttons[event.shiftKey ? buttons.length-1 : 0].focus({preventScroll:true});
+        }
+        return;
+      }
+      if (event.key === 'Escape' && !event.repeat) {
+        if (paused) start();
+        else pause();
+        return;
+      }
+      if (!paused && !listening && phase === 'fall') keypad.onKeyDown(event);
     }};
   }
 };

@@ -18,7 +18,7 @@ const CELL_CONFIG = {
   "commutativePractice": {"page": "exercise", "icon": "🔁", "title": "加法交换律练习", "desc": "交换加数 · 算式填空"},
   "comprehensive": {"page": "exercise", "icon": "🎯", "title": "综合练习", "desc": "分与合 · 比大小 · 找规律 · 看图列式"},
   "findPattern": {"icon": "🧵", "title": "找规律", "desc": "拖一拖 · 找出「一组」", "dependencies": ["levels.js"]},
-  "starGuard": {"icon": "🚀", "title": "星球保卫战", "desc": "答题开炮 · 守护基地", "dependencies": ["questions.js", "voice.js"]},
+  "starGuard": {"icon": "🚀", "title": "星球保卫战", "desc": "答题开炮 · 守护基地", "dependencies": ["english.js", "questions.js", "voice.js", "music.js", "impact.js", "review.js"]},
   "soundMemory": {"icon": "🎵", "title": "听声排队", "desc": "听声音 · 记顺序", "dependencies": ["digit-audio.js"]},
   "sudoku": {"icon": "🧩", "title": "快乐数独", "desc": "小朋友版数字推理", "dependencies": ["puzzles.js", "rules.js"]},
   "arithmeticCrossword": {"page": "crossword", "icon": "➕", "title": "加减法数独", "desc": "20 以内 · 横竖算式填空", "dependencies": ["puzzles.js"]}

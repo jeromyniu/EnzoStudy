@@ -27,7 +27,7 @@ class PageRegressionTests(unittest.TestCase):
             runner.write_text(main.replace("</body>", '<script src="pages.js"></script></body>'), encoding="utf-8")
             page = subprocess.run([
                 chrome, "--headless", "--no-first-run", "--disable-background-networking",
-                f"--user-data-dir={folder}/profile", "--virtual-time-budget=90000",
+                f"--user-data-dir={folder}/profile", "--virtual-time-budget=160000",
                 "--dump-dom", runner.as_uri(),
             ], check=True, timeout=60, capture_output=True, text=True)
             self.assertIn('data-tests="passed"', page.stdout, page.stdout[-800:])

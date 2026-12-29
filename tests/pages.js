@@ -3170,26 +3170,103 @@ async function testPages() {
   {
     const game = await visit('starGuard');
     const el = id => game.getElementById(id);
+    {
+      const button = document.createElement('button');
+      const media = new EventTarget();
+      let ready, starts = 0, stops = 0, native = 0, offset;
+      media.pause = () => {};
+      media.play = () => { native++; };
+      const gain = {gain:{},connect(){}};
+      const ctx = {
+        state:'running', currentTime:0, createGain:() => gain,
+        decodeAudioData:() => Promise.resolve({duration:24}),
+        createBufferSource:() => ({
+          context:ctx, connect(){}, disconnect(){},
+          start(_,at){ starts++; offset = at; }, stop(){ stops++; }
+        })
+      };
+      const env = {location:{protocol:'https:'},console,
+        fetch:() => new Promise(resolve => { ready = resolve; })};
+      const bgm = createGuardMusic(env,media,button,() => ctx);
+      bgm.sync(true);
+      bgm.sync(false);
+      ready({ok:true,arrayBuffer:async () => new ArrayBuffer(1)});
+      await delay(1);
+      check(!starts && !native, '音乐加载中切页不会迟到播放');
+      bgm.sync(true);
+      bgm.duck(true);
+      check(starts === 1 && gain.gain.value === .055, '背景音乐使用音效通道并为朗读降低音量');
+      ctx.currentTime = 26;
+      bgm.sync(false);
+      bgm.duck(false);
+      bgm.sync(true);
+      check(starts === 2 && stops === 1 && offset === 2 && gain.gain.value === .22, '循环播放暂停后从原位置继续');
+      button.click();
+      check(stops === 2 && !native && button.textContent === '音乐关', '关闭音乐停止播放');
+    }
     el('sound').click();
     const answer = text => {
       const [a, op, b] = text.split(' ');
       return op === '+' ? Number(a) + Number(b) : a - b;
     };
-    const vocab = new Set();
-    for (let i = 0; i < 22; i++) {
-      const draw = guardDecks[1].create();
-      for (let j = 0; j < 10; j++) {
+    const vocabulary = new Set();
+    for (let i = 0; i < 26; i++) {
+      const draw = guardDecks[1].create({focus:'meaning'});
+      for (let j = 0; j < 17; j++) {
         const [card] = draw();
-        check(new Set(card.symbols).size === 4 && card.symbols.filter(v => card.judge(v) === 'hit').length === 1, '英语选项唯一');
-        vocab.add(card.prompt);
+        check(card.kind === '单词含义' && new Set(card.pictures).size === 4 &&
+          new Set(card.labels).size === 4 && card.symbols.filter(k => card.judge(k) === 'hit').length === 1 &&
+          card.describe(card.prompt) === card.solution, '含义四选一图文唯一');
+        vocabulary.add(card.prompt);
       }
     }
-    check(vocab.size === 216, '跨局覆盖英语题库');
+    check(vocabulary.size === 442, '跨局覆盖全部含义题');
+    const retryMeaning = guardDecks[1].create({focus:'meaning',review:['拼写 🍎 苹果','apple']});
+    retryMeaning();
+    check(retryMeaning()[0].prompt === 'apple', '复习含义时排除拼写题');
+    const practice = guardDecks[1].create({focus:'spelling',win:{localStorage:{getItem:()=>null,setItem(){}}}});
+    const prompts = new Set();
+    const seen = new Map();
+    for (let i = 0; i < 2800; i++) {
+      const [card] = practice();
+      check(card.kind === '拼写' && /^[a-z]{3,5}$/.test(card.solution) && card.meaning && card.icon, '英语只有图文拼写');
+      prompts.add(card.prompt);
+      const n = seen.get(card.solution) || 0;
+      check(card.holes.length === card.level && card.level === Math.min(card.solution.length,1 + Math.floor(n/2)),
+        '每个新词从一格开始，连续两次无误后只增加一格');
+      seen.set(card.solution, n+1);
+      const answer = card.holes.map(j => card.solution[j]).join('');
+      check([...answer].every(c => card.symbols.includes(c)) && card.judge(answer) === 'hit' &&
+        card.symbols.some(c => !answer.includes(c)) && card.slots(answer).replaceAll(' ','') === card.solution, '拼写键完整且有干扰项');
+      card.complete(true,answer);
+    }
+    check(seen.size === 350 && prompts.size === 350 && [...seen].every(([name,n]) => n >= 2*name.length-1), '拼写词库覆盖全库且题面不重复');
+    const spellingKey = 'star-guard-spelling-v1';
+    const seedApple = () => localStorage.setItem(spellingKey, JSON.stringify([{name:'apple',level:2,clean:0,error:-1}]));
+    seedApple();
+    const [apple] = guardDecks[1].create({focus:'spelling',win:window})();
+    check(apple.extraTime === 4000 && apple.judge('ap') === 'pending' && apple.judge('apl') === 'retry', '全拼逐字判定和加时');
+    apple.complete(false,'ap');
+    const [repair] = guardDecks[1].create({focus:'spelling',win:window})();
+    check(repair.slots('') === 'a p _ l e' && repair.judge('p') === 'hit', '超时跨局复习未填位置');
+    const v2 = 'star-guard-spelling-v2';
+    check(repair.repair && repair.level === 4, '全拼超时只退一级，并先补错位');
+    repair.complete(true,'p');
+    const [afterRepair] = guardDecks[1].create({focus:'spelling',win:window})();
+    check(!afterRepair.repair && afterRepair.holes.length === 4 && afterRepair.extraTime === 2000, '跨局复习后恢复四级');
+    afterRepair.mistake('!');
+    afterRepair.complete(true,'');
+    const [again] = guardDecks[1].create({focus:'spelling',win:window})();
+    check(again.repair && again.level === 4 && again.holes.length === 1, '补答不升级');
+    localStorage.removeItem(v2);
+    localStorage.removeItem(spellingKey);
     const mixed = guardDecks[2].create({double:true});
-    let live, mathCount = 0;
+    let live, mathCount = 0, englishCount = 0;
     for (let i = 0; i < 500; i++) {
       const pair = mixed(live);
       if (pair.length === 1) {
+        check(pair[0].kind === ['单词含义','拼写'][englishCount++ % 2], '混合模式轮换两种英语题');
+        pair[0].complete?.(true,pair[0].solution);
         live = null;
         continue;
       }
@@ -3209,12 +3286,23 @@ async function testPages() {
     }
     check(mathCount === 500, '混合题库循环不耗尽');
     el('start').click();
+    const rect = id => el(id).getBoundingClientRect();
+    const fieldHeight = rect('space').height;
+    const belowField = () => rect('space').height === fieldHeight &&
+      rect('keys').top >= rect('space').bottom && rect('keys').bottom <= innerHeight + 1;
+    const digits = [...game.querySelectorAll('#keys .keypad-grid .key:not(.key-clear)')];
+    check(belowField() && digits.length === 10 &&
+      new Set(digits.map(button => button.getBoundingClientRect().top)).size === 2, '战场下方两排数字键');
+    if (innerWidth > innerHeight) {
+      check(rect('mathInput').right <= rect('keys').left && rect('erase').left >= rect('keys').right,
+        '横屏输入在键盘左边，退格在右边');
+    }
     const firstIncoming = el('prompt').textContent;
     check(!firstIncoming.includes('，'), '双题先出现一艘');
     await delay(1100);
     check(el('prompt').textContent === firstIncoming, '第二艘延迟入场');
-    check(!el('speeds') && el('pace').textContent === '新题 10 秒', '自动慢速开局');
-    await delay(1000);
+    check(!el('speeds') && el('pace').textContent === '新题 12 秒', '自动慢速开局');
+    await delay(1400);
     check(el('prompt').textContent.startsWith(firstIncoming + '，'), '第一艘继续下落时第二艘出现');
     const result = answer(el('prompt').textContent.split('，')[1]);
     const other = answer(el('prompt').textContent.split('，')[0]);
@@ -3236,33 +3324,100 @@ async function testPages() {
       el('prompt').textContent.split('，')[1] === afterRight[1], '命中另一题时保留右题');
     for (let i = 2; i < 33; i++) {
       await delay(470);
-      if (i === 5) check(el('pace').textContent === '新题 10 秒', '四连击不加速');
-      if (i === 6) check(el('pace').textContent === '新题 9 秒', '五连击提速');
-      if (i === 3) check(el('pace').textContent === '新题 10 秒' && el('combo').textContent.includes('2连击') &&
+      if (i === 5) check(el('pace').textContent === '新题 12 秒', '四连击不加速');
+      if (i === 6) check(el('pace').textContent === '新题 11 秒', '五连击提速');
+      if (i === 3) check(el('pace').textContent === '新题 12 秒' && el('combo').textContent.includes('2连击') &&
         !el('keys').inert && getComputedStyle(el('combo')).pointerEvents === 'none', '连击奖励不阻断下一题');
       const prompts = el('prompt').textContent.split('，');
       check(prompts.length === 1 || prompts.length === 2, '允许下一题等候入场');
       press(answer(prompts[i % prompts.length]));
     }
     await delay(800);
-    check(el('pace').textContent === '新题 4 秒', '连击提速封顶');
+    check(el('pace').textContent === '新题 6 秒', '连击提速封顶');
     check(el('score').textContent === '★ 击落 33' && el('panel').hidden, '超过原题量后仍继续');
-    el('restart').click();
+    const leaveBattle = () => {
+      el('pause').click();
+      check(!el('panel').hidden && el('panel').contains(el('audioOptions')) &&
+        el('play').inert && el('panel').contains(el('restart')), '暂停后才显示声音设置与选关');
+      el('restart').click();
+      check(!el('settings').hidden && !game.querySelector('.in-battle'), '退出战斗恢复目录布局');
+    };
+    leaveBattle();
+    check(!el('report').hidden && el('reportRows').textContent.includes('已补对') &&
+      el('reportRows').textContent.includes('9') && !el('pairNote').hidden, '报告保留双题补答记录');
+    const reportAtBottom = () => game.querySelector('.guard').lastElementChild === el('report') &&
+      el('report').getBoundingClientRect().top >= el('settings').getBoundingClientRect().bottom;
+    check(reportAtBottom(), '返回选关时错题报告位于设置下方');
+    const retryMath = guardDecks[0].create({review:['2 + 3']});
+    retryMath();
+    check(retryMath()[0].prompt === '2 + 3', '数学优先插入上轮错题');
     el('decks').children[1].click();
+    check(!el('englishOptions').hidden && el('englishOptions').children.length === 3, '英语题型菜单');
+    game.querySelector('[data-focus="spelling"]').click();
     el('start').click();
-    check(game.querySelectorAll('.op-key').length === 4 && el('keys').dataset.mode === 'symbols', '混合模式切换图片键');
+    check(game.querySelectorAll('.op-key').length === 3 && game.querySelector('.spell-line') &&
+      el('feedback').textContent.includes('点字母'), '选择单词拼写');
     const word = el('prompt').textContent;
     await visit('sudoku');
     await visit('starGuard');
     check(el('headline').textContent === '已暂停' && el('keys').inert, '切页暂停保卫战');
     el('start').click();
     check(el('prompt').textContent === word && !el('keys').inert, '继续同一题');
-    el('restart').click();
+    leaveBattle();
     el('start').click();
-    check(el('pace').textContent === '新题 10 秒', '重新开始恢复慢速');
-    await delay(10300);
+    check(el('pace').textContent === '新题 12 秒', '重新开始恢复慢速');
+    await delay(12300);
     check(el('life').querySelectorAll('.filled').length === 3 && el('lifeText').textContent === '生命 3/4', '落地损失一格血');
-    el('restart').click();
+    await delay(43300);
+    check(!el('report').hidden && el('reportRows').children.length === 4 &&
+      el('reportSummary').textContent.includes('未击落 4 次'), '耗尽血量自动显示本局错题');
+    check(reportAtBottom(), '自动结算时错题报告位于内容区底部');
+    const retryWord = el('reportRows').querySelector('td').textContent.split(' · ')[1];
+    el('start').click();
+    check(el('report').hidden, '新一局隐藏旧报告');
+    check(el('prompt').textContent === retryWord, '拼写开局复习错题');
+    leaveBattle();
+    localStorage.removeItem(v2);
+    seedApple();
+    el('start').click();
+    const spell = c => game.querySelector('#keys [aria-label="' + c + '"]').click();
+    check(belowField(), '拼写键盘在战场下方且高度稳定');
+    check(el('round').textContent.includes('拼写 5 级') && el('clock').textContent === '剩余 16 秒', '五格全拼延长四秒');
+    spell('a'); spell('p');
+    el('pause').click();
+    el('start').click();
+    check(el('cue').textContent === 'ap___' && !el('play').inert, '暂停继续保留拼写');
+    el('erase').click();
+    check(el('cue').textContent === 'a____', '拼写退格使用原键盘通道');
+    spell('p'); spell('l');
+    check(el('cue').textContent === 'ap___' && game.querySelector('.current[data-answer-shake]') &&
+      el('lifeText').textContent === '生命 4/4', '拼错保留正确前缀且不扣血');
+    spell('p'); spell('l'); spell('e'); spell('e');
+    check(el('score').textContent === '★ 击落 1' && el('cue').textContent === 'apple' &&
+      el('hp').textContent === '连击 0', '重复字母可补答且只击落一次');
+    leaveBattle();
+    check(el('reportRows').textContent.includes('第3格选了 l'), '复盘记录拼错的位置和字母');
+    el('start').click();
+    check(el('round').textContent.includes('错位复习') && el('cue').textContent === 'ap_le', '下局只补错位');
+    leaveBattle();
+    game.querySelector('[data-focus="all"]').click();
+    el('start').click();
+    check(belowField(), '含义选项在战场下方且高度稳定');
+    const meaningWord = el('prompt').textContent;
+    const choices = [...game.querySelectorAll('.op-key')];
+    check(choices.length === 4 && el('cue').hidden && el('task').textContent === meaningWord && choices.every(b => b.querySelector('span')), '综合先看词选图');
+    for (const button of choices) {
+      button.click();
+      if (el('keys').inert) break;
+    }
+    check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(meaningWord), '选对含义只开炮一次');
+    await delay(750);
+    check(el('cue').textContent === 'ap_le', '含义题不覆盖拼写错位复习');
+    leaveBattle();
+    game.querySelector('[data-focus="meaning"]').click();
+    el('decks').children[2].click();
+    check(!el('mathOptions').hidden && !el('englishOptions').hidden &&
+      game.querySelector('[data-focus="meaning"]').getAttribute('aria-pressed') === 'true', '混合模式保留题型选择');
   }
   await visit('soundMemory');
   check(typeof soundMemoryDigitAudio !== 'undefined' &&
