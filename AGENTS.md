@@ -32,6 +32,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js)、[横竖算式棋盘](shared/pages/crossword.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
 | 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。算式棋盘复用键盘和选格，关闭背景选格 |
+| 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 公共讲解浮层 | [mountStudyDialog](shared/study-dialog.js)、[样式](shared/study-dialog.css) | `mountStudyDialog(root, {title, content, onClose})` 负责模态显示、焦点和切页清理，详见[接入示例](docs/study-dialog.md) |
@@ -91,13 +92,13 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - 两位数加减参考 `cells/twoDigitAddSub/`。每组 2 题（一道加法、一道减法），默认加法，题签可切换；每题随机取两位数加减两位数或两位数加减一位数，均不进位、不退位。先沿用十位、个位印章标记算式里实际出现的数字（可点选印章再点数字，也可把印章直接拖到数字上；一位数没有十位数字，不需要标记）。标错或印章拖到错误数字时，该数字所在位置 `data-answer-shake` 抖动提示，不标记；标记只改变原算式，下方并排的十位、个位小算式仍为空槽。标记完成后支持手动拖拽：当前数位的来源数字可拖到小算式空格，拖到其他数位、另一空格或已填空格时目标位置抖动提示，拖对空格立即填入并画出引线，两个数字都填好后直接显示结果；小算式结果可拖到等号后对应得数位，拖到错误得数位时该得数位抖动，拖对后立即连线并推进到下一数位。点「▶ 算个位 / 算十位」的自动演示仍保留，若已手动填入部分数字，演示只处理剩余数字。按先个位、后十位的顺序，点「▶ 算个位 / 算十位」或当前高亮卡片，各段动画串行执行：逐个来源数字先用 `drawTeachingWire` 画出引线，再用 `moveTeachingNumberAlong` 让它沿箭头落入小算式空格，落位后立即填入对应空格（一位数的隐式 0 随十位数字同时出现），第一个填好后再处理第二个；两个来源数字都落位后小算式直接显示结果，不再播放合并动画；随后从结果格上方画出引线，用 `moveTeachingNumberAlong` 把小算式结果沿箭头移到等号后大算式的对应数位。来源引线与结果引线共用同一条曲线函数，来源箭头落在对应空格的外侧上方，箭头固定在用户坐标中，避免同一张卡的两个箭头重合。一位数在十位小算式里用虚线 0 参与运算，不画来源引线，也不提前出现。数字标签和结果只用角色令牌。
 - 100 以内加减法参考 `cells/hundredMath/`。每组 10 道随机例题。该页与「认识十位和个位」都在 `styles` 中显式加载 `shared/place-tray.css`，共用 `.place-tray` 和 `.place-outline`，每组两排、每排 5 颗圆点，用 `--place-dot-size` 和 `--place-dot-gap` 调整大小与间距。用 `hundredSteps` 生成各步。点选或拖放一次移一颗个位圆点或一整组十位圆点，合十与拆十各移动一整组。演示用 `moveTenDot` 依次搬完当前步骤剩余的教具，每次落位更新数位和剩余数量。拖动沿用公共落位动画，不再重复播放搬移。
 - 用户主动拖放优先复用 `shared/drag-move.js` 的 `mountDragMove(root, options)` 和 `shared/drag-move.css`。共享组件处理指针手势、拖影、落点检测、回退和切页清理。页卡通过 `data-drag`、`data-drop` 标记物件与目标，以 `canDrop`、`onDrop` 提供放置规则和题目状态更新；`canDrop` 只检查目标是否可操作，对错统一由页卡的 `commitPlacement` 判定。可选 `canDrag(source)` 在会话开始时按当前状态拒绝暂不可拖的来源；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中规则（外接矩形相同的三角形槽按 SVG 本地坐标与实际轮廓命中，靠近边界保持上一个有效目标），省略时沿用原外接矩形 + 最小面积规则；`onDrop` 同步返回 `false` 时拖影回原位而非朝错目标收拢，返回 `true` 或 `undefined` 时沿用落位，旧调用方默认行为不变。拖放、点选和键盘共用页卡的放置逻辑，判题由页卡负责。换题或重置前可调用返回的 `cancel()`。触屏拖影默认上移 46px，十格框等精确落格场景可传 `touchLift: 0`，让落点跟随指尖。
-- 数据框与键盘只能通过 [输入协议](shared/exercise-input.js) 通信，禁止互传组件方法、实例、DOM 或查询对方的节点。每个页卡挂载时创建独立的 `const {source, target} = createExerciseInputChannel()`。键盘用 `mountExerciseKeypad(keypadRoot, {source})`，返回的 `onKeyDown` 交给页卡快捷键入口。输入源只发 digit、symbol、backspace、confirm 动作，数据框只发布可用符号、可输入的最大数字和确认键状态。
+- 数据框与键盘只能通过 [输入协议](shared/exercise-input.js) 通信，禁止互传组件方法、实例、DOM 或查询对方的节点。每个页卡挂载时创建独立的 `const {source, target} = createExerciseInputChannel()`。键盘用 `mountExerciseKeypad(keypadRoot, {source})`，可选 `symbolLabel(symbol, index)` 为图片键提供读屏名称，返回的 `onKeyDown` 交给页卡快捷键入口。输入源只发 digit、symbol、backspace、confirm 动作，数据框只发布可用符号、可输入的最大数字和确认键状态。
 
 ## 练习题卡与判分
 
 - 综合练习数列小节通过 `{type: 'sequence', questions: makeSequenceBatch, showUnderline: true, explainAfterSubmit: true}` 启用提交后解惑。改答或换题撤销入口。弹层复用 [公共组件](docs/study-dialog.md)，保持原题、得分和讲台状态独立。标准页可通过渲染器的 `dependencies(content)` 按需加载共享脚本。
 
-- 批量练习复用 `shared/pages/exercise.js`，由 `shared/exercise-batch.js` 提供算式出题与判分。复用口算布局时加载 `shared/exercise-layout.css`。保留各页题量、难度和计分单位，例如综合练习按空计分，交换律练习按题计分。
+- 批量练习复用 `shared/pages/exercise.js`，由 `shared/exercise-batch.js` 提供算式出题与判分。两位数非进退位题库使用 `twoDigitPool(plus, short)`，需要打乱时先复制数组。复用口算布局时加载 `shared/exercise-layout.css`。保留各页题量、难度和计分单位，例如综合练习按空计分，交换律练习按题计分。
 - 题目规则与显示分开，提示、判题和通关共用同一套约束。区分空白、数字 0 和错误答案。改答或清空时撤销受影响的判定和旧总分，重复提交不重复计分。
 - 自行组合填空练习时，加载 `shared/exercise-answer.css`，在题目区域调用一次 `mountExerciseAnswers(root)`。整题容器标记 `data-exercise-question`，多空题使用 `data-exercise-question="multiple"`，答案格使用 `.ans-input`。棋盘等需要精确点选的区域可设 `selectOnBackground: false`。
 - 默认点题卡背景时按 DOM 顺序聚焦本题首个未填空格，填完则回到首格。使用 `preventScroll` 保持位置稳定。直接点格或 Tab 聚焦以该格为准。

@@ -1,5 +1,5 @@
 // 仅渲染协议允许的按键，触屏与实体键盘发送相同的动作。
-function mountExerciseKeypad(root, {source, title = '', hint = ''}) {
+function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel}) {
   let keys;
   source.onState(({symbols, maxDigit, allowConfirm, canConfirm}) => {
     const mode = symbols.length ? (symbols.includes('<') ? 'comparison' : 'symbols') :
@@ -7,7 +7,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = ''}) {
     if (!keys || mode !== root.dataset.mode || keys.symbols.length !== symbols.length ||
         symbols.some((symbol, index) => symbol !== keys.symbols[index])) {
       root.dataset.mode = mode;
-      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm});
+      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel});
     }
     keys.numbers.forEach((button, digit) => { button.disabled = digit > maxDigit; });
     if (keys.next) keys.next.disabled = !canConfirm;
@@ -15,7 +15,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = ''}) {
   return {onKeyDown: event => keys.onKeyDown(event)};
 }
 
-function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm}) {
+function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel}) {
   const digits = !symbols.length;
   const document = root.ownerDocument;
   const heading = document.createElement('div');
@@ -51,8 +51,8 @@ function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm}) 
     const operators = document.createElement('div');
     operators.className = 'op-keypad';
     const names = {'<': '小于', '=': '等于', '>': '大于', '+': '加', '−': '减'};
-    for (const symbol of symbols) {
-      operators.appendChild(makeButton(symbol, 'btn op-key', '输入符号 ' + (names[symbol] ?? symbol),
+    for (const [i, symbol] of symbols.entries()) {
+      operators.appendChild(makeButton(symbol, 'btn op-key', symbolLabel?.(symbol, i) ?? ('输入符号 ' + (names[symbol] ?? symbol)),
         () => source.send({type: 'symbol', value: symbol})));
     }
     root.appendChild(operators);

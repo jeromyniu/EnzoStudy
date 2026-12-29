@@ -173,3 +173,15 @@
   --section-action-hover-text: var(--blue-800);
   --section-action-active-text: var(--blue-900);
 }
+
+/* 太空场景：深空配白字，目标白底配深蓝字，金色表示能量。 */
+:root {
+  --space-night: var(--blue-900);
+  --space-orbit: var(--blue-700);
+  --space-haze: var(--blue-500);
+  --space-ice: var(--blue-200);
+  --space-light: var(--gray-0);
+  --space-metal: var(--blue-400);
+  --space-energy: var(--yellow-300);
+  --space-flame: var(--orange-500);
+}

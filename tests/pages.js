@@ -3167,6 +3167,103 @@ async function testPages() {
   check(attempts === 2 && currentId === 'retryTest', '挂载失败可重试');
 
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
+  {
+    const game = await visit('starGuard');
+    const el = id => game.getElementById(id);
+    el('sound').click();
+    const answer = text => {
+      const [a, op, b] = text.split(' ');
+      return op === '+' ? Number(a) + Number(b) : a - b;
+    };
+    const vocab = new Set();
+    for (let i = 0; i < 22; i++) {
+      const draw = guardDecks[1].create();
+      for (let j = 0; j < 10; j++) {
+        const [card] = draw();
+        check(new Set(card.symbols).size === 4 && card.symbols.filter(v => card.judge(v) === 'hit').length === 1, '英语选项唯一');
+        vocab.add(card.prompt);
+      }
+    }
+    check(vocab.size === 216, '跨局覆盖英语题库');
+    const mixed = guardDecks[2].create({double:true});
+    let live, mathCount = 0;
+    for (let i = 0; i < 500; i++) {
+      const pair = mixed(live);
+      if (pair.length === 1) {
+        live = null;
+        continue;
+      }
+      for (const item of pair) {
+        const [a, op, b] = item.prompt.split(' ');
+        const result = answer(item.prompt);
+        check(!live?.conflicts(String(result)) && item.judge(String(result)) === 'hit', '长局补题与判分');
+        if (mathCount < 5) check(Math.max(+a,+b,result) <= 5, '从五以内起步');
+        if (Math.max(+a,+b,result) > 20) {
+          check(mathCount >= 15 && (op === '+' ? a%10 + b%10 < 10 : a%10 >= b%10), '两位数不进退位');
+        }
+        item.onFirstTry();
+        mathCount++;
+      }
+      check(!pair[0].conflicts(String(answer(pair[1].prompt))), '同屏答案不会提前开炮');
+      live = pair[1];
+    }
+    check(mathCount === 500, '混合题库循环不耗尽');
+    el('start').click();
+    const firstIncoming = el('prompt').textContent;
+    check(!firstIncoming.includes('，'), '双题先出现一艘');
+    await delay(1100);
+    check(el('prompt').textContent === firstIncoming, '第二艘延迟入场');
+    check(!el('speeds') && el('pace').textContent === '新题 10 秒', '自动慢速开局');
+    await delay(1000);
+    check(el('prompt').textContent.startsWith(firstIncoming + '，'), '第一艘继续下落时第二艘出现');
+    const result = answer(el('prompt').textContent.split('，')[1]);
+    const other = answer(el('prompt').textContent.split('，')[0]);
+    const press = value => {
+      for (const digit of String(value)) game.querySelector('[aria-label="输入 ' + digit + '"]').click();
+    };
+    press('9');
+    check(el('feedback').hasAttribute('data-wrong') && el('life').getAttribute('aria-valuenow') === '4', '错答可补救');
+    press(result);
+    check(el('score').textContent === '★ 击落 1', '自动开炮');
+    await delay(220);
+    check(el('keys').inert && answer(el('prompt').textContent.split('，')[1]) === result, '命中动画完成前不补题');
+    await delay(250);
+    const afterRight = el('prompt').textContent.split('，');
+    check(afterRight.length === 2 && answer(afterRight[0]) === other &&
+      answer(afterRight[1]) !== other && !el('keys').inert, '动画结束后右侧补题并保留左题');
+    press(other);
+    check(el('score').textContent === '★ 击落 2' &&
+      el('prompt').textContent.split('，')[1] === afterRight[1], '命中另一题时保留右题');
+    for (let i = 2; i < 33; i++) {
+      await delay(470);
+      if (i === 5) check(el('pace').textContent === '新题 10 秒', '四连击不加速');
+      if (i === 6) check(el('pace').textContent === '新题 9 秒', '五连击提速');
+      if (i === 3) check(el('pace').textContent === '新题 10 秒' && el('combo').textContent.includes('2连击') &&
+        !el('keys').inert && getComputedStyle(el('combo')).pointerEvents === 'none', '连击奖励不阻断下一题');
+      const prompts = el('prompt').textContent.split('，');
+      check(prompts.length === 1 || prompts.length === 2, '允许下一题等候入场');
+      press(answer(prompts[i % prompts.length]));
+    }
+    await delay(800);
+    check(el('pace').textContent === '新题 4 秒', '连击提速封顶');
+    check(el('score').textContent === '★ 击落 33' && el('panel').hidden, '超过原题量后仍继续');
+    el('restart').click();
+    el('decks').children[1].click();
+    el('start').click();
+    check(game.querySelectorAll('.op-key').length === 4 && el('keys').dataset.mode === 'symbols', '混合模式切换图片键');
+    const word = el('prompt').textContent;
+    await visit('sudoku');
+    await visit('starGuard');
+    check(el('headline').textContent === '已暂停' && el('keys').inert, '切页暂停保卫战');
+    el('start').click();
+    check(el('prompt').textContent === word && !el('keys').inert, '继续同一题');
+    el('restart').click();
+    el('start').click();
+    check(el('pace').textContent === '新题 10 秒', '重新开始恢复慢速');
+    await delay(10300);
+    check(el('life').querySelectorAll('.filled').length === 3 && el('lifeText').textContent === '生命 3/4', '落地损失一格血');
+    el('restart').click();
+  }
   await visit('soundMemory');
   check(typeof soundMemoryDigitAudio !== 'undefined' &&
     document.querySelectorAll('script[src$="digit-audio.js"]').length === 1, '音频只加载一次');
