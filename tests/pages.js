@@ -3308,6 +3308,9 @@ async function testPages() {
       const [card] = practice();
       check(card.kind === '拼写' && /^[a-z]{3,5}$/.test(card.solution) && card.meaning && card.icon, '英语只有图文拼写');
       prompts.add(card.prompt);
+      if (i < 350) check(!seen.has(card.solution), '全对时轮遍全部拼写新词再重复');
+      if (i === 2) check(new Set([...seen.keys(),card.solution].map(name => name.length)).size === 3,
+        '开局前三个新词覆盖三、四、五字母');
       const n = seen.get(card.solution) || 0;
       check(card.holes.length === card.level && card.level === Math.min(card.solution.length,1 + Math.floor(n/2)),
         '每个新词从一格开始，连续两次无误后只增加一格');
@@ -3318,6 +3321,23 @@ async function testPages() {
       card.complete(true,answer);
     }
     check(seen.size === 350 && prompts.size === 350 && [...seen].every(([name,n]) => n >= 2*name.length-1), '拼写词库覆盖全库且题面不重复');
+    const savedWords = new Map();
+    const restartSpelling = () => guardDecks[1].create({focus:'spelling',win:{localStorage:{
+      getItem:key => savedWords.get(key), setItem:(key,value) => savedWords.set(key,value)
+    }}});
+    const [firstWord] = restartSpelling()();
+    firstWord.complete(true,firstWord.solution[firstWord.holes[0]]);
+    const resumed = restartSpelling();
+    const [missed] = resumed();
+    check(missed.solution !== firstWord.solution, '跨局优先练新词');
+    missed.complete(false,'');
+    for (let i = 0; i < 5; i++) {
+      const [next] = resumed();
+      check(next.solution !== missed.solution, '错词间隔复习');
+      next.complete(true,next.solution[next.holes[0]]);
+    }
+    const [retry] = resumed();
+    check(retry.repair && retry.solution === missed.solution, '新词轮换中仍能复习错位');
     const spellingKey = 'star-guard-spelling-v1';
     const seedApple = () => localStorage.setItem(spellingKey, JSON.stringify([{name:'apple',level:2,clean:0,error:-1}]));
     seedApple();

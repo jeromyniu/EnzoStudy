@@ -1,4 +1,4 @@
-// 每次轮练六个词。存档只记录已结算的状态，未答完就离开不降级。
+// 优先出不同长度的新词，未掌握的词按上次作答顺序轮换。存档只记录已结算的状态，未答完就离开不降级。
 function guardSpellingPractice(words, win, review) {
   // level 表示已通过的补空等级，等于词长时已完成全拼。
   const key = 'star-guard-spelling-v2';
@@ -20,26 +20,37 @@ function guardSpellingPractice(words, win, review) {
     }
   } catch {}
   const promptFor = ([,icon,zh]) => '拼写 ' + icon + ' ' + zh;
-  const active = [...states.values()].filter(s => s.level < s.name.length)
-    .map(s => byName.get(s.name));
-  for (const prompt of review) {
-    const word = pool.find(w => promptFor(w) === prompt);
-    if (word && !active.includes(word) && !states.has(word[0])) active.push(word);
+  const active = [], repairs = [];
+  let turn = 0;
+  for (const state of states.values()) {
+    const word = byName.get(state.name);
+    if (state.error >= 0) repairs.push({word, due:0});
+    else if (state.level < state.name.length) active.push(word);
+  }
+  const priority = pool.filter(word => !states.has(word[0]) && review.includes(promptFor(word)));
+  const fresh = pool.filter(word => !states.has(word[0]) && !priority.includes(word));
+  // 每种剩余词长先随机出一个新词，再沿用打乱后的顺序。
+  const lengths = new Set();
+  const opening = fresh.filter(([name]) => {
+    if (lengths.has(name.length)) return false;
+    lengths.add(name.length);
+    return true;
+  });
+  const unseen = opening.concat(fresh.filter(word => !opening.includes(word)));
+  function nextWord() {
+    if (repairs[0]?.due <= turn) return repairs.shift().word;
+    // 开局可接续上次已升级的词，初学词仍优先轮遍新词。
+    if (!turn && states.get(active[0]?.[0])?.level > 0) return active.shift();
+    if (priority.length) return priority.shift();
+    if (unseen.length) return unseen.shift();
+    if (active.length) return active.shift();
+    if (repairs.length) return repairs.shift().word;
+    // 全部掌握后按最早完成的顺序复习全拼。
+    return byName.get(states.keys().next().value);
   }
   function draw() {
-    while (active.length < 6) {
-      const mastered = [...states.values()].filter(s => s.level === s.name.length).length;
-      // 起步先练短词，解锁后长短交替，避免短词被压到整库末尾。
-      const limit = Math.min(5, 3 + Math.floor(mastered / 3));
-      const size = 3 + (states.size + active.length) % (limit - 2);
-      const available = pool.filter(w => !active.includes(w) && !states.has(w[0]));
-      // 临近练完时，用最早掌握的词穿插全拼，避免只剩一个词连续出现。
-      const next = available.find(w => w[0].length === size) || available.find(w => w[0].length <= limit) || available[0] ||
-        [...states.keys()].map(name => byName.get(name)).find(w => !active.includes(w));
-      if (!next) break;
-      active.push(next);
-    }
-    const word = active.shift();
+    const word = nextWord();
+    turn++;
     const [name, icon] = word;
     const state = states.get(name) || {name, level:0, clean:0, error:-1};
     const repair = state.error >= 0;
@@ -82,7 +93,8 @@ function guardSpellingPractice(words, win, review) {
         }
         states.delete(name);
         states.set(name,state);
-        if (state.level < name.length) active.push(word);
+        if (state.error >= 0) repairs.push({word, due:turn + 5});
+        else if (state.level < name.length) active.push(word);
         try { win.localStorage.setItem(key, JSON.stringify([...states.values()])); } catch {}
       }
     }];
