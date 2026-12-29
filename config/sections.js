@@ -2,5 +2,5 @@
 const SECTIONS = [
   {"id": "lectures", "title": "讲台", "cellIds": ["commutativeAddition", "placeValue", "makeTen", "inverseOperations", "subtractTen", "missingNumber", "twoDigitAddSub", "hundredMath", "sequenceLesson", "clockIntro", "shapeIntro"]},
   {"id": "practice", "title": "练习", "cellIds": ["addsub", "makeTenPractice", "subtractTenPractice", "timedAddsub", "commutativePractice", "comprehensive", "findPattern"]},
-  {"id": "games", "title": "益智游戏", "cellIds": ["sudoku", "soundMemory", "starGuard"]}
+  {"id": "games", "title": "益智游戏", "cellIds": ["starGuard", "sudoku", "soundMemory"]}
 ];
