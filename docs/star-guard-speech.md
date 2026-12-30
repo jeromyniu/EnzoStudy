@@ -1,5 +1,101 @@
 # 星球保卫战静态语音
 
+## 新增一个词的标准流程
+
+适用于星球保卫战现有中英文词库。下文以新增英文 `sloth`（树懒）为例，示例不属于正式词库。仅运行网站或验证现有成品时，跳到下方「已接入工程的全量资源」，无需原音缓存。句子、外部录音和新专项不适用这条流程。
+
+### 1. 先确认环境和旧录音
+
+从仓库根目录执行。按下方环境说明准备 Python 3.10+、依赖、Node 和 Chrome。先看 `git status --short`。以下示例假定仓库中的清单和成品是本次增量的基线。若已有未完成的词库变更，先分清归属，避免覆盖其他工作。
+
+当前生成器会遍历全部条目，缓存未命中就请求合成。换机器时先恢复原音目录。以下命令只读，检查现有成品、原音及合成工具版本。若失败，先排查环境或恢复匹配的原音，避免无意中重新生成旧词。仅有 Git 仓库时仍可运行下方的成品校验。
+
+```sh
+python -B - <<'PY'
+import json, sys, edge_tts
+sys.path.insert(0, 'scripts')
+from speech_assets import ROOT, WORK, load, validate_speech, digest
+validate_speech(ROOT)
+rows = load(ROOT/'scripts/speech-build.json')['entries']
+bad = []
+for key, row in rows.items():
+    token = digest(json.dumps([row['spoken'], row['voice'], '+0%', edge_tts.__version__]).encode())
+    raw = WORK/'originals'/(token+'.mp3')
+    if token != row['sourceKey'] or not raw.is_file() or digest(raw.read_bytes()) != row['sourceSha256']:
+        bad.append(key)
+if bad:
+    sys.exit(f'原音或版本不匹配 {len(bad)} 条，前五条 {bad[:5]}，目录 {WORK / "originals"}')
+print('原音校验通过', len(rows))
+PY
+```
+
+### 2. 同步题库、预期清单和测试
+
+1. 在 `cells/starGuard/questions.js` 的 `words` 数组增加 `['sloth','🦥','树懒'],`。先检查是否已有同词、同义或容易混淆的图示。英文仅支持小写 a–z，3 至 5 个字母的词同时进入拼写题，两种题型共用一条录音。
+2. 在 `scripts/expected-speech.csv` 增加下方一行，保留原表头、编码和换行。非拼写词的题型填「单词含义」。常规新词不改 20 词试点名单。特殊读法在 `scripts/readings.json` 的 entries 指定 spoken 和 reason，参照 bow。不要直接改生成清单或覆盖同名 MP3。
+
+```csv
+"en-US","sloth","树懒","单词含义、拼写","en-US-AriaNeural","shared/audio/tts/en-US/sloth.mp3"
+```
+
+3. 运行 `python scripts/generate_star_guard_audio.py plan`。此命令只核对题卡和数量，不写 CSV、不合成。从目前 586 条基线新增 sloth 应得到含义 443、拼写 351、中文 144，合计 587 条。实际增量以本次基线为准。
+4. 同步 `tests/pages.js` 的覆盖断言和抽题次数。当前含义测试只抽 26 × 17 次，示例可改为 27 × 17 次并断言 443 个不同词。拼写的首轮不重复、词面和题面总数都要改为 351，确保练习轮数足够。不要删掉覆盖断言。若测试已改为动态计数，只核对运行结果。
+
+中文分支改 `cells/starGuard/chinese.js` 的 guardChineseTopics，保持四组分隔和题卡难度规则。CSV 使用主题、组号和 Xiaoxiao 音色，路径以小写十六进制码点连接，如「苹果」为 `zh-CN/82f9-679c.mp3`。同步核对每主题题量、总数和初始可选字断言。按 0.9 倍速预计时长不能超过 1100 ms，保留现有四条 108 ms 特例。
+
+### 3. 在工程外生成，安装前检查差异
+
+每一步成功后再继续。若失败，查看报错及对应目录中的 failures.json。不要删除原音缓存或放宽校验来绕过失败。生成会更新桌面工作目录的 pilot 和 full，需保留旧预览时先备份这两个目录。
+
+```sh
+(
+  set -e
+  python scripts/generate_star_guard_audio.py generate --pilot
+  python scripts/generate_star_guard_audio.py verify --pilot
+  python scripts/generate_star_guard_audio.py generate --workers 3
+  python scripts/generate_star_guard_audio.py verify
+  python tests/test_pages.py --full-preview
+)
+```
+
+以下命令核对新增键、路径及旧录音的实际字节。将 expected 改为本次计划新增的全部键。若旧词有变化，先排查原音、音色、读音配置和裁剪参数，再决定如何处理。人工试听可选。
+
+```sh
+python -B - <<'PY'
+import sys
+sys.path.insert(0, 'scripts')
+from speech_assets import ROOT, WORK, load, validate_speech, digest
+expected = {'en-US:sloth'}
+folder = WORK/'full'
+validate_speech(folder, manifest_path=folder/'speech-build.json')
+old = load(ROOT/'scripts/speech-build.json')['entries']
+new = load(folder/'speech-build.json')['entries']
+added, removed = new.keys()-old.keys(), old.keys()-new.keys()
+changed = [k for k in old.keys() & new.keys() if
+           old[k]['path'] != new[k]['path'] or
+           digest((ROOT/old[k]['path']).read_bytes()) != old[k]['sha256'] or
+           old[k]['sha256'] != new[k]['sha256']]
+print('新增', sorted(added), '删除', sorted(removed), '旧录音变化', sorted(changed))
+if added != expected or removed or changed:
+    sys.exit('与新增计划不符，停止安装')
+PY
+```
+
+### 4. 安装、验证和提交
+
+```sh
+(
+  set -e
+  python scripts/generate_star_guard_audio.py install
+  python scripts/generate_star_guard_audio.py verify --site .
+  python -m unittest tests.test_star_guard_audio
+  python tests/test_pages.py
+  git status --short -uall
+)
+```
+
+按文末「上传前必须验证实际发布目录」构建并解码。核对网站在本地直开和 HTTP 子目录下的实际朗读。取得提交授权后，只暂存本次题库、CSV、测试、生成的 `scripts/speech-build.json`、新增 MP3 及确实变更的读音规则。用 `git diff --cached --name-status` 检查本例音频只有新增的 `shared/audio/tts/en-US/sloth.mp3`，没有修改或删除旧 MP3。不要提交桌面缓存、试听页产物和 dist。提交与对外发布分开处理。
+
 ## 已接入工程的全量资源
 
 直接打开 main.html 即可使用 shared/audio/tts 下的 442 条英文和 144 条中文录音。scripts/speech-build.json 记录每个词条的相对路径、音色、摘要与时长。提交时同时保留清单与 MP3。游戏运行不依赖桌面工作目录。
