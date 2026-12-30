@@ -11,9 +11,9 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .speech_assets import BASE, check_tree, validate_speech
+    from .speech_assets import BASE, check_tree, check_frames, validate_speech
 else:
-    from speech_assets import BASE, check_tree, validate_speech
+    from speech_assets import BASE, check_tree, check_frames, validate_speech
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ENTRIES = ("index.html", "main.html", "config", "cells", "shared")
@@ -108,10 +108,39 @@ def site_digest(directory):
     return digest.hexdigest()[:20]
 
 
+def validate_qa_audio(site):
+    base = site / "cells/starGuard"
+    folder = base / "audio/qa"
+    check_tree(base / "audio")
+    def table(filename, name):
+        code = (base / filename).read_text(encoding="utf-8")
+        data = code.split("const " + name + " = ", 1)[1]
+        return json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(data)[0]
+    rows = table("qa.js", "guardQaRows")
+    clips = table("qaAudio.js", "guardQaAudio")
+    expected = {text for row in rows for text in (row[3], row[6])}
+    if len(expected) != len(clips) or expected != {c["text"] for c in clips}:
+        raise ValueError("听问答音频与题库不一致")
+    paths = set()
+    for clip in clips:
+        key = clip["id"]
+        if not re.fullmatch(r"qa[0-9]+", key) or clip["voice"] != "en-US-AriaNeural" or clip["rate"] != "-12%":
+            raise ValueError(f"听问答音频配置异常 {key}")
+        path = folder / (key + ".mp3")
+        paths.add(path)
+        data = path.read_bytes()
+        check_frames(data, path)
+        if len(data)//144*24 != clip["ms"] or hashlib.sha256(data).hexdigest() != clip["sha256"]:
+            raise ValueError(f"听问答音频时长或摘要不符 {key}")
+    if len(paths) != len(clips) or paths != set(folder.iterdir()):
+        raise ValueError("听问答音频编号重复或文件集合不一致")
+
+
 def stage_site(staged):
     """Copy the website for local regression or release, without publishing it."""
     staged.mkdir()
     check_tree(ROOT / BASE)
+    validate_qa_audio(ROOT)
     for name in SITE_ENTRIES:
         source = ROOT / name
         if source.is_dir():
@@ -120,6 +149,7 @@ def stage_site(staged):
         else:
             shutil.copy2(source, staged / name)
     validate_site(staged)
+    validate_qa_audio(staged)
 
 
 def build_release(output):

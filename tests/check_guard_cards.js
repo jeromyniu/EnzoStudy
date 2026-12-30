@@ -2,7 +2,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const source = name => fs.readFileSync(__dirname + '/../cells/starGuard/' + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice','english','chinese','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice','english','chinese','qaAudio','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
 const expected = process.argv.includes('--stdin')
   ? JSON.parse(fs.readFileSync(0,'utf8'))
@@ -10,11 +10,68 @@ const expected = process.argv.includes('--stdin')
       ['-B','-c','import json, speech_assets; print(json.dumps(list(speech_assets.catalog().values())))'],
       {cwd:__dirname+'/../scripts',encoding:'utf8'}));
 assert.ok(Array.isArray(expected) && expected.length,'empty catalog');
-const calls = source('index').match(/speaker\.play\(.*\);/g);
-assert.deepEqual(calls, [
-  "speaker.play({text:card.speech, lang:'en-US', rate:.86});",
-  "speaker.play({text:card.solution, lang:'zh-CN', rate:.9});"
-]);
+const clips = vm.runInContext('guardQaAudio',ctx);
+const sentences = new Set();
+const ids = new Set(), prompts = new Set();
+const focus = 'qa';
+const drawQa = decks[1].create({focus});
+const allQa = Array.from({length:108},() => drawQa()[0]);
+for (const card of allQa) {
+  assert.equal(card.kind,'问答');
+  assert.ok(!ids.has(card.id) && !prompts.has(card.prompt),card.id);
+  ids.add(card.id);
+  prompts.add(card.prompt);
+  assert.equal(new Set(card.symbols).size,2);
+  assert.equal(card.symbols.filter(key => card.judge(key)==='hit').length,1);
+  assert.equal(card.judge(card.correctKey),'hit');
+  assert.ok(card.icon && card.labels.every(label=>!label.includes('undefined')),card.id);
+  if (card.id.startsWith('num')) assert.equal(Array.from(card.icon).length,+card.correctKey);
+  sentences.add(card.speech);
+  sentences.add(card.solution);
+}
+assert.notEqual(drawQa()[0].prompt,allQa.at(-1).prompt);
+assert.equal(allQa.filter(card=>card.id.startsWith('adv')).length,48);
+const oldKeys = ['听问答 advStory03 · 1 × duck duck fish · One duck leaves. How many animals now?',
+                 '听问答 num01 · 3 × fish · How many fish do you see?'];
+const priority = decks[1].create({focus,review:['apple',...oldKeys]});
+assert.equal(priority()[0].prompt,oldKeys[0]);
+priority(); priority();
+assert.equal(priority()[0].prompt,oldKeys[1]);
+console.log(focus,allQa.length);
+assert.equal(ids.size,vm.runInContext('guardQaRows.length',ctx));
+assert.equal(sentences.size,clips.length);
+assert.deepEqual(new Set(clips.map(c=>c.text)),sentences);
+console.log('clips',clips.length);
+// 构造组内连题与跨组相同题型相接的情况，同时保留其他题库的确定性顺序。
+const originalShuffle = ctx.shuffleExerciseItems;
+let group = 0;
+ctx.shuffleExerciseItems = items => {
+  if (items.length !== 6 || typeof items[0] !== 'function') return originalShuffle(items);
+  const indices = group++ % 2 ? [2,2,1,1,0,0] : [0,0,1,1,2,2];
+  return indices.map(i=>items[i]);
+};
+const combined = decks[1].create({focus:'all',review:oldKeys,
+  win:{localStorage:{getItem:()=>null,setItem(){}}}});
+const counts = {'单词含义':0,'拼写':0,'问答':0};
+const kinds = [];
+const seenQa = new Set();
+for (let i=0; i<324; i++) {
+  const batch = combined();
+  assert.equal(batch.length,1);
+  const [card] = batch;
+  kinds.push(card.kind);
+  counts[card.kind]++;
+  assert.ok(Math.max(...Object.values(counts))-Math.min(...Object.values(counts)) <= 2);
+  if (i%6 === 5) assert.ok(Object.values(counts).every(n=>n===(i+1)/3));
+  if (i>=2) assert.ok(new Set(kinds.slice(-3)).size>1);
+  if (card.qa) seenQa.add(card.id);
+  if (card.holes) card.complete(true,card.holes.map(j=>card.solution[j]).join(''));
+}
+assert.equal(seenQa.size,108);
+assert.equal(kinds[0],kinds[1]);
+assert.equal(group,54);
+ctx.shuffleExerciseItems = originalShuffle;
+console.log('English mix',counts);
 for (const focus of ['meaning','spelling','zh']) {
   const zh = focus === 'zh';
   const missing = new Set(expected.filter(([lang,, ,kind]) =>

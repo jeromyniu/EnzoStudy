@@ -12,7 +12,7 @@ function createGuardVoiceEngine(win, fallback = createSpeechEngine(win), options
   // vivo 浏览器可能拒绝自动换题时新建的媒体元素，甚至触发 playing 但无声。
   const preferContext = /vivo\s*browser/i.test(win.navigator?.userAgent);
   return (request, events) => {
-    const path = !request.clip && guardVoicePath(request.lang, request.text);
+    const path = !request.clip && (options.path?.(request.text) || guardVoicePath(request.lang, request.text));
     if (!path) return fallback(request, events);
     const media = () => playGuardMedia(win, path, request, events, options, fallback);
     if (!options.context || !win.fetch || win.location?.protocol === 'file:')
@@ -104,7 +104,7 @@ function playGuardMedia(win, path, request, events, options, fallback) {
   if (signal.aborted) return;
   signal.addEventListener('abort', cancel, {once:true});
   try {
-    audio = new win.Audio();
+    audio = options.take?.(path) || new win.Audio();
     audio.onplaying = () => {
       if (stage !== 'waiting') return;
       stage = 'playing';
@@ -119,7 +119,7 @@ function playGuardMedia(win, path, request, events, options, fallback) {
       else unavailable();
     };
     timer = win.setTimeout(unavailable, options.startTimeout || 1000);
-    audio.src = path;
+    if (!audio.getAttribute?.("src")) audio.src = path;
     audio.playbackRate = request.rate;
     if ('preservesPitch' in audio) audio.preservesPitch = true;
     else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;

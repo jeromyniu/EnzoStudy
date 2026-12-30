@@ -3549,7 +3549,7 @@ async function testPages() {
     retryMath();
     check(retryMath()[0].prompt === '2 + 3', '数学优先插入上轮错题');
     el('decks').children[1].click();
-    check(!el('englishOptions').hidden && el('englishOptions').children.length === 3, '英语题型菜单');
+    check(!el('englishOptions').hidden && el('englishOptions').children.length === 4, '英语题型菜单');
     game.querySelector('[data-focus="spelling"]').click();
     el('start').click();
     check(game.querySelectorAll('.op-key').length === 3 && game.querySelector('.spell-line') &&
@@ -3610,9 +3610,62 @@ async function testPages() {
       try { await run(clips); }
       finally { window.Audio = original; el('sound').click(); }
     }
-    game.querySelector('[data-focus="all"]').click();
+    game.querySelector('[data-focus="qa"]').click();
     await withGuardAudio(async clips => {
       el('start').click();
+      const qaOptions = () => [...game.querySelectorAll('.op-key')];
+      const q = el('prompt').textContent;
+      const draw = guardDecks[1].create({focus:'qa'});
+      const task = Array.from({length:guardQaRows.length},()=>draw()[0]).find(c =>
+        c.speech === q && c.icon === el('task').textContent);
+      const row = guardQaRows.find(r => r[0] === task.id);
+      check(qaOptions().length === 2 && !el('keys').inert && el('voice').disabled &&
+        clips[0].playbackRate === 1 && clips[0].src.includes('/audio/qa/'), '整句首读原速、允许抢答');
+      const long = 'How many apples do you see? '.repeat(15);
+      layoutQaHud(game.querySelector('.guard'),el,long,0,4);
+      check(el('round').clientHeight <= 40 && el('round').textContent.endsWith('…') &&
+        el('round').getAttribute('aria-label') === long && el('round').style.fontSize === '14px','长句两行省略，保留原文');
+      qaOptions().find(b=>b.dataset.symbol===row[5]).click();
+      check(el('feedback').hasAttribute('data-wrong') && !el('keys').inert, '问答错键可重试');
+      qaOptions().find(b=>b.dataset.symbol===row[4]).click();
+      check(clips[0].released && clips.length===2 && el('round').textContent===row[6] &&
+        el('keys').inert && el('voice').disabled, '抢答取消首读并播完整答句');
+      await delay(720);
+      check(!clips[1].released && clips.length===2, '动画结束不截断答句');
+      el('pause').click();
+      el('start').click();
+      check(clips[1].released && clips.length===3, '只恢复未完答句');
+      clips[2].onended();
+      check(!el('voice').disabled, '答句重听窗口');
+      el('voice').click();
+      check(el('voice').disabled && clips.length===4, '仅一次重听');
+      clips[3].onended();
+      check(clips.length===5 && !el('keys').inert && !game.querySelector('[data-result]'), '重听结束只补一题');
+      clips[4].onended();
+      el('pause').click();
+      el('start').click();
+      check(!el('voice').disabled && clips.length===5, '下落恢复不重播');
+      leaveBattle();
+      check(!game.querySelector('.qa') && el('reportRows').textContent.includes(row[6]), '问答错题记录完整句并清除布局');
+    });
+    check(!game.querySelector('[data-focus="challenge"]') &&
+      game.querySelector('[data-focus="qa"]').textContent === '问答' &&
+      el('intro').textContent.includes('108'), '问答统一入口');
+    el('start').click();
+    check(game.querySelector('.qa') && !el('keys').inert, '问答统一开局');
+    for (const row of guardQaRows) {
+      layoutQaHud(game.querySelector('.guard'),el,row[3],0,4);
+      check(el('round').textContent === row[3], '问答保留完整题干 '+row[0]);
+    }
+    leaveBattle();
+    check(!game.querySelector('.qa') && !game.querySelector('#qaPicture'), '退出清理问答图示');
+    game.querySelector('[data-focus="all"]').click();
+    await withGuardAudio(async clips => {
+      // 固定本用例的首组顺序，专门覆盖含义 → 拼写 → 问答 → 含义的界面切换。
+      const shuffle = shuffleExerciseItems;
+      shuffleExerciseItems = items => typeof items[0] === 'function' ? items : shuffle(items);
+      try { el('start').click(); }
+      finally { shuffleExerciseItems = shuffle; }
       const path = 'shared/audio/tts/en-US/' + el('prompt').textContent + '.mp3';
       check(clips.length === 1 && clips[0].src === path && clips[0].playbackRate === .86 &&
         el('keys').inert, '英文出题自动请求对应 MP3 并等待朗读');
@@ -3625,7 +3678,7 @@ async function testPages() {
     check(belowField(), '含义选项在战场下方且高度稳定');
     const meaningWord = el('prompt').textContent;
     const choices = [...game.querySelectorAll('.op-key')];
-    check(choices.length === 4 && el('cue').hidden && el('task').textContent === meaningWord && choices.every(b => b.querySelector('span')), '综合先看词选图');
+    check(choices.length === 4 && el('cue').hidden && el('task').textContent === meaningWord && choices.every(b => b.querySelector('span')), '综合含义题看词选图');
     for (const button of choices) {
       button.click();
       if (el('keys').inert) break;
@@ -3633,6 +3686,21 @@ async function testPages() {
     check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(meaningWord), '选对含义只开炮一次');
     await delay(750);
     check(el('cue').textContent === 'ap_le', '含义题不覆盖拼写错位复习');
+    game.querySelector('[aria-label="p"]').click();
+    await delay(750);
+    check(el('play').dataset.type === 'qa' && game.querySelectorAll('.op-key').length === 2,
+      '综合从拼写切换至问答');
+    for (const button of game.querySelectorAll('.op-key')) {
+      button.click();
+      if (el('keys').inert) break;
+    }
+    await delay(1600);
+    check(el('play').dataset.type === 'meaning' && !el('score').hidden &&
+      !game.querySelector('.qa, #qaPicture') && game.querySelectorAll('.op-key').length === 4,
+      '问答结束后恢复单词含义和计分栏');
+    el('pause').click();
+    el('start').click();
+    check(!el('keys').inert && el('play').dataset.type === 'meaning','轮换后仍能正常暂停和恢复');
     leaveBattle();
     {
       const chinese = guardDecks.find(deck => deck.topics);

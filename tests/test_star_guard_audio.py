@@ -43,6 +43,28 @@ class SpeechTests(unittest.TestCase):
     def verify(self):
         validate_speech(self.root,self.root,pilot=True)
 
+    def test_qa_audio(self):
+        folder = self.root/'cells/starGuard/audio/qa'
+        clip = folder/'qa00.mp3'
+        original = clip.read_bytes()
+        check = lambda: build_release.validate_qa_audio(self.root)
+        check()
+        clip.unlink()
+        with self.assertRaises(FileNotFoundError):
+            check()
+        clip.write_bytes(original[:-1] + bytes([original[-1]^1]))
+        with self.assertRaisesRegex(ValueError, '摘要'):
+            check()
+        clip.write_bytes(original)
+        extra = folder/'extra.mp3'
+        extra.write_bytes(original)
+        with self.assertRaises(ValueError):
+            check()
+        extra.unlink()
+        extra.symlink_to(clip)
+        with self.assertRaisesRegex(ValueError, '符号链接'):
+            check()
+
     def test_missing_extra_corrupt(self):
         data = self.apple.read_bytes()
         self.apple.unlink()

@@ -199,21 +199,35 @@ const guardDecks = (() => {
   }
 
   const spellingWords = words.filter(([name]) => name.length >= 3 && name.length <= 5);
-  // 菜单、专项和综合轮换共用此表。每个工厂创建本局独立的出题器。
-  const lessons = [
+  // 跨科混合只使用这两种英语题，英语综合随机抽取全部三种。
+  const wordLessons = [
     {id:'meaning', name:'单词含义', create:guardMeaningDeck(words)},
     {id:'spelling', name:'单词拼写', create:({win,review = []}) => guardSpellingPractice(spellingWords,win,review)}
   ];
+  const englishLessons = [...wordLessons,
+    {id:'qa',name:'问答',create:({review}) => guardQaDeck(words,review)}
+  ];
   function english(settings = {}) {
-    const lesson = lessons.find(item => item.id === settings.focus);
+    const lesson = englishLessons.find(item => item.id === settings.focus);
     if (lesson) return lesson.create(settings);
-    const sources = lessons.map(item => item.create(settings));
-    let turn = 0;
-    return () => sources[turn++ % sources.length]();
+    const sources = englishLessons.map(item => item.create(settings));
+    // 每种题型各放两份再洗牌，允许连续两题同类，跨组避免三连。
+    let order = [], previous;
+    return () => {
+      if (!order.length) {
+        order = shuffleExerciseItems([...sources, ...sources]);
+        if (order[0] === previous) {
+          const next = order.findIndex(source => source !== previous);
+          [order[0],order[next]] = [order[next],order[0]];
+        }
+      }
+      previous = order.shift();
+      return previous();
+    };
   }
   function mixed(settings = {}) {
     // 每轮各题型各一波。专项中的主题和英语筛选不限制混合练习。
-    const sources = [math(settings), ...lessons.map(item => item.create(settings)),
+    const sources = [math(settings), ...wordLessons.map(item => item.create(settings)),
       guardChinesePractice({...settings, topic:''})];
     let order = [], previous;
     return live => {
@@ -225,7 +239,7 @@ const guardDecks = (() => {
       return previous(live);
     };
   }
-  const englishOptions = [{id:'all',name:'综合'}, ...lessons];
+  const englishOptions = [{id:'all',name:'综合'}, ...englishLessons];
   return [
     {name: '数学', description: '从 5 以内开始，逐步挑战进退位和两位数', math: true, create: math},
     {name: '英语练习', description: '选择英语题型，答对击毁飞碟', englishOptions, create:english},

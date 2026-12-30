@@ -36,7 +36,7 @@ function createGuardReview(win, root) {
     } else {
       if (item.holes) mastered.delete(item.prompt);
       const row = rows.get(item.prompt) || {
-        spelling: !!item.holes, prompt: item.prompt, kind:item.kind || '数学', answer: item.solution, inputs: new Set(),
+        spelling: !!item.holes, prompt: item.prompt, display:item.reportPrompt, kind:item.kind || '数学', answer: item.solution, inputs: new Set(),
         tries: 0, missed: 0, recovered: 0, ambiguous: false
       };
       for (const input of errors) row.inputs.add(item.describe(input));
@@ -68,7 +68,7 @@ function createGuardReview(win, root) {
       if (row.recovered) result.push('已补对' + (row.recovered > 1 ? ' ×' + row.recovered : ''));
       if (row.tries) result.push('错 ' + row.tries + ' 次');
       const inputs = [...row.inputs].join('、') || '未作答';
-      for (const text of [row.kind + ' · ' + row.prompt, row.ambiguous ? inputs + ' *' : inputs, row.answer, result.join(' · ')]) {
+      for (const text of [row.kind + ' · ' + (row.display || row.prompt), row.ambiguous ? inputs + ' *' : inputs, row.answer, result.join(' · ')]) {
         const cell = win.document.createElement('td');
         cell.textContent = text;
         tr.append(cell);

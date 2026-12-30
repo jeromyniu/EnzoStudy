@@ -273,3 +273,42 @@
   #play[data-type="chinese"] #cue:not([hidden]) ~ #feedback { grid-row:1; }
   #play[data-type="chinese"] #cue { grid-area:2/1; }
 }
+
+/* 正文只占原波次位置，给生命、时间和暂停留出固定宽度。 */
+.guard.qa .hud > * { flex:none; font-size:14px; }
+.guard.qa #life { width:48px; gap:2px; }
+.guard.qa #life i { width:10px; }
+.guard.qa #gameTime { width:50px; }
+.guard.qa #score { width:96px; white-space:nowrap; }
+.guard.qa #pause { width:44px; font-size:21px; }
+.guard.qa #round {
+  flex:1 1 0; min-width:0; margin:0; text-align:center; text-wrap:wrap;
+  line-height:20px; max-height:40px; overflow:hidden; overflow-wrap:anywhere;
+}
+.guard.qa-compact .hud { gap:4px; }
+.guard.qa-compact #life { width:40px; color:var(--space-energy); }
+.guard.qa-compact #life i { display:none; }
+.guard.qa-compact #life::after { content:attr(data-count); }
+.guard.qa-compact #gameTime { width:44px; }
+.guard.qa-compact #score { width:54px; }
+#play[data-type="qa"] #voice { min-height:44px; min-width:44px; }
+#play[data-type="qa"] #keys .op-key {
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  height:clamp(80px,10dvh,104px); font-size:clamp(17px,4cqw,28px); white-space:nowrap;
+}
+#play[data-type="qa"] #keys [data-result="correct"] {
+  color:var(--success); background:var(--success-soft); border:3px double var(--success);
+}
+#play[data-type="qa"] #keys [data-result="correct"]::after { content:' ✓'; }
+#play[data-type="qa"] #keys [data-result="other"] { opacity:.55; }
+@media (orientation:landscape) {
+  #play[data-type="qa"] #keys { grid-column:2/4; width:min(100%,640px); justify-self:start; }
+  #play[data-type="qa"] #keys .op-key { height:calc(2 * var(--key-height) + var(--gap)); }
+}
+@media (orientation:portrait) {
+  #play[data-type="qa"] .readout { display:grid; grid-template-columns:auto minmax(0,1fr); }
+  #play[data-type="qa"] #voice { grid-column:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .guard.qa [data-answer-shake] { animation:none; }
+}

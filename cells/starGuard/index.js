@@ -10,6 +10,7 @@ cells.starGuard = {
       get('settings').hidden = active;
       get('play').hidden = !active;
       if (!active) {
+        clearQa();
         get('battlefield').append(get('panel'));
         get('menuBar').append(get('audioOptions'));
         get('panel').removeAttribute('role');
@@ -23,6 +24,49 @@ cells.starGuard = {
     const voiceOptions = {context:audioContext};
     function syncMusic() {
       music.sync(!paused && running());
+    }
+    let qaTurn;
+    function syncVoice() {
+      get('voice').disabled = !sound || paused || !hp || !qaTurn?.available;
+    }
+    function clearQa() {
+      if (!qaTurn) return;
+      qaTurn.close();
+      qaTurn = null;
+      guard.classList.remove('qa','qa-compact');
+      drawQaPicture(get('space'),null);
+      get('round').style.removeProperty('font-size');
+      get('round').removeAttribute('aria-label');
+      get('score').hidden = false;
+      delete get('play').dataset.type;
+    }
+    function qaButtons() { return [...get('keys').querySelectorAll('.op-key')]; }
+    function qaHud() {
+      const text = phase === 'fall' ? card.speech : card.solution;
+      if (get('prompt').textContent !== text) get('prompt').textContent = text;
+      layoutQaHud(guard,get,text,hits,hp);
+    }
+    function beginQa() {
+      drawQaPicture(get('space'),card.picture);
+      for (const [i,button] of qaButtons().entries()) {
+        button.dataset.symbol = card.symbols[i];
+        button.textContent = card.labels[i];
+        button.setAttribute('aria-label',card.labels[i]);
+        button.removeAttribute('data-answer-shake');
+        button.removeAttribute('data-result');
+      }
+      const turn = qaTurn = createQaTurn(win,card,{
+        duck:active => music.duck(active), syncVoice, voiceOptions,
+        beginDrop:() => { if (turn === qaTurn && !paused && phase === 'fall') startClock(); },
+        advance() {
+          if (turn !== qaTurn || paused || !running()) return;
+          if (gameClock.expired || !hp) return finish(gameClock.expired);
+          afterEffect();
+        }
+      });
+      feedback(instruction());
+      draw();
+      turn.start(sound);
     }
     let listening = false;
     const speaker = createSpeechPlayer(win, {engine:createGuardVoiceEngine(win, undefined, voiceOptions), onState(state) {
@@ -136,6 +180,7 @@ cells.starGuard = {
         : change < 0 ? '受损 −' + Math.abs(change) : hp === maxHp ? '满血' : '回血进度 ' + streak % 3 + '/3';
       get('hp').textContent = '连击 ' + streak;
       get('hp').setAttribute('aria-label', '连续答对 ' + streak + ' 题');
+      if (running() && card.qa) return qaHud();
       const stage = running() && card.holes ? (card.repair ? ' · 错位复习' : ' · 拼写 ' + card.level + ' 级') : '';
       get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '限时 3 分钟';
       get('score').textContent = '★ 击落 ' + hits;
@@ -183,6 +228,7 @@ cells.starGuard = {
       finishReview();
       combo.clear();
       freeze();
+      clearQa();
       phase = 'end';
       get('prompt').textContent = '';
       syncMusic();
@@ -236,6 +282,7 @@ cells.starGuard = {
         : card.prompt;
     }
     function beginFall() {
+      if (!card.qa) clearQa();
       phase = 'fall';
       wrong = false; value = '';
       offset = 0;
@@ -248,14 +295,15 @@ cells.starGuard = {
         otherAge = Math.min(otherAge, age - gap);
       }
       length = partner && otherAge < 0 ? -otherAge : duration - age;
-      updatePrompt();
+      guard.classList.toggle('qa',!!card.qa);
+      if (!card.qa) updatePrompt();
       target.publish({symbols: card.symbols});
       get('keys').inert = false;
       const chinese = !!card.chinese;
       get('space').classList.toggle('picture-task',chinese);
       get('mathInput').hidden = chinese || !!card.speech;
       get('mathInput').textContent = '_';
-      get('play').dataset.type = chinese ? 'chinese' : card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
+      get('play').dataset.type = card.qa ? 'qa' : chinese ? 'chinese' : card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
       get('voice').hidden = !card.speech;
       get('voice').disabled = !card.speech || !sound;
       get('erase').hidden = chinese || (!!card.speech && !card.holes);
@@ -265,6 +313,7 @@ cells.starGuard = {
       updateCue();
       scene.resize();
       hud();
+      if (card.qa) return beginQa();
       if (card.speech && sound) listen();
       else {
         feedback(instruction());
@@ -348,6 +397,14 @@ cells.starGuard = {
       if (gameClock.expired) return finish(true);
       if (phase !== 'fall') {
         if (!running()) return;
+        if (qaTurn) {
+          offset = length;
+          scene.stop();
+          clock.stop();
+          draw();
+          qaTurn.animationEnd();
+          return;
+        }
         freeze();
         afterEffect();
         return;
@@ -369,7 +426,7 @@ cells.starGuard = {
       const bothMissed = !success && partner && otherAge >= otherDuration;
       freeze();
       phase = success ? 'hit' : 'crash';
-      impactPending = success && sound;
+      impactPending = success && sound && !card.qa;
       get('keys').inert = true;
       get('voice').disabled = true;
       if (card.holes) {
@@ -396,14 +453,21 @@ cells.starGuard = {
         const repair = streak && streak % 3 === 0 && hp < maxHp;
         if (repair) hp++;
         feedback(repair ? '回血 +1！' : streak > 1 ? streak + ' 连击！' : '击中！');
-        tone(1100,140);
+        if (!card.qa) tone(1100,140);
       } else {
         pace = Math.min(slowest, pace + (bothMissed ? 4000 : 2000));
         hp = Math.max(0, hp - (bothMissed ? 2 : 1));
         streak = 0;
         combo.clear();
         feedback(card.chinese ? '再认一认' : bothMissed ? card.hint + '\n' + partner.hint : card.hint, true);
-        tone(180,45);
+        if (!card.qa) tone(180,45);
+      }
+      if (qaTurn) {
+        for (const button of qaButtons()) {
+          button.removeAttribute('data-answer-shake');
+          button.dataset.result = button.dataset.symbol === card.correctKey ? 'correct' : 'other';
+        }
+        qaTurn.settle(sound, hp > 0);
       }
       if (card.chinese) {
         get('cue').hidden = false;
@@ -424,6 +488,7 @@ cells.starGuard = {
       gameClock.stop();
       offset += clock.elapsed;
       paused = true;
+      qaTurn?.pause();
       combo.clear();
       syncMusic();
       freeze();
@@ -445,6 +510,13 @@ cells.starGuard = {
       if (paused) {
         paused = false;
         get('keys').inert = phase !== 'fall';
+        if (qaTurn) {
+          get('pause').disabled = false;
+          syncMusic();
+          get('pause').focus({preventScroll:true});
+          qaTurn.resume(sound,startClock);
+          return;
+        }
         get('voice').disabled = phase !== 'fall' || (card.speech ? !sound : !value);
         if (phase === 'fall' && card.speech && sound) listen();
         else startClock();
@@ -472,6 +544,15 @@ cells.starGuard = {
         return resolve(true);
       }
       if (result === 'retry' && other !== 'pending') {
+        if (qaTurn) {
+          for (const button of qaButtons()) {
+            button.removeAttribute('data-answer-shake');
+            if (button.dataset.symbol === value) {
+              void button.offsetWidth;
+              button.setAttribute('data-answer-shake','');
+            }
+          }
+        }
         review.retry(value, !!partner && otherAge >= 0);
         card.mistake?.(value);
         value = card.holes ? value.slice(0,-1) : '';
@@ -495,14 +576,19 @@ cells.starGuard = {
       if (event.detail && pressed && pressed !== card) event.stopPropagation();
       pressed = null;
     }, true);
-    get('voice').onclick = listen;
+    get('voice').onclick = () => qaTurn ? qaTurn.replay() : listen();
     get('erase').onclick = () => source.send({type:'backspace'});
     get('sound').onclick = () => {
       sound = !sound;
       get('sound').textContent = sound ? '🔊 音效' : '🔇 音效';
       get('sound').setAttribute('aria-pressed',sound);
       if (sound) audioContext();
-      else {
+      if (qaTurn) {
+        if (!sound) qaTurn.mute();
+        syncVoice();
+        return;
+      }
+      if (!sound) {
         impactPending = false;
         stopImpact();
         speaker.stop();
@@ -514,6 +600,14 @@ cells.starGuard = {
       if (!paused && phase === 'fall' && card.speech) get('voice').disabled = !sound;
     };
     function updateIntro() {
+      if (deck.englishOptions && settings.focus === 'all') {
+        get('intro').textContent = '单词含义、单词拼写和问答随机出现';
+        return;
+      }
+      if (deck.englishOptions && settings.focus === 'qa') {
+        get('intro').textContent = guardQaRows.length + ' 道题 · 听问题，看图选答案';
+        return;
+      }
       get('intro').textContent = deck.englishOptions && settings.focus === 'spelling'
         ? '新词先补 1 格，同级连续答对两次多补 1 格，直到全拼'
         : deck.description;
@@ -566,7 +660,8 @@ cells.starGuard = {
     get('pause').onclick = pause;
     win.document.addEventListener('visibilitychange', () => { if (win.document.hidden) pause(); });
     win.addEventListener('pagehide', pause);
-    new win.ResizeObserver(() => { scene.resize(); draw(); }).observe(get('space'));
+    win.document.fonts?.ready.then(() => { if (qaTurn) qaHud(); });
+    new win.ResizeObserver(() => { scene.resize(); draw(); if (qaTurn) qaHud(); }).observe(get('space'));
     menu();
     return {onKeyDown(event) {
       if (event.key === 'Tab' && running()) {
@@ -585,6 +680,14 @@ cells.starGuard = {
         return;
       }
       if (!paused && !listening && phase === 'fall') {
+        if (qaTurn) {
+          if (event.repeat) { event.preventDefault(); return; }
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            qaButtons()[event.key === 'ArrowLeft' ? 0 : 1]?.focus();
+          } else if (card.symbols.includes(event.key)) keypad.onKeyDown(event);
+          return;
+        }
         if (card.chinese && /^[1-4]$/.test(event.key) && !event.repeat) {
           const button = get('keys').querySelectorAll('.op-key')[Number(event.key)-1];
           button?.click();
