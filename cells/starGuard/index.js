@@ -105,7 +105,7 @@ cells.starGuard = {
     const maxHp = Number(get('life').getAttribute('aria-valuemax'));
     for (let i = 0; i < maxHp; i++) get('life').append(win.document.createElement('i'));
     // 每艘飞碟在入场时锁定自己的下落时长，连击仅影响后续新题。
-    const slowest = 12000, fastest = 6000;
+    const slowest = guardFallMs.slowest, fastest = guardFallMs.fastest;
     let pace = slowest, duration = slowest, otherDuration = slowest;
     let deck = guardDecks[0], nextWave, card, partner, paired, value;
     // 以当前计时段起点为基准记录两条轨道各自已下落的毫秒数。

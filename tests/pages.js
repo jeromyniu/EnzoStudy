@@ -3551,8 +3551,8 @@ async function testPages() {
     check(!firstIncoming.includes('，'), '双题先出现一艘');
     await delay(1100);
     check(el('prompt').textContent === firstIncoming, '第二艘延迟入场');
-    check(!el('speeds') && el('pace').textContent === '新题 12 秒', '自动慢速开局');
-    await delay(1400);
+    check(!el('speeds') && el('pace').textContent === '新题 15 秒', '自动慢速开局');
+    await delay(2000);
     check(el('prompt').textContent.startsWith(firstIncoming + '，'), '第一艘继续下落时第二艘出现');
     const result = answer(el('prompt').textContent.split('，')[1]);
     const other = answer(el('prompt').textContent.split('，')[0]);
@@ -3572,11 +3572,11 @@ async function testPages() {
     press(other);
     check(el('score').textContent === '★ 击落 2' &&
       el('prompt').textContent.split('，')[1] === afterRight[1], '命中另一题时保留右题');
-    for (let i = 2; i < 33; i++) {
+    for (let i = 2; i < 48; i++) {
       await delay(470);
-      if (i === 5) check(el('pace').textContent === '新题 12 秒', '四连击不加速');
-      if (i === 6) check(el('pace').textContent === '新题 11 秒', '五连击提速');
-      if (i === 3) check(el('pace').textContent === '新题 12 秒' && el('combo').textContent.includes('2连击') &&
+      if (i === 5) check(el('pace').textContent === '新题 15 秒', '四连击不加速');
+      if (i === 6) check(el('pace').textContent === '新题 14 秒', '五连击提速');
+      if (i === 3) check(el('pace').textContent === '新题 15 秒' && el('combo').textContent.includes('2连击') &&
         !el('keys').inert && getComputedStyle(el('combo')).pointerEvents === 'none', '连击奖励不阻断下一题');
       const prompts = el('prompt').textContent.split('，');
       check(prompts.length === 1 || prompts.length === 2, '允许下一题等候入场');
@@ -3584,7 +3584,7 @@ async function testPages() {
     }
     await delay(800);
     check(el('pace').textContent === '新题 6 秒', '连击提速封顶');
-    check(el('score').textContent === '★ 击落 33' && el('panel').hidden, '超过原题量后仍继续');
+    check(el('score').textContent === '★ 击落 48' && el('panel').hidden, '超过原题量后仍继续');
     const leaveBattle = () => {
       el('pause').click();
       check(!el('panel').hidden && el('panel').contains(el('audioOptions')) &&
@@ -3615,10 +3615,10 @@ async function testPages() {
     check(el('prompt').textContent === word && !el('keys').inert, '继续同一题');
     leaveBattle();
     el('start').click();
-    check(el('pace').textContent === '新题 12 秒', '重新开始恢复慢速');
-    await delay(12300);
+    check(el('pace').textContent === '新题 15 秒', '重新开始恢复慢速');
+    await delay(15300);
     check(el('life').querySelectorAll('.filled').length === 3 && el('lifeText').textContent === '生命 3/4', '落地损失一格血');
-    await delay(43300);
+    await delay(52500);
     check(!el('report').hidden && el('reportRows').children.length === 4 &&
       el('reportSummary').textContent.includes('未击落 4 次'), '耗尽血量自动显示本局错题');
     check(reportAtBottom(), '自动结算时错题报告位于内容区底部');
@@ -3632,7 +3632,7 @@ async function testPages() {
     el('start').click();
     const spell = c => game.querySelector('#keys [aria-label="' + c + '"]').click();
     check(belowField(), '拼写键盘在战场下方且高度稳定');
-    check(el('round').textContent.includes('拼写 5 级') && el('clock').textContent === '剩余 16 秒', '五格全拼延长四秒');
+    check(el('round').textContent.includes('拼写 5 级') && el('clock').textContent === '剩余 19 秒', '五格全拼延长四秒');
     spell('a'); spell('p');
     el('pause').click();
     el('start').click();
