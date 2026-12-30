@@ -56,6 +56,14 @@ async function testPages() {
     line.onend();
     speaker.play({text:'moon',lang:'en-US',rate:.86});
     check(line.voice.name === 'Samantha' && line.rate === .86, '英文朗读保留英语音色');
+    line.onend();
+    env.speechSynthesis.getVoices = () => [
+      {lang:'en-US',name:'Whisper',localService:true,default:true},
+      {lang:'en-US',name:'Samantha',localService:true},
+      {lang:'en_US',name:'Ava (Enhanced)',localService:true}
+    ];
+    speaker.play({text:'fish',lang:'en-US',rate:.86});
+    check(line.voice.name === 'Ava (Enhanced)' && line.rate === .86, '英文优先增强音色并保留原语速');
     timeout();
     check(cancelled === 1 && states.at(-1) === 'error', '播放中超时停止引擎');
     const voice = {playbackRate:{}, connect(){}, disconnect(){}, start(time){ when = time; }, stop(){ stopped++; }};

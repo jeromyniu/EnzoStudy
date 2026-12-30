@@ -25,6 +25,20 @@ function playSpeechClip({clip, rate}, {signal, started, done}) {
   started();
 }
 
+function chooseEnglishVoice(voices, lang) {
+  // 系统默认声音也可能是特效音色。先排除，再优先使用同地区的本地语音。
+  const effects = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
+  const normal = voices.filter(v => !effects.test(v.name));
+  const local = normal.filter(v => v.localService);
+  const pool = local.length ? local : normal;
+  const locale = tag => tag.replace(/_/g, '-').toLowerCase();
+  const exact = pool.filter(v => locale(v.lang) === locale(lang));
+  const choices = exact.length ? exact : pool;
+  return choices.find(v => /premium|enhanced|natural|neural|增强|高质量|优质/i.test(v.name))
+    || choices.find(v => /Samantha|Zira|Ava|Allison|Jenny|Aria/i.test(v.name))
+    || choices.find(v => v.default) || choices[0];
+}
+
 function createBrowserSpeechEngine(win) {
   // 部分浏览器的声音列表异步加载，播放时再取一次。
   try { win.speechSynthesis?.getVoices(); } catch {}
@@ -40,10 +54,9 @@ function createBrowserSpeechEngine(win) {
       : v.lang.split(/[-_]/)[0].toLowerCase() === language);
     const local = voices.filter(v => v.localService);
     const pool = local.length ? local : voices;
-    // macOS 的首个英语音色可能是特效声音。
-    const voice = pool.find(v => v.lang === lang && v.default)
-      || pool.find(v => language === 'en' && /Samantha|Zira/i.test(v.name))
-      || pool.find(v => v.lang === lang) || pool[0];
+    const voice = language === 'en' ? chooseEnglishVoice(voices, lang)
+      : pool.find(v => v.lang === lang && v.default)
+        || pool.find(v => v.lang === lang) || pool[0];
     if (voice) line.voice = voice;
     line.onstart = started;
     line.onend = done;
