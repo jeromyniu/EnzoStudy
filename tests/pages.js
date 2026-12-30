@@ -3254,6 +3254,28 @@ async function testPages() {
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
     const game = await visit('starGuard');
+    {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.style.cssText = 'position:fixed;left:0;top:0;height:500px;visibility:hidden';
+      document.body.append(svg);
+      const scene = mountDefenseScene(svg);
+      for (const width of [320, 390, 820, 1280]) {
+        svg.style.width = width + 'px';
+        scene.resize();
+        const field = svg.getBoundingClientRect();
+        for (const paired of [false, true]) for (const lane of [-1, 1]) {
+          scene.draw({prompt:'5', partner:paired ? '6' : '', lane, paired, fall:0, progress:0});
+          const ship = svg.querySelector('#ship').getBoundingClientRect();
+          check(Math.min(ship.left - field.left, field.right - ship.right) >= width * .06,
+            '最外侧飞碟距画幅边缘至少 6%');
+          if (paired) {
+            const other = svg.querySelector('#partner').getBoundingClientRect();
+            check(ship.right < other.left || other.right < ship.left, '双题飞碟互不遮挡');
+          }
+        }
+      }
+      svg.remove();
+    }
     // 独立时钟模拟超时、迟到事件和取消，不依赖测试机的音频设备。
     {
       const request = {text:'山',lang:'zh-CN',rate:.9};
