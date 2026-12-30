@@ -1,0 +1,168 @@
+"""Offline pilot checks. All destructive fixtures live under TemporaryDirectory."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'scripts'))
+import build_release
+from speech_assets import BASE, catalog, inputs, validate_speech, load, REQUIRED, digest, signature
+
+
+class CardTests(unittest.TestCase):
+    def test_guard_cards(self):
+        subprocess.run(['node',ROOT/'tests/check_guard_cards.js','--stdin'],
+                       input=json.dumps(list(catalog().values())).encode(),check=True)
+
+
+class SpeechTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)/'project'
+        build_release.stage_site(self.root)
+        shutil.copytree(ROOT/'scripts', self.root/'scripts')
+        (self.root/'tests').mkdir()
+        shutil.copy(ROOT/'tests/pilot-speech.json', self.root/'tests')
+        self.manifest = self.root/'scripts/speech-build.json'
+        doc = load(self.manifest)
+        items, _ = inputs(self.root, True)
+        doc['scope'] = 'pilot'
+        doc['sources'] = signature(self.root,pilot=True)
+        for key in list(doc['entries']):
+            if key not in items:
+                (self.root/doc['entries'].pop(key)['path']).unlink()
+        self.manifest.write_text(json.dumps(doc))
+        self.apple = self.root/BASE/'en-US/apple.mp3'
+
+    def verify(self):
+        validate_speech(self.root,self.root,pilot=True)
+
+    def test_missing_extra_corrupt(self):
+        data = self.apple.read_bytes()
+        self.apple.unlink()
+        with self.assertRaisesRegex(ValueError,'apple.mp3'):
+            self.verify()
+        self.apple.write_bytes(data[:-1]+bytes([data[-1]^1]))
+        with self.assertRaisesRegex(ValueError,'摘要'):
+            self.verify()
+        self.apple.write_bytes(data)
+        for suffix in ['.wav','.part','.mp3']:
+            extra = self.apple.with_name('orphan'+suffix)
+            extra.write_bytes(data)
+            with self.assertRaisesRegex(ValueError,'orphan'):
+                self.verify()
+            extra.unlink()
+        self.verify()
+
+    def test_formal_build_rejects_pilot(self):
+        target = self.root/'dist'
+        with patch.object(build_release,'ROOT',self.root):
+            for scope in ['pilot','full']:
+                manifest = load(self.manifest)
+                manifest['scope'] = scope
+                if scope == 'full':
+                    # Even forging the full source signature cannot hide missing entries.
+                    manifest['sources'] = signature(self.root)
+                self.manifest.write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(ValueError,'范围|清单'):
+                    build_release.build_release(target)
+                self.assertFalse(list(target.iterdir()))
+
+    def test_readings(self):
+        path = self.root/'scripts/readings.json'
+        for key in REQUIRED:
+            doc = load(ROOT/'scripts/readings.json')
+            del doc['entries'][key]
+            path.write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError,key):
+                inputs(self.root,True)
+
+    def replace_sample(self,key,data):
+        doc = load(self.manifest)
+        row = doc['entries'][key]
+        (self.root/row['path']).write_bytes(data)
+        row.update(bytes=len(data),ms=len(data)//144*24,sha256=digest(data))
+        self.manifest.write_text(json.dumps(doc))
+
+    def test_reject_32kbps(self):
+        frame = bytearray(self.apple.read_bytes()[:96])
+        frame[2] = 0x44
+        self.replace_sample('en-US:apple',frame*30)
+        with self.assertRaisesRegex(ValueError,'48 kbps'):
+            self.verify()
+
+    def test_zh_budget(self):
+        data = (self.root/BASE/'zh-CN/5c71.mp3').read_bytes()
+        self.replace_sample('zh-CN:山',(data*4)[:42*144])
+        with self.assertRaisesRegex(ValueError,'1100 ms'):
+            self.verify()
+
+    def test_duplicate(self):
+        self.replace_sample('en-US:fish', self.apple.read_bytes())
+        with self.assertRaisesRegex(ValueError,'重复录音'):
+            self.verify()
+
+    def test_homophone_registration(self):
+        path = self.root/'scripts/readings.json'
+        rules = load(path)
+        self.replace_sample('en-US:fish',self.apple.read_bytes())
+        sha = digest(self.apple.read_bytes())
+        rules['homophones'][sha] = ['en-US:apple','en-US:fish']
+        path.write_text(json.dumps(rules))
+        self.verify()
+        self.replace_sample('en-US:frog',self.apple.read_bytes())
+        with self.assertRaisesRegex(ValueError,'重复录音'):
+            self.verify()
+
+    def test_nonpilot_rule(self):
+        path = self.root/'scripts/readings.json'
+        rules = load(path)
+        full = signature(self.root)
+        rules['entries']['en-US:key'] = dict(spoken='key',reason='钥匙')
+        path.write_text(json.dumps(rules))
+        self.verify()
+        self.assertNotEqual(full,signature(self.root))
+        rules['entries']['en-US:unknownword'] = rules['entries']['en-US:key']
+        path.write_text(json.dumps(rules))
+        with self.assertRaisesRegex(ValueError,'unknownword'):
+            self.verify()
+
+    def test_input_signature(self):
+        old = signature(self.root)
+        (self.root/'cells/starGuard/index.js').write_text('// UI')
+        path = self.root/'scripts/readings.json'
+        rules = load(path)
+        rules['reviews'] = {}
+        path.write_text(json.dumps(rules))
+        self.assertEqual(old,signature(self.root))
+        rules['entries']['en-US:bow']['spoken'] = 'bow'
+        path.write_text(json.dumps(rules))
+        self.assertNotEqual(old,signature(self.root))
+
+    def test_full_build_without_listening_records(self):
+        build_release.stage_site(self.root/'full')
+        project = self.root/'full'
+        shutil.copytree(ROOT/'scripts',project/'scripts')
+        path = project/'scripts/readings.json'
+        rules = load(path)
+        rules.pop('reviews', None)
+        path.write_text(json.dumps(rules))
+        with patch.object(build_release,'ROOT',project):
+            self.assertTrue(build_release.build_release(self.root/'dist').is_file())
+
+    def test_ownership(self):
+        doc = load(self.manifest)
+        doc['entries']['en-US:apple']['owners'] = []
+        self.manifest.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError,'apple'):
+            self.verify()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -10,6 +10,11 @@ import shutil
 import tempfile
 from pathlib import Path
 
+if __package__:
+    from .speech_assets import BASE, check_tree, validate_speech
+else:
+    from speech_assets import BASE, check_tree, validate_speech
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ENTRIES = ("index.html", "main.html", "config", "cells", "shared")
 
@@ -103,19 +108,26 @@ def site_digest(directory):
     return digest.hexdigest()[:20]
 
 
+def stage_site(staged):
+    """Copy the website for local regression or release, without publishing it."""
+    staged.mkdir()
+    check_tree(ROOT / BASE)
+    for name in SITE_ENTRIES:
+        source = ROOT / name
+        if source.is_dir():
+            shutil.copytree(source, staged / name,
+                            ignore=shutil.ignore_patterns(".DS_Store", "._*"))
+        else:
+            shutil.copy2(source, staged / name)
+    validate_site(staged)
+
+
 def build_release(output):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".enzostudy-", dir=output) as temp:
         staged = Path(temp) / "site"
-        staged.mkdir()
-        for name in SITE_ENTRIES:
-            source = ROOT / name
-            if source.is_dir():
-                shutil.copytree(source, staged / name,
-                                ignore=shutil.ignore_patterns(".DS_Store", "._*"))
-            else:
-                shutil.copy2(source, staged / name)
-        validate_site(staged)
+        stage_site(staged)
+        validate_speech(staged, ROOT)
         version = site_digest(staged)
         release = output / ("enzostudy-" + version)
         try:

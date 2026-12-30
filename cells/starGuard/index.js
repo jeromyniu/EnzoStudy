@@ -24,7 +24,7 @@ cells.starGuard = {
       music.sync(!paused && running());
     }
     let listening = false;
-    const speaker = createSpeechPlayer(win, {onState(state) {
+    const speaker = createSpeechPlayer(win, {engine:createGuardVoiceEngine(win), onState(state) {
       music.duck(state === 'loading' || state === 'playing');
       if (listening && ['done','empty','error','unsupported'].includes(state)) {
         endListening();

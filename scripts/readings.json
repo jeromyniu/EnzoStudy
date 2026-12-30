@@ -1,0 +1,261 @@
+{
+  "entries": {
+    "en-US:bow": {
+      "spoken": "beau",
+      "reason": "弓 /boʊ/"
+    },
+    "en-US:wind": {
+      "spoken": "wind",
+      "reason": "风 /wɪnd/"
+    },
+    "en-US:read": {
+      "spoken": "read",
+      "reason": "阅读 /riːd/"
+    },
+    "en-US:row": {
+      "spoken": "row",
+      "reason": "划船 /roʊ/"
+    },
+    "en-US:dove": {
+      "spoken": "dove",
+      "reason": "鸽子 /dʌv/"
+    },
+    "en-US:cat": {
+      "spoken": "cat, cat, cat.",
+      "firstFrames": 27,
+      "sourceSha256": "cf0db9c2e76478adedc6cc2bd5ba505b5b7e5893e54e527f8cefccded630bc18",
+      "reason": "猫 /kæt/，单独合成近似 Kate，取连续朗读的第一词"
+    }
+  },
+  "reviews": {
+    "en-US:apple": {
+      "result": "passed",
+      "audioSha256": "2dc6565e52d5893dc701e10fdf0cd4c5157ad8a0539cfcf2fcffa74089e64788",
+      "meaning": "苹果",
+      "spoken": "apple",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:fish": {
+      "result": "passed",
+      "audioSha256": "8184bbe81632e87632ee220aa082e02d2c9d4b680c61773dc32877389775fc48",
+      "meaning": "鱼",
+      "spoken": "fish",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:frog": {
+      "result": "passed",
+      "audioSha256": "259cc36241eabc235fbdaa12c7d3bf789ea5278f6da8e190e5df982c1953a174",
+      "meaning": "青蛙",
+      "spoken": "frog",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:dove": {
+      "result": "passed",
+      "audioSha256": "6a04766446108a393b3cee1487c4da678c1c1b836e7dab5b4d90bf390ac6da64",
+      "meaning": "鸽子",
+      "spoken": "dove",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:butterfly": {
+      "result": "passed",
+      "audioSha256": "0ae957faaedc484cc4f2b1c9ebf99915fbe2ac63c7b0feafedbece1f0c2ef5c3",
+      "meaning": "蝴蝶",
+      "spoken": "butterfly",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:bow": {
+      "result": "passed",
+      "audioSha256": "007fe5c2da392871414f7c3e2a3a585e047ce7ad4541a4a27849777be6239ef8",
+      "meaning": "弓",
+      "spoken": "beau",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:wind": {
+      "result": "passed",
+      "audioSha256": "d8c735caa7320e427fb63378f4c5518c7322d1ea07816a8a51d2aba0b00be08a",
+      "meaning": "风",
+      "spoken": "wind",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:read": {
+      "result": "passed",
+      "audioSha256": "46ec05ac1243f515f5912bdc4b44fdb071ea09975258a0dd7986af5e314474b8",
+      "meaning": "阅读",
+      "spoken": "read",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:row": {
+      "result": "passed",
+      "audioSha256": "a4bd07aaddad20512948004ce09e66c358e2281a2d27d8a63c0a1a507e209e1e",
+      "meaning": "划船",
+      "spoken": "row",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "en-US:cat": {
+      "result": "passed",
+      "audioSha256": "d9e81a89180ab9236a4bcbf881e26b63fb925bdba93149e94bf703b1dc3378a7",
+      "meaning": "猫",
+      "spoken": "cat, cat, cat.",
+      "rate": 0.86,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:山": {
+      "result": "passed",
+      "audioSha256": "8968101a7b3559d85d89a44a604997e95f71d519ab66f375452a4bc57e981c83",
+      "meaning": "自然",
+      "spoken": "山",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:雨": {
+      "result": "passed",
+      "audioSha256": "94b484e2e8b53c1913027962147a4eeb6b1f91c58c0a47791f7f90e69ea2f26c",
+      "meaning": "天气",
+      "spoken": "雨",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:月": {
+      "result": "passed",
+      "audioSha256": "9fa79493b810f9dfbbe8d5ad17b826876301c1774e305f7628036aebd488ce9d",
+      "meaning": "自然",
+      "spoken": "月",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:水": {
+      "result": "passed",
+      "audioSha256": "a8bf2f64ccec32e1945925f7b701e7a9d9d4f774bc4fbc216b0e7aab197db6b2",
+      "meaning": "自然",
+      "spoken": "水",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:手": {
+      "result": "passed",
+      "audioSha256": "00f320ba2a25ed29f4bd4a5ae009606d516565c1d64a26de5664f5d2e4633d53",
+      "meaning": "身体",
+      "spoken": "手",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:苹果": {
+      "result": "passed",
+      "audioSha256": "d4779454b55a07ad772a59d5078338db74e3ef4e8c52aadddb8033ff75114089",
+      "meaning": "果蔬",
+      "spoken": "苹果",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:蝴蝶": {
+      "result": "passed",
+      "audioSha256": "af633df64702ce54bf6d743fe313da9c915203ffaf8642b0039959a88b7c822a",
+      "meaning": "小动物",
+      "spoken": "蝴蝶",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:彩虹": {
+      "result": "passed",
+      "audioSha256": "c1b2f1b790a649f6647d47b39d0e67fcb5f67d7b8310c16fb4899ef09dc31bba",
+      "meaning": "天气",
+      "spoken": "彩虹",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:耳朵": {
+      "result": "passed",
+      "audioSha256": "642004e299f7b367d800f9f4a3099d92c91be34145f7ecbfe6b35df46c2aa25d",
+      "meaning": "身体",
+      "spoken": "耳朵",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    },
+    "zh-CN:火车": {
+      "result": "passed",
+      "audioSha256": "5c77b7116a4bed5d4f55e49ffcbdad3c6f3ac3d8390bdbf85e212a5d1ee10360",
+      "meaning": "出行",
+      "spoken": "火车",
+      "rate": 0.9,
+      "reviewer": "牛子茂",
+      "reviewedAt": "2026-12-30T07:23+08:00",
+      "testId": "pilot-20",
+      "notes": "用户确认试听通过。rate 为游戏配置，试听设备和实际播放倍率未提供。"
+    }
+  },
+  "homophones": {
+    "1332ad8538385e33b6d1565563bef6c2afd7bbabe2b6a4b4ff57bd2fc33f4347": ["zh-CN:鹿", "zh-CN:路"]
+  },
+  "tailMs": {
+    "zh-CN:舌头": 108,
+    "zh-CN:松鼠": 108,
+    "zh-CN:篮球": 108,
+    "zh-CN:帆船": 108
+  }
+}

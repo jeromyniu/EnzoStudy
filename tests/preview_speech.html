@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnzoStudy · 星球保卫战试听</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;background:#f5f7fc;color:#182d49;margin:0 auto;max-width:940px;padding:24px}
+header{color:#357064;font-weight:700}h1{font-size:28px;margin:9px 0}p{color:#51627a;margin:6px 0 20px}
+input,button,select{cursor:pointer;font:inherit;border:1px solid #dce2eb;background:white;border-radius:10px;color:inherit;padding:10px}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav button:first-child{background:#15483f;color:white}nav{position:sticky;top:0;background:#f5f7fc;padding:8px 0;z-index:1}input{width:180px}article[hidden]{display:none}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:8px 20px}
+article{display:flex;align-items:center;gap:8px;margin:8px 0;border-radius:12px;background:white;padding:8px;border:2px solid transparent}
+article.active{border-color:#108470;background:#ecfaf5}
+article button{flex:1;text-align:left;font-weight:650;border:none;background:transparent}
+small{display:block;color:#566786;font-weight:400;font-size:14px;padding-left:20px}
+h2{font-size:19px;margin-top:22px}select{font-size:14px}output{color:#236a5c}
+@media(max-width:400px){body{padding:12px}main{grid-template-columns:1fr}}
+</style>
+<header>EnzoStudy　/　星球保卫战</header>
+<h1>20 词试听</h1>
+<p>48 kbps MP3 · 点击单词重听。标注自动保存在本机浏览器中。关闭前可导出反馈。</p>
+<details><summary>可选核听记录</summary>
+<p>填写信息后，用游戏语速完整听完每一条，再手动选择“通过”。旧反馈需重新核听。导出仅包含本次页面中符合条件的通过记录，修改核听信息、刷新或关闭前请保存，否则本次待导出的记录会清空。</p>
+<label>核听人 <input id="reviewer"></label>
+<label>设备 <input id="device" placeholder="例如 iPad Air"></label>
+<label>浏览器 <input id="browser" placeholder="名称和版本"></label>
+<label>验收编号 <input id="testId" placeholder="例如 T12-01"></label>
+<button id="evidence">导出核听记录</button><output id="count"></output></details>
+<nav><input type="search" id="search" aria-label="搜索词条" placeholder="搜单词、释义或主题">
+<select id="scope" aria-label="筛选录音"><option value="all">全部词条</option><option value="en">仅英文</option><option value="zh">仅中文</option><option value="todo">未核听</option><option value="exception">需复核或有误</option></select>
+<button id="play">▶ 连续播放</button><button id="stop">停止</button>
+<select aria-label="语速" id="speed"><option value="game">游戏语速</option><option value="normal">原速</option></select>
+<button id="save">导出反馈</button><output id="info"></output></nav>
+<main><section id="en"><h2>英文 · 0.86 倍</h2></section><section id="zh"><h2>中文 · 0.9 倍</h2></section></main>
+<script>
+const rows=/*DATA*/[], byId=id=>document.getElementById(id);
+let audio,idx=-1,continuous=false;
+const cards=[], marks=[], heard=new Map(), reviews=new Map();
+const fields=['reviewer','device','browser','testId'];
+function identity(){
+  const info=Object.fromEntries(fields.map(id=>[id,byId(id).value.trim()]));
+  return Object.values(info).every(Boolean)?info:null;
+}
+function showCount(){
+  byId('count').textContent='可导出 '+reviews.size+' 条';
+}
+fields.forEach(id=>byId(id).oninput=()=>{
+  heard.clear();
+  if(!reviews.size)return;
+  rows.forEach((r,i)=>{
+    if(reviews.has(r.key))marks[i].value='未核听';
+  });
+  reviews.clear();
+  showCount();
+  filter();
+});
+function filter(){
+  const query=byId('search').value.trim().toLowerCase();
+  const scope=byId('scope').value;
+  let visible=0;
+  rows.forEach((r,i)=>{
+    const status=marks[i].selectedIndex;
+    const match=scope==='all'||(scope==='todo' && !status)||(scope==='exception' && status>1)||r.key.startsWith(scope+'-');
+    cards[i].hidden=!(match && (r.text.includes(query)||r.meaning.includes(query)));
+    if(!cards[i].hidden) visible++;
+  });
+  byId('info').textContent='匹配 '+visible+' 条 · 已标注 '+marks.filter(m=>m.selectedIndex).length;
+}
+
+function stop(){
+  if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio=null;}
+  cards[idx]?.classList.remove('active');
+  byId('info').textContent='';
+}
+function play(i){
+  stop();
+  while(i<rows.length && cards[i].hidden)i++;
+  if(i>=rows.length){filter();return;}
+  const r=rows[i];idx=i;
+  cards[i].classList.add('active');
+  byId('info').textContent=(i+1)+' / '+rows.length+'　'+r.text;
+  const clip=audio=new Audio('data:audio/mpeg;base64,'+r.audio);
+  clip.playbackRate=byId('speed').value==='game'?r.rate:1;
+  const listener=identity();
+  clip.onended=()=>{
+    if(listener && clip.playbackRate===r.rate && JSON.stringify(listener)===JSON.stringify(identity())){
+      heard.set(i,listener);
+      if(marks[i].value==='通过' && !reviews.has(r.key)) marks[i].value='未核听';
+    }
+    if(continuous)play(i+1);else stop();
+  };
+  clip.play().catch(()=>{if(audio===clip)byId('info').textContent='请点击词条播放';});
+}
+rows.forEach((r,i)=>{
+  const card=document.createElement('article'),btn=document.createElement('button'),sub=document.createElement('small'),mark=document.createElement('select');
+  btn.textContent='▶ '+r.text;
+  sub.textContent=r.meaning+(r.reason?' · 重点核听':'');
+  btn.append(sub);btn.onclick=()=>{continuous=false;play(i);};
+  mark.setAttribute('aria-label',r.text+' 反馈');
+  for(const s of ['未核听','通过','读音有误','有截断','需复核'])mark.add(new Option(s,s));
+  const cacheKey='enzo-speech-feedback:'+r.key+':'+r.sha256;
+  try{mark.value=localStorage.getItem(cacheKey)||'未核听';}catch{}
+  mark.onchange=()=>{
+    reviews.delete(r.key);
+    if(mark.value==='通过' && heard.has(i)){
+      reviews.set(r.key,{...heard.get(i),reviewedAt:new Date().toISOString(),result:'passed',
+        meaning:r.meaning,spoken:r.spoken,rate:r.rate,audioSha256:r.sha256});
+    }
+    showCount();
+    filter();
+    try{localStorage.setItem(cacheKey,mark.value);}catch{byId('info').textContent='本机未保存，请导出反馈';}
+  };
+  card.append(btn,mark);cards.push(card);marks.push(mark);
+  byId(r.key.startsWith('en')?'en':'zh').append(card);
+});
+byId('search').oninput=byId('scope').onchange=()=>{stop();filter();};
+filter();
+byId('play').onclick=()=>{continuous=true;play(0);};
+byId('stop').onclick=stop;
+byId('speed').onchange=()=>{if(audio)play(idx);};
+function download(result,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+byId('save').onclick=()=>download(rows.map((r,i)=>({word:r.key,sha256:r.sha256,feedback:marks[i].value})),'EnzoStudy-feedback.json');
+byId('evidence').onclick=()=>{
+  if(reviews.size)download({reviews:Object.fromEntries(reviews)},'EnzoStudy-reviews.json');
+  else showCount();
+};
+</script></html>

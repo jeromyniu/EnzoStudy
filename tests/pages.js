@@ -3246,6 +3246,57 @@ async function testPages() {
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
     const game = await visit('starGuard');
+    // 独立时钟模拟超时、迟到事件和取消，不依赖测试机的音频设备。
+    {
+      const request = {text:'山',lang:'zh-CN',rate:.9};
+      function scenario(pitch, fallback) {
+        const log = [], controller = new AbortController();
+        let audio, timeout, reject;
+        class Media {
+          constructor() { audio = this; if (pitch) this[pitch] = false; }
+          play() { return new Promise((_,fail) => { reject = fail; }); }
+          pause() { log.push('pause'); }
+          removeAttribute(name) { log.push(name); }
+          load() { log.push('load'); }
+        }
+        const engine = createGuardVoiceEngine({
+          Audio:Media, setTimeout(fn) { timeout=fn; }, clearTimeout(){}
+        }, (req,e) => { log.push('fallback'); return fallback(e); });
+        engine(request, {signal:controller.signal, started:()=>log.push('started'),
+          done:()=>log.push('done'),fail:()=>log.push('error')});
+        return {audio,timeout,controller,log,reject};
+      }
+      const late = scenario('preservesPitch', e=>e.done());
+      const stale = late.audio.onplaying;
+      check(late.audio.src==='shared/audio/tts/zh-CN/5c71.mp3' && late.audio.preservesPitch &&
+        late.audio.playbackRate===.9, '中文录音路径、音调与倍率');
+      late.timeout();
+      stale();
+      late.reject();
+      await Promise.resolve();
+      check(late.log.join()==='pause,src,load,fallback,done', '超时先释放媒体，迟到开始不能重播');
+      const ok = scenario('webkitPreservesPitch', e=>e.fail());
+      ok.audio.onplaying();
+      ok.timeout();
+      ok.audio.onended();
+      check(ok.audio.webkitPreservesPitch && ok.log.join()==='started,pause,src,load,done',
+        '先开始后超时仍正常结束，兼容前缀音调');
+      for (const fail of [()=>{throw Error('offline');},()=>Promise.reject(Error('offline'))]) {
+        const bad = scenario(null,fail);
+        bad.audio.onerror();
+        await Promise.resolve();
+        check(bad.log.join()==='pause,src,load,fallback,error','回退异常只失败一次');
+      }
+      const cut = scenario(null,e=>e.done());
+      const {onerror,onended,onplaying} = cut.audio;
+      onplaying();
+      cut.controller.abort();
+      onerror();
+      onended();
+      cut.reject();
+      await Promise.resolve();
+      check(cut.log.join()==='started,pause,src,load','中文切题停止后忽略旧回调');
+    }
     const el = id => game.getElementById(id);
     {
       const button = document.createElement('button');
@@ -3508,8 +3559,31 @@ async function testPages() {
     el('start').click();
     check(el('round').textContent.includes('错位复习') && el('cue').textContent === 'ap_le', '下局只补错位');
     leaveBattle();
+    // 只替换媒体设备，通过真实页面、播放器和适配器检查请求与清理。
+    async function withGuardAudio(run) {
+      const original = window.Audio, clips = [];
+      window.Audio = class {
+        play() { clips.push(this); this.onplaying(); return Promise.resolve(); }
+        pause() { this.paused = true; }
+        removeAttribute(name) { if (name === 'src') delete this.src; }
+        load() { this.released = this.paused && !this.src; }
+      };
+      el('sound').click();
+      try { await run(clips); }
+      finally { window.Audio = original; el('sound').click(); }
+    }
     game.querySelector('[data-focus="all"]').click();
-    el('start').click();
+    await withGuardAudio(async clips => {
+      el('start').click();
+      const path = 'shared/audio/tts/en-US/' + el('prompt').textContent + '.mp3';
+      check(clips.length === 1 && clips[0].src === path && clips[0].playbackRate === .86 &&
+        el('keys').inert, '英文出题自动请求对应 MP3 并等待朗读');
+      clips[0].onended();
+      check(!el('keys').inert && clips[0].released, '完成朗读恢复作答');
+      el('voice').click();
+      check(clips.length === 2 && clips[1].src === path, '英文重听使用相同录音');
+      clips[1].onended();
+    });
     check(belowField(), '含义选项在战场下方且高度稳定');
     const meaningWord = el('prompt').textContent;
     const choices = [...game.querySelectorAll('.op-key')];
@@ -3561,8 +3635,15 @@ async function testPages() {
       const wrong = keys.find(b => b.textContent !== answer);
       wrong.click();
       check(el('feedback').textContent === '再试试','认错可补答');
-      keys.find(b => b.textContent === answer).click();
-      check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(answer),'语文击毁显示图文');
+      await withGuardAudio(async clips => {
+        keys.find(b => b.textContent === answer).click();
+        check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(answer),'语文击毁显示图文');
+        const path = 'shared/audio/tts/zh-CN/' + Array.from(answer,c=>c.codePointAt(0).toString(16)).join('-') + '.mp3';
+        check(clips.length === 1 && clips[0].src === path && clips[0].playbackRate === .9,
+          '中文结算请求答案对应的 MP3');
+        await delay(1650);
+        check(clips[0].released && !el('keys').inert, '切题停止未结束的中文录音并恢复答题');
+      });
       leaveBattle();
       check(reportAtBottom() && el('reportRows').textContent.includes(wrong.textContent),'语文错题报告保留误选');
       el('start').click();
