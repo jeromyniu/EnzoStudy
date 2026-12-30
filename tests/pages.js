@@ -3266,6 +3266,44 @@ async function testPages() {
           done:()=>log.push('done'),fail:()=>log.push('error')});
         return {audio,timeout,controller,log,reject};
       }
+      // 模拟 vivo 自动换题时不能播放新媒体元素，且系统没有朗读服务。
+      {
+        const log = [];
+        let source, decode, timeout;
+        const context = {
+          state:'running', currentTime:2,
+          decodeAudioData(bytes, ready) { decode = ready; },
+          createBufferSource() {
+            return source = {playbackRate:{}, connect(){}, disconnect(){},
+              start(time) { log.push(time); }, stop() { log.push('stop'); }};
+          }
+        };
+        const env = {
+          navigator:{userAgent:'Android VivoBrowser/19'},
+          setTimeout(fn) { timeout = fn; }, clearTimeout(){},
+          async fetch(path) { log.push(path); return {ok:true, arrayBuffer:async () => new ArrayBuffer(1)}; }
+        };
+        const engine = createGuardVoiceEngine(env, () => log.push('fallback'), {context:()=>context});
+        const controller = new AbortController();
+        const events = {signal:controller.signal, started:()=>log.push('start'), done:()=>log.push('end')};
+        const first = engine(request, events);
+        await delay(0);
+        decode({duration:1});
+        await first;
+        check(source.playbackRate.value === .9 && log.join() === 'shared/audio/tts/zh-CN/5c71.mp3,2,start',
+          'vivo 使用游戏音频通道朗读中文');
+        controller.abort();
+        check(source.onended === null && log.at(-1) === 'stop', '暂停立即中止朗读');
+        const second = engine({text:'apple',lang:'en-US',rate:.86},
+          {...events, signal:new AbortController().signal});
+        await delay(0);
+        timeout();
+        await second;
+        decode({duration:1});
+        await delay(0);
+        check(log.slice(-2).join() === 'shared/audio/tts/en-US/apple.mp3,fallback' &&
+          log.filter(x=>x==='start').length===1, '解码超时只回退一次，迟到结果不串音');
+      }
       const late = scenario('preservesPitch', e=>e.done());
       const stale = late.audio.onplaying;
       check(late.audio.src==='shared/audio/tts/zh-CN/5c71.mp3' && late.audio.preservesPitch &&

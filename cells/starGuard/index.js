@@ -20,11 +20,12 @@ cells.starGuard = {
     const scene = mountDefenseScene(get('space'));
     const combo = mountComboBadge(get('combo'));
     const music = createGuardMusic(win, get('bgm'), get('music'), audioContext);
+    const voiceOptions = {context:audioContext};
     function syncMusic() {
       music.sync(!paused && running());
     }
     let listening = false;
-    const speaker = createSpeechPlayer(win, {engine:createGuardVoiceEngine(win), onState(state) {
+    const speaker = createSpeechPlayer(win, {engine:createGuardVoiceEngine(win, undefined, voiceOptions), onState(state) {
       music.duck(state === 'loading' || state === 'playing');
       if (listening && ['done','empty','error','unsupported'].includes(state)) {
         endListening();
