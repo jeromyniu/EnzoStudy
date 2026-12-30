@@ -485,15 +485,21 @@ cells.starGuard = {
         }
         qaTurn.settle(sound, hp > 0);
       }
+      const example = card.chinese && guardChineseExamples[card.solution];
       if (card.chinese) {
         get('cue').hidden = false;
-        get('cue').textContent = card.hint;
-        if (sound) speaker.play({text:card.solution, lang:'zh-CN', rate:.9});
+        get('cue').textContent = card.hint + (example ? ' · ' + example.word : '');
+        const text = example ? card.solution + '，' + example.word + '。' : card.solution;
+        if (sound) speaker.play({text, lang:'zh-CN', rate:.9});
       }
       if (bothMissed) partner = null;
       hud(hp - before);
       length = paired ? (success ? 420 : 520) : success ? (hp > before ? 1100 : 640) : 1700;
-      if (card.chinese) length = Math.max(length,1500);
+      if (card.chinese) {
+        // 连读时给媒体启动和 0.9 倍速播放留足时间。
+        length = Math.max(length,1500);
+        if (example && sound) length = Math.max(length, Math.ceil(example.ms / .9) + 350);
+      }
       offset = 0;
       startClock();
     }

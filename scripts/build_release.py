@@ -108,7 +108,7 @@ def site_digest(directory):
     return digest.hexdigest()[:20]
 
 
-def validate_qa_audio(site):
+def validate_guard_audio(site):
     base = site / "cells/starGuard"
     folder = base / "audio/qa"
     check_tree(base / "audio")
@@ -116,6 +116,24 @@ def validate_qa_audio(site):
         code = (base / filename).read_text(encoding="utf-8")
         data = code.split("const " + name + " = ", 1)[1]
         return json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(data)[0]
+    examples = table("voice.js", "guardChineseExamples")
+    characters = set()
+    topics = (base / "chinese.js").read_text(encoding="utf-8").split("const guardChineseTopics = {", 1)[1].split("};", 1)[0]
+    for line in re.findall(r":'([^']+)'", topics):
+        characters.update(w for w in re.findall("[一-龥]+", line) if len(w) == 1)
+    if not characters or set(examples) != characters:
+        raise ValueError("组词录音与单字不一致")
+    directory = base / "audio/examples"
+    if set(directory.iterdir()) != {directory / f"{ord(c):x}.mp3" for c in characters}:
+        raise ValueError("组词录音文件集合不一致")
+    for c, clip in examples.items():
+        if not re.fullmatch("[一-龥]{2}", clip["word"]) or c not in clip["word"]:
+            raise ValueError(f"组词与单字不符 {c}")
+        path = directory / f"{ord(c):x}.mp3"
+        data = path.read_bytes()
+        check_frames(data, path)
+        if len(data)//6 != clip["ms"] or hashlib.sha256(data).hexdigest() != clip["sha256"]:
+            raise ValueError(f"组词录音时长或摘要不符 {c}")
     rows = table("qa.js", "guardQaRows")
     clips = table("qaAudio.js", "guardQaAudio")
     expected = {text for row in rows for text in (row[3], row[6])}
@@ -140,7 +158,7 @@ def stage_site(staged):
     """Copy the website for local regression or release, without publishing it."""
     staged.mkdir()
     check_tree(ROOT / BASE)
-    validate_qa_audio(ROOT)
+    validate_guard_audio(ROOT)
     for name in SITE_ENTRIES:
         source = ROOT / name
         if source.is_dir():
@@ -149,7 +167,7 @@ def stage_site(staged):
         else:
             shutil.copy2(source, staged / name)
     validate_site(staged)
-    validate_qa_audio(staged)
+    validate_guard_audio(staged)
 
 
 def build_release(output):

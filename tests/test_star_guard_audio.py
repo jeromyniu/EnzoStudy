@@ -43,11 +43,21 @@ class SpeechTests(unittest.TestCase):
     def verify(self):
         validate_speech(self.root,self.root,pilot=True)
 
+    def test_example_audio(self):
+        path = self.root/'cells/starGuard/audio/examples/5c71.mp3'
+        data = path.read_bytes()
+        path.write_bytes(data[:-1] + bytes([data[-1]^1]))
+        with self.assertRaisesRegex(ValueError, '组词录音时长或摘要'):
+            build_release.validate_guard_audio(self.root)
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, '组词录音文件集合'):
+            build_release.validate_guard_audio(self.root)
+
     def test_qa_audio(self):
         folder = self.root/'cells/starGuard/audio/qa'
         clip = folder/'qa00.mp3'
         original = clip.read_bytes()
-        check = lambda: build_release.validate_qa_audio(self.root)
+        check = lambda: build_release.validate_guard_audio(self.root)
         check()
         clip.unlink()
         with self.assertRaises(FileNotFoundError):

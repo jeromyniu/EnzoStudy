@@ -187,3 +187,9 @@ python3 -B tests/preview_speech.py --full --site "$HOME/Desktop/EnzoStudy-local-
   cat "$log"
 )
 ```
+
+## 看图识字的单字组词
+
+单字题结算时显示“山 · 高山”，有声时以 0.9 倍速播放“山，高山。”。双字题沿用单词录音。例词只用于反馈，不进入抽题、判分或复习记录。原有 144 条中文录音继续保留。
+
+48 个单字各配一条连读录音。新增或替换时，在工程外用 edge-tts 的 zh-CN-XiaoxiaoNeural、默认语速，按“单字，例词。”合成一整条原生 48 kbps MP3。核对图意、单字读音和词尾后，以单字的小写十六进制码点命名，放入 cells/starGuard/audio/examples/。同步更新 cells/starGuard/voice.js 中 guardChineseExamples 的 word、ms 和 sha256。题量变化时同步 tests/check_guard_cards.js。打包校验覆盖单字集合、例词是否含目标字、文件集合、音频帧、时长及摘要。

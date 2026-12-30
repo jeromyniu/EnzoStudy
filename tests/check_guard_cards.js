@@ -10,6 +10,16 @@ const expected = process.argv.includes('--stdin')
       ['-B','-c','import json, speech_assets; print(json.dumps(list(speech_assets.catalog().values())))'],
       {cwd:__dirname+'/../scripts',encoding:'utf8'}));
 assert.ok(Array.isArray(expected) && expected.length,'empty catalog');
+const examples = vm.runInContext('guardChineseExamples',ctx);
+assert.equal(Object.keys(examples).length,48);
+for (const [lang,word] of expected) {
+  if (lang !== 'zh-CN') continue;
+  if (word.length !== 1) { assert.equal(examples[word],undefined); continue; }
+  const example = examples[word].word;
+  assert.ok(example.includes(word) && example.length === 2);
+  assert.equal(ctx.guardVoicePath(lang,word+'，'+example+'。'),
+    'cells/starGuard/audio/examples/'+word.codePointAt(0).toString(16)+'.mp3');
+}
 const clips = vm.runInContext('guardQaAudio',ctx);
 const sentences = new Set();
 const ids = new Set(), prompts = new Set();
