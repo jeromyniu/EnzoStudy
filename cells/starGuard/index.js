@@ -33,7 +33,10 @@ cells.starGuard = {
       if (!qaTurn) return;
       qaTurn.close();
       qaTurn = null;
-      guard.classList.remove('qa','qa-compact');
+      guard.classList.remove('qa','qa-compact','qa-narrow');
+      get('prepScene').setAttribute('hidden','');
+      get('prepScene').replaceChildren();
+      delete get('space').dataset.qaId;
       drawQaPicture(get('space'),null);
       get('round').style.removeProperty('font-size');
       get('round').removeAttribute('aria-label');
@@ -47,7 +50,9 @@ cells.starGuard = {
       layoutQaHud(guard,get,text,hits,hp);
     }
     function beginQa() {
+      get('space').dataset.qaId = card.id;
       drawQaPicture(get('space'),card.picture);
+      const demo = drawGuardPrep(get('prepScene'),card.prep);
       for (const [i,button] of qaButtons().entries()) {
         button.dataset.symbol = card.symbols[i];
         button.textContent = card.labels[i];
@@ -56,7 +61,7 @@ cells.starGuard = {
         button.removeAttribute('data-result');
       }
       const turn = qaTurn = createQaTurn(win,card,{
-        duck:active => music.duck(active), syncVoice, voiceOptions,
+        duck:active => music.duck(active), syncVoice, voiceOptions, demo,
         beginDrop:() => { if (turn === qaTurn && !paused && phase === 'fall') startClock(); },
         advance() {
           if (turn !== qaTurn || paused || !running()) return;
@@ -149,11 +154,17 @@ cells.starGuard = {
       get('feedback').toggleAttribute('data-wrong', retry);
       get('feedback').textContent = text;
     }
+    function resizeScene() {
+      scene.resize();
+      if (running() && card.prep)
+        scene.positionPicture(get('prepScene'),lane,guard.querySelector('.hud').offsetHeight);
+    }
     function draw() {
       const delta = offset + clock.elapsed;
       const underway = phase === 'fall' ? delta : 0;
       const moving = underway || (phase === 'hit' ? delta : 0);
-      scene.draw({prompt: running() ? card.icon || card.prompt : '', lane, hp, maxHp, paired,
+      scene.draw({prompt: running() ? (card.prep ? '?' : card.icon || card.prompt) : '', lane, hp, maxHp, paired,
+        sidePicture: !!card?.prep,
         partner: running() && partner && otherAge >= 0 ? partner.prompt : '',
         fall: (age + underway) / duration, partnerFall: Math.min(1, (otherAge + moving) / otherDuration),
         effect: phase, progress: delta / length});
@@ -248,7 +259,8 @@ cells.starGuard = {
       [card, partner] = pending || nextWave();
       pending = null;
       paired = !!partner;
-      lane = paired ? -1 : shuffleExerciseItems([-1,-.5,0,.5,1])[0];
+      // 介词题只从两侧入场，整题锁定一侧，重听、恢复和旋转屏幕都不重新抽轨道。
+      lane = paired ? -1 : shuffleExerciseItems(card.prep ? [-1,1] : [-1,-.5,0,.5,1])[0];
       duration = otherDuration = pace + (card.extraTime || 0);
       age = otherAge = 0;
       beginFall();
@@ -311,8 +323,12 @@ cells.starGuard = {
       get('keys').dataset.lesson = card.kind || '';
       get('keys').style.setProperty('--choices', card.symbols.length);
       updateCue();
-      scene.resize();
+      const picture = get('prepScene');
+      picture.toggleAttribute('hidden',!card.prep);
+      // 静态构图裁掉两侧空白，运动题保留完整的起终点。
+      if (card.prep) picture.setAttribute('viewBox', /[AB]$/.test(card.prep) ? '20 0 240 116' : '0 0 280 116');
       hud();
+      resizeScene();
       if (card.qa) return beginQa();
       if (card.speech && sound) listen();
       else {
@@ -504,7 +520,7 @@ cells.starGuard = {
       get('panel').hidden = true;
       get('pause').disabled = false;
       get('play').inert = false;
-      scene.resize();
+      resizeScene();
       if (!paused) remaining = gameLimit;
       gameClock.start(remaining);
       if (paused) {
@@ -661,7 +677,13 @@ cells.starGuard = {
     win.document.addEventListener('visibilitychange', () => { if (win.document.hidden) pause(); });
     win.addEventListener('pagehide', pause);
     win.document.fonts?.ready.then(() => { if (qaTurn) qaHud(); });
-    new win.ResizeObserver(() => { scene.resize(); draw(); if (qaTurn) qaHud(); }).observe(get('space'));
+    const layout = new win.ResizeObserver(() => {
+      if (qaTurn) qaHud();
+      resizeScene();
+      draw();
+    });
+    layout.observe(get('battlefield'));
+    layout.observe(get('space'));
     menu();
     return {onKeyDown(event) {
       if (event.key === 'Tab' && running()) {

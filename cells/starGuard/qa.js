@@ -107,7 +107,41 @@ const guardQaRows = [
   ["advStory03", "duck duck fish", 1, "One duck leaves. How many animals now?", "2", "1", "Two animals are left."],
   ["advStory04", "duck duck fish", 1, "One duck leaves. How many ducks now?", "1", "2", "One duck is left."],
   ["advStory05", "book ball", 1, "I can take one toy, but no books. Which?", "ball", "book", "I can take the ball."],
-  ["advStory06", "book ball", 1, "I can't take toys. What can I read?", "book", "ball", "I can read the book."]
+  ["advStory06", "book ball", 1, "I can't take toys. What can I read?", "book", "ball", "I can read the book."],
+  ["prepIn01", "basketA", 1, "Which animal is in the basket?", "cat", "dog", "The cat is in the basket."],
+  ["prepIn02", "basketB", 1, "Which animal is in the basket?", "dog", "cat", "The dog is in the basket."],
+  ["prepOn01", "tableA", 1, "Which animal is on the table?", "dog", "cat", "The dog is on the table."],
+  ["prepOn02", "tableB", 1, "Which animal is on the table?", "cat", "dog", "The cat is on the table."],
+  ["prepUnder01", "tableA", 1, "Which animal is under the table?", "cat", "dog", "The cat is under the table."],
+  ["prepUnder02", "tableB", 1, "Which animal is under the table?", "dog", "cat", "The dog is under the table."],
+  ["prepBehind01", "treeA", 1, "Which animal is behind the tree?", "rabbit", "cat", "The rabbit is behind the tree."],
+  ["prepBehind02", "treeB", 1, "Which animal is behind the tree?", "cat", "rabbit", "The cat is behind the tree."],
+  ["prepBeside01", "chairA", 1, "Which animal is beside the chair?", "dog", "cat", "The dog is beside the chair."],
+  ["prepBeside02", "chairB", 1, "Which animal is beside the chair?", "cat", "dog", "The cat is beside the chair."],
+  ["prepAbove01", "lineA", 1, "Which shape is above the line?", "star", "moon", "The star is above the line."],
+  ["prepAbove02", "lineB", 1, "Which shape is above the line?", "moon", "star", "The moon is above the line."],
+  ["prepBelow01", "lineA", 1, "Which shape is below the line?", "moon", "star", "The moon is below the line."],
+  ["prepBelow02", "lineB", 1, "Which shape is below the line?", "star", "moon", "The star is below the line."],
+  ["prepBetween01", "boxesA", 1, "Which animal is between the boxes?", "duck", "frog", "The duck is between the boxes."],
+  ["prepBetween02", "boxesB", 1, "Which animal is between the boxes?", "frog", "duck", "The frog is between the boxes."],
+  ["prepAmong01", "flowersA", 1, "Which animal is among the flowers?", "rabbit", "cat", "The rabbit is among the flowers."],
+  ["prepAmong02", "flowersB", 1, "Which animal is among the flowers?", "cat", "rabbit", "The cat is among the flowers."],
+  ["prepAround01", "starsA", 1, "Are the stars around the moon?", "Yes", "No", "Yes, they are around the moon."],
+  ["prepAround02", "starsB", 1, "Are the stars around the moon?", "No", "Yes", "No, they are on one side of the moon."],
+  ["prepInto01", "ballEnter", 1, "Does the ball roll into the box?", "Yes", "No", "Yes, it rolls into the box."],
+  ["prepInto02", "ballExit", 1, "Does the ball roll into the box?", "No", "Yes", "No, it rolls out of the box."],
+  ["prepOutOf01", "ballEnter", 1, "Does the ball roll out of the box?", "No", "Yes", "No, it rolls into the box."],
+  ["prepOutOf02", "ballExit", 1, "Does the ball roll out of the box?", "Yes", "No", "Yes, it rolls out of the box."],
+  ["prepTowards01", "far", 1, "Does the ball roll towards the box?", "No", "Yes", "No, it rolls away from the box."],
+  ["prepTowards02", "near", 1, "Does the ball roll towards the box?", "Yes", "No", "Yes, it rolls towards the box."],
+  ["prepAwayFrom01", "far", 1, "Does the ball roll away from the box?", "Yes", "No", "Yes, it rolls away from the box."],
+  ["prepAwayFrom02", "near", 1, "Does the ball roll away from the box?", "No", "Yes", "No, it rolls towards the box."],
+  ["prepOver01", "gateIn", 1, "Does the bird fly over the gate?", "No", "Yes", "No, it flies through the gate."],
+  ["prepOver02", "gateOver", 1, "Does the bird fly over the gate?", "Yes", "No", "Yes, it flies over the gate."],
+  ["prepThrough01", "gateIn", 1, "Does the bird fly through the gate?", "Yes", "No", "Yes, it flies through the gate."],
+  ["prepThrough02", "gateOver", 1, "Does the bird fly through the gate?", "No", "Yes", "No, it flies over the gate."],
+  ["prepAcross01", "along", 1, "Does the duck swim across the river?", "No", "Yes", "No, it swims along the river."],
+  ["prepAcross02", "across", 1, "Does the duck swim across the river?", "Yes", "No", "Yes, it swims across the river."]
 ];
 
 // 方位图和纯色圆形固定绘制，避免系统表情更换配色或物体位置。
@@ -160,8 +194,10 @@ function guardQaDeck(words, review = []) {
     const [id,word,count,speech,correctKey,other,solution] = pool.get(prompt);
     const symbols = shuffleExerciseItems([correctKey,other]);
     const picture = id.startsWith('pos') || id.startsWith('col') ? word : null;
-    const icon = positions[word] || word.split(' ').map(key => icons.get(key)).join('').repeat(count);
-    return [{qa:true, picture, id, kind:'问答', prompt, icon,
+    const prep = id.startsWith('prep') ? word : null;
+    if (prep && !Object.hasOwn(guardPrepScenes,prep)) throw new Error('未知介词场景 ' + prep);
+    const icon = prep ? guardPrepScenes[prep] : positions[word] || word.split(' ').map(key => icons.get(key)).join('').repeat(count);
+    return [{qa:true, picture, prep, id, kind:'问答', prompt, icon,
       reportPrompt:icon + ' · ' + speech,
       speech, solution, correctKey, symbols, labels:symbols.map(describe), describe,
       instruction:'听问题，选答案', hint:'看看正确答案',
@@ -170,12 +206,65 @@ function guardQaDeck(words, review = []) {
 }
 
 // 每题独立持有播放器和延时任务。旧任务取消后不能再放行下落或结算。
-function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOptions}) {
+function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOptions, demo}) {
   const clips = new Map(guardQaAudio.map(row => [row.text,row]));
   const path = text => 'cells/starGuard/audio/qa/' + clips.get(text).id + '.mp3';
   let preload, pending, timer, timeout, suspended = false, closed = false;
   let stage = 'first', resumeStage, remaining, deadline, answerAt, pauseAt;
   let animDone = false, answered = false;
+  // 演示独立于命中/撞击动画。首读与首演均结束后才放行一次。
+  let dropped = false, demoDone = !demo, frame, demoTimer, demoStart, demoElapsed = 0;
+  let still = false, generation = 0;
+  function dropWhenReady() {
+    if (stage !== 'fall' || !demoDone || suspended || closed || answered || dropped) return;
+    dropped = true;
+    beginDrop();
+    syncVoice();
+  }
+  function stopDemo() {
+    generation++;
+    if (frame != null) win.cancelAnimationFrame(frame);
+    win.clearTimeout(demoTimer);
+    frame = null;
+  }
+  function runDemo() {
+    stopDemo();
+    const token = generation;
+    demoStart = win.performance.now();
+    const duration = still ? 1200 : 1800;
+    function current() {
+      return token === generation && !closed && !suspended && !answered;
+    }
+    function finishDemo() {
+      if (!current()) return;
+      stopDemo();
+      demo(1);
+      demoDone = true;
+      dropWhenReady();
+    }
+    function tick() {
+      if (!current()) return;
+      const ms = demoElapsed + win.performance.now() - demoStart;
+      if (ms >= duration) return finishDemo();
+      demo(still ? 1 : Math.max(0,Math.min(1,(ms-300)/1200)));
+      frame = win.requestAnimationFrame(tick);
+    }
+    // 浏览器可能合并或推迟帧回调，保留独立的结束定时器。
+    demoTimer = win.setTimeout(finishDemo, Math.ceil(duration-demoElapsed));
+    tick();
+  }
+  function showSteps() {
+    if (!demo || answered) return;
+    if (dropped) {
+      stopDemo();
+      demo(1);
+    } else if (!still) {
+      still = true;
+      demoDone = false;
+      demoElapsed = 0;
+      runDemo();
+    }
+  }
   const engine = createGuardVoiceEngine(win, undefined, {
     ...voiceOptions, startTimeout:2000, path,
     take(src) {
@@ -199,6 +288,7 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
   }
   function close() {
     closed = true;
+    stopDemo();
     cancel();
     if (preload) {
       preload.removeAttribute('src');
@@ -238,9 +328,9 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
   function complete(ok) {
     cancel();
     if (!answered) {
-      const first = stage === 'first';
+      if (!ok) showSteps();
       stage = 'fall';
-      if (first) beginDrop();
+      dropWhenReady();
       syncVoice();
     } else if (!ok) silentAnswer();
     else if (stage === 'answer') wait('window',800);
@@ -248,21 +338,31 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
   }
   return {
     start(sound) {
+      if (demo) {
+        still = !sound || win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        runDemo();
+      }
       if (!sound) return complete(false);
       if (win.Audio) {
         try { preload = new win.Audio(path(card.solution)); } catch { /* 播放时再加载 */ }
       }
       play('first');
     },
-    get available() { return !closed && !suspended && (stage === 'fall' || stage === 'window'); },
+    get available() { return !closed && !suspended && ((stage === 'fall' && dropped) || stage === 'window'); },
     replay() {
       if (!this.available) return;
       win.clearTimeout(timer);
+      if (!answered && demo && !still) {
+        demoElapsed = 0;
+        runDemo();
+      }
       play(answered ? 'repeat-answer' : 'repeat-question');
     },
     settle(sound, alive) {
       cancel();
       answered = true;
+      stopDemo();
+      demo?.(1);
       answerAt = performance.now();
       if (!alive) { stage = 'done'; syncVoice(); }
       else if (sound) play('answer');
@@ -272,7 +372,12 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
     pause() {
       suspended = true;
       pauseAt = performance.now();
-      remaining = deadline - pauseAt;
+      if (frame != null) {
+        demoElapsed += win.performance.now() - demoStart;
+        stopDemo();
+        if (dropped) demo(1);
+      }
+      if (stage === 'minimum') remaining = deadline - pauseAt;
       resumeStage = stage;
       cancel();
       syncVoice();
@@ -280,7 +385,14 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
     resume(sound, restart) {
       suspended = false;
       if (answered) answerAt += performance.now() - pauseAt;
-      if (!animDone && resumeStage !== 'first') restart();
+      if (!answered && !dropped) {
+        if (!sound) showSteps();
+        if (!demoDone && frame == null) runDemo();
+        if (resumeStage === 'first' && sound) play('first');
+        else { stage = 'fall'; dropWhenReady(); syncVoice(); }
+        return;
+      }
+      if (!animDone) restart();
       if (resumeStage === 'window' || resumeStage === 'done') {
         stage = 'done';
         return check();
@@ -296,13 +408,14 @@ function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOpti
     mute() {
       if (suspended || closed) return;
       if (pending || stage === 'window') complete(false);
+      else showSteps();
       syncVoice();
     },
     close
   };
 }
 
-// 利用实际排版测量，避免字体切换或小屏时遮挡战场。
+// 统一按可用宽度切换问答布局，避免相邻题目因句长不同发生跳动。
 function layoutQaHud(guard, get, text, hits, hp) {
   const hud = guard.querySelector('.hud');
   const css = getComputedStyle(hud);
@@ -313,22 +426,8 @@ function layoutQaHud(guard, get, text, hits, hp) {
   get('life').dataset.count = '♥ ' + hp;
   get('score').hidden = compact;
   get('score').textContent = (compact ? '★ ' : '★ 击落 ') + hits;
+  guard.classList.toggle('qa-narrow', width < 380);
   const label = get('round');
   label.setAttribute('aria-label',text);
   label.textContent = text;
-  for (const size of [16,15,14]) {
-    label.style.fontSize = size + 'px';
-    if (label.scrollHeight <= 40) return;
-  }
-  const units = text.split(' ');
-  while (units.length > 1) {
-    units.pop();
-    label.textContent = units.join(' ') + '…';
-    if (label.scrollHeight <= 40) return;
-  }
-  const chars = Array.from(units[0]);
-  while (chars.length && label.scrollHeight > 40) {
-    chars.pop();
-    label.textContent = chars.join('') + '…';
-  }
 }

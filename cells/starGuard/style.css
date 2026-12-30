@@ -274,7 +274,7 @@
   #play[data-type="chinese"] #cue { grid-area:2/1; }
 }
 
-/* 正文只占原波次位置，给生命、时间和暂停留出固定宽度。 */
+/* 生命、时间和暂停保留固定宽度。 */
 .guard.qa .hud > * { flex:none; font-size:14px; }
 .guard.qa #life { width:48px; gap:2px; }
 .guard.qa #life i { width:10px; }
@@ -282,7 +282,7 @@
 .guard.qa #score { width:96px; white-space:nowrap; }
 .guard.qa #pause { width:44px; font-size:21px; }
 .guard.qa #round {
-  flex:1 1 0; min-width:0; margin:0; text-align:center; text-wrap:wrap;
+  flex:1 1 0; min-width:0; margin:0; font-size:clamp(14px,2.5cqw,16px); text-align:center; text-wrap:wrap;
   line-height:20px; max-height:40px; overflow:hidden; overflow-wrap:anywhere;
 }
 .guard.qa-compact .hud { gap:4px; }
@@ -311,4 +311,20 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .guard.qa [data-answer-shake] { animation:none; }
+}
+
+/* 题干留在原顶栏。极窄屏把生命与倒计时排在同一列。 */
+.guard.qa-narrow .hud {
+  display:grid; grid-template-columns:40px minmax(0,1fr) 44px;
+  grid-template-rows:1fr 1fr; gap:0 4px; justify-items:center;
+}
+.guard.qa-narrow #life { grid-area:1/1; justify-content:center; }
+.guard.qa-narrow #gameTime { grid-area:2/1; }
+.guard.qa-narrow #round { grid-area:1/2/3/3; width:100%; font-size:14px; }
+.guard.qa-narrow #pause { grid-area:1/3/3/4; }
+#prepScene {
+  position:absolute; pointer-events:none; border-radius:14px;
+  background:var(--blue-50); stroke:var(--blue-900);
+  stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round;
+  box-shadow:0 4px 0 var(--blue-400);
 }

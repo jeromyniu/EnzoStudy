@@ -73,16 +73,42 @@ function mountDefenseScene(svg) {
     transform('moon', move(w * .88, h * .42));
     transform('terrain', move(0,h-82) + ' scale(' + w / 1000 + ' 1)');
   }
-  function draw({prompt, partner, lane, paired, fall, partnerFall = fall, effect, progress, hp, maxHp}) {
+  // 侧图与飞碟共用原画幅。窄屏只缩小带问号的飞碟，保留原来的炮台和纵向路程。
+  const halfShip = 93;
+  const sideScale = () => Math.min(unit, w / 760);
+  const heightAt = fraction => 44 + 50 * unit + (h - 76 - 123 * unit) * fraction;
+  const distance = (scale,fall) => (w * .44 - halfShip * scale) * (1 - fall ** 3);
+  function positionPicture(picture, lane, headerHeight) {
+    if (!w || !h) return;
+    const scale = sideScale(), margin = w * .04;
+    // 前段飞碟始终在图的另一侧，之后飞碟顶部已低于图底。矮屏按整条轨迹留空间。
+    const top = headerHeight + 8;
+    const view = picture.viewBox.baseVal;
+    const ratio = view.width / view.height;
+    let width = 0, bottom = top;
+    // 比较不同下落进度处的可用矩形，优先保留较大的题图。
+    for (const until of [.48, .6, .75, 1]) {
+      const limit = until === 1 ? h - 54 : heightAt(until) - 50 * scale - 10;
+      const room = w / 2 + distance(scale,until) - halfShip * scale - margin - 10;
+      const size = Math.min(room, (limit-top)*ratio);
+      if (size > width) {
+        width = size;
+        bottom = limit;
+      }
+    }
+    width = Math.min(width,200 * ratio);
+    const height = width / ratio;
+    picture.style.width = width + 'px';
+    picture.style.height = height + 'px';
+    picture.style.top = (top + (bottom-top-height)/2) + 'px';
+    picture.style.left = (lane < 0 ? w-margin-width : margin) + 'px';
+  }
+  function draw({prompt, partner, lane, paired, sidePicture, fall, partnerFall = fall, effect, progress, hp, maxHp}) {
     if (!w || !h) return;
     const cx = w / 2, cy = h - 32;
     // 左右各留画幅的 6%。每架飞碟按半宽 93（含描边和间隔）预留位置。
-    const halfField = cx - w * .06;
-    const halfShip = 93;
-    const scale = paired ? Math.min(unit, halfField / (2 * halfShip)) : unit;
-    const reach = halfField - halfShip * scale;
-    const x = cx + lane * (paired ? Math.min(reach, w / 4, 240) : reach * (1 - fall ** 3));
-    const heightAt = fraction => 44 + 50 * unit + (cy - 44 - 123 * unit) * fraction;
+    const scale = paired ? Math.min(unit,w * .44 / (2 * halfShip)) : sidePicture ? sideScale() : unit;
+    const x = cx + lane * (paired ? Math.min(distance(scale,0), w / 4, 240) : distance(scale,fall));
     const y = heightAt(fall);
     const angle = Math.atan2(x-cx,cy-y) * 180 / Math.PI;
     const hit = effect === 'hit', crash = effect === 'crash';
@@ -126,7 +152,7 @@ function mountDefenseScene(svg) {
     }
     tick();
   }
-  return {resize, draw, run, stop};
+  return {resize, positionPicture, draw, run, stop};
 }
 
 // 连击徽章独立播放 900ms，弹出、停留、上浮淡出。取消时回到透明状态。

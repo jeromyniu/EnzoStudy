@@ -2,7 +2,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const source = name => fs.readFileSync(__dirname + '/../cells/starGuard/' + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice','english','chinese','qaAudio','qa','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice','english','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
 const expected = process.argv.includes('--stdin')
   ? JSON.parse(fs.readFileSync(0,'utf8'))
@@ -15,7 +15,7 @@ const sentences = new Set();
 const ids = new Set(), prompts = new Set();
 const focus = 'qa';
 const drawQa = decks[1].create({focus});
-const allQa = Array.from({length:108},() => drawQa()[0]);
+const allQa = Array.from({length:142},() => drawQa()[0]);
 for (const card of allQa) {
   assert.equal(card.kind,'问答');
   assert.ok(!ids.has(card.id) && !prompts.has(card.prompt),card.id);
@@ -31,6 +31,17 @@ for (const card of allQa) {
 }
 assert.notEqual(drawQa()[0].prompt,allQa.at(-1).prompt);
 assert.equal(allQa.filter(card=>card.id.startsWith('adv')).length,48);
+const prep = allQa.filter(card=>card.prep);
+assert.equal(prep.length,34);
+assert.equal(new Set(prep.map(c=>c.prep)).size,24);
+assert.equal(new Set(prep.map(c=>c.reportPrompt)).size,34);
+for (const card of prep) {
+  const pair = prep.filter(c=>c.speech===card.speech);
+  assert.equal(pair.length,2);
+  assert.notEqual(pair[0].prep,pair[1].prep);
+  assert.notEqual(pair[0].correctKey,pair[1].correctKey);
+}
+assert.equal(decks[1].create({focus,review:[prep[1].prompt]})()[0].id,prep[1].id);
 const oldKeys = ['听问答 advStory03 · 1 × duck duck fish · One duck leaves. How many animals now?',
                  '听问答 num01 · 3 × fish · How many fish do you see?'];
 const priority = decks[1].create({focus,review:['apple',...oldKeys]});
@@ -55,7 +66,7 @@ const combined = decks[1].create({focus:'all',review:oldKeys,
 const counts = {'单词含义':0,'拼写':0,'问答':0};
 const kinds = [];
 const seenQa = new Set();
-for (let i=0; i<324; i++) {
+for (let i=0; i<426; i++) {
   const batch = combined();
   assert.equal(batch.length,1);
   const [card] = batch;
@@ -67,9 +78,9 @@ for (let i=0; i<324; i++) {
   if (card.qa) seenQa.add(card.id);
   if (card.holes) card.complete(true,card.holes.map(j=>card.solution[j]).join(''));
 }
-assert.equal(seenQa.size,108);
+assert.equal(seenQa.size,142);
 assert.equal(kinds[0],kinds[1]);
-assert.equal(group,54);
+assert.equal(group,71);
 ctx.shuffleExerciseItems = originalShuffle;
 console.log('English mix',counts);
 for (const focus of ['meaning','spelling','zh']) {

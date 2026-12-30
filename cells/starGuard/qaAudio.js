@@ -1366,5 +1366,413 @@ const guardQaAudio = [
     "sha256": "f7bec0271c9ddd33c6047d9d57ebcc90ec4c180db5b900f2b7dd5724241717f7",
     "voice": "en-US-AriaNeural",
     "rate": "-12%"
+  },
+  {
+    "id": "qa171",
+    "text": "Which animal is in the basket?",
+    "ms": 2928,
+    "sha256": "fa166114c715236f34c3c94d50efb2bf72c0f04b1a61b372e0bf1ed7fa10bb23",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa172",
+    "text": "The cat is in the basket.",
+    "ms": 2808,
+    "sha256": "b404ffd39ea31381468673a55c42afb6e2e2fe0c8f52d9cd2db242f857e5e70d",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa173",
+    "text": "The dog is in the basket.",
+    "ms": 2760,
+    "sha256": "223ba2f8108c838bccbca2010fb841e0294fc423ae9af45dd94d66b4eb403dd8",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa174",
+    "text": "Which animal is on the table?",
+    "ms": 2808,
+    "sha256": "9e39370900d6a22c7167e9cb8fcc9ab6fe0f8b74f9d0479bc4fa292ab06cfe70",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa175",
+    "text": "The dog is on the table.",
+    "ms": 2640,
+    "sha256": "6289a06a101debbc6e3e13c21e25d791e9b722cabec8c50a12b6160f85c2fc8c",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa176",
+    "text": "The cat is on the table.",
+    "ms": 2640,
+    "sha256": "d19ba937cfd79324b8a2d7fbc0fab45ed188d51e9e59762f0cab52ee0edb0ad8",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa177",
+    "text": "Which animal is under the table?",
+    "ms": 2976,
+    "sha256": "c9dc2a93b08371123f363dac8772a2545e2af3cd0c018617664c2caf138d5872",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa178",
+    "text": "The cat is under the table.",
+    "ms": 2856,
+    "sha256": "0dbdcf0188c3e0f55ac2483edeb4fccffb789df225ec5ba4d08a1658fa841e83",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa179",
+    "text": "The dog is under the table.",
+    "ms": 2784,
+    "sha256": "60b642253a16ddd0aa657d9515322a3918a70f4bcf39735740a080d3d675abba",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa180",
+    "text": "Which animal is behind the tree?",
+    "ms": 3072,
+    "sha256": "bbe7cdcbd10932d37f71606c340be4473f26027830b95f26cc759ff341281a5e",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa181",
+    "text": "The rabbit is behind the tree.",
+    "ms": 2976,
+    "sha256": "e78f08c10c388dff170b6b7311e353fe75d4b007b51241e6700818d50053c3eb",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa182",
+    "text": "The cat is behind the tree.",
+    "ms": 2952,
+    "sha256": "b4b9d7ff22fe4d362aa79af95a452fae965d2ef727cb6a004fd33ee0a1102651",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa183",
+    "text": "Which animal is beside the chair?",
+    "ms": 3048,
+    "sha256": "29084be991dec737d4ab60c34fb9b4f00f3d11376e2493a5737cbd4331efa62a",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa184",
+    "text": "The dog is beside the chair.",
+    "ms": 2880,
+    "sha256": "87defdb5e54ea6da98c4f3c10c5d2b6d0dff0e2a2ddce08ff9ce34854fee2f8d",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa185",
+    "text": "The cat is beside the chair.",
+    "ms": 2928,
+    "sha256": "afd56c66cd2c58e9137dfe66e7ecf3a0542d4a7b89306fd0887199700128e427",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa186",
+    "text": "Which shape is above the line?",
+    "ms": 2808,
+    "sha256": "97028c93c2518bc7d806bf17d608eb4b011b490dff8a4e2299534e586962f6b3",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa187",
+    "text": "The star is above the line.",
+    "ms": 2880,
+    "sha256": "1ad5322e502e4c6b22aeab4b3c42f1d522747a4063abc186004d2c223d0cdb52",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa188",
+    "text": "The moon is above the line.",
+    "ms": 2712,
+    "sha256": "f38ad75aba8b8da429814df9cc998c0db01c2a9e27a8ec6bc3a4cabb35c9fca4",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa189",
+    "text": "Which shape is below the line?",
+    "ms": 2904,
+    "sha256": "b3cfb17f3e1d50dd01abcde52ec66ae85b5d356427b6e91711e9a1f54e3b8dfa",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa190",
+    "text": "The moon is below the line.",
+    "ms": 2784,
+    "sha256": "4040e7469b0be758e31a69a30a334f06e52dc55a59370f2eecffa34c989c5ee9",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa191",
+    "text": "The star is below the line.",
+    "ms": 2952,
+    "sha256": "4172f1876f3cfeb26970ad435ec3bd92c3c0fa0fb1e06ba5ecbc93926507ca98",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa192",
+    "text": "Which animal is between the boxes?",
+    "ms": 3312,
+    "sha256": "2aaca25a7a1e9210b163948ded16054e74fd1230ec4f37090198ccacd9297369",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa193",
+    "text": "The duck is between the boxes.",
+    "ms": 3072,
+    "sha256": "70bb4a97491982ac0defdadd3e3102536da15f69d484523817e018ebeeb5b746",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa194",
+    "text": "The frog is between the boxes.",
+    "ms": 3144,
+    "sha256": "697629e556a29660c254e3548ff33de151ebafe783019d68250bbf19d22c3c53",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa195",
+    "text": "Which animal is among the flowers?",
+    "ms": 3192,
+    "sha256": "c8deb71b5086232d641cca155dd2f0aff4ab36d2971221cb490e466d1eb351fb",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa196",
+    "text": "The rabbit is among the flowers.",
+    "ms": 3120,
+    "sha256": "429581de07776de536a3962229b4aa30372aaf924f1a81bc8b3ee564fc8251b5",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa197",
+    "text": "The cat is among the flowers.",
+    "ms": 3096,
+    "sha256": "5365ab0d854eda1ef686dd98a413fa0356003e45a8721bf57454f6f761cfa6df",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa198",
+    "text": "Are the stars around the moon?",
+    "ms": 2688,
+    "sha256": "82f041742e21ae3c85ce7beb6d24d424d5c940cd93ba9edf08c5ff3f0b5557f0",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa199",
+    "text": "Yes, they are around the moon.",
+    "ms": 3096,
+    "sha256": "50c5e0eec7262b075b6de56bbf76fcc11e38396aa4668b9b5a1e0eb5ac9a0805",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa200",
+    "text": "No, they are on one side of the moon.",
+    "ms": 3552,
+    "sha256": "77101161129669d62701015aafa5fef7a4dd6d1b8b2122dbd06addd1ff74f37d",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa201",
+    "text": "Does the ball roll into the box?",
+    "ms": 3024,
+    "sha256": "b69ab9154a3231d941f5c24959e8ee5a3a605a295d2b4976b8a4bc10714443d7",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa202",
+    "text": "Yes, it rolls into the box.",
+    "ms": 3288,
+    "sha256": "234bf53c9f4a7a3e041e8d478d819df8c49e0e1fa230984a9b1cbe1f9639fb8e",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa203",
+    "text": "No, it rolls out of the box.",
+    "ms": 3384,
+    "sha256": "470fedf3e9ed687da3e39bc354bfb67f5f43474ba677b4c5c797ad55865d276d",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa204",
+    "text": "Does the ball roll out of the box?",
+    "ms": 3192,
+    "sha256": "efa64a150a41d45a9f15b8e048e67163719c512777e9f881f9e1ebdd97b21b1c",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa205",
+    "text": "No, it rolls into the box.",
+    "ms": 3288,
+    "sha256": "d3145299b74e00feeaa07ed21c9bfc0a5f37bf6f2c5ad8c0d98e00c880010b94",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa206",
+    "text": "Yes, it rolls out of the box.",
+    "ms": 3336,
+    "sha256": "4c282c3ee26b1923c77661e36a2c0ab50caa2493c623897a893106e1e75da9f8",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa207",
+    "text": "Does the ball roll towards the box?",
+    "ms": 3264,
+    "sha256": "ae01f08ce8e0494bea5dd60f1c34a88130a78c102344525d36d28156419dfbc8",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa208",
+    "text": "No, it rolls away from the box.",
+    "ms": 3576,
+    "sha256": "dcdd872e673521770ff32c3a26b87f6dd389ede027954172f591b178a915938f",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa209",
+    "text": "Yes, it rolls towards the box.",
+    "ms": 3504,
+    "sha256": "0059b44fce575c407b1fe0004ad8b2e068477ceb178b7623bc293d4d3c31ee8a",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa210",
+    "text": "Does the ball roll away from the box?",
+    "ms": 3336,
+    "sha256": "65ab1f4b6c7877d5cf4e92df988e37115486c6db0409fe9856b232f8aa7b737c",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa211",
+    "text": "Yes, it rolls away from the box.",
+    "ms": 3480,
+    "sha256": "db60138208fa75014287bddc907cdd8d85e03c486ad2f9a28266e9f59c3ee5f1",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa212",
+    "text": "No, it rolls towards the box.",
+    "ms": 3504,
+    "sha256": "ad17c42ce6f322000a215a19be2734c151933d482b9aacc35fe1ce997c699530",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa213",
+    "text": "Does the bird fly over the gate?",
+    "ms": 3024,
+    "sha256": "bb8af88f795e7dd6dfa27f7eea9f172c8851de4202c3f98fe41a0a79d40df30f",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa214",
+    "text": "No, it flies through the gate.",
+    "ms": 3192,
+    "sha256": "61664dea20f2942a4d34a59c335916a11aa38cd57be8111f5e53bc8d517e6bef",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa215",
+    "text": "Yes, it flies over the gate.",
+    "ms": 3264,
+    "sha256": "db11e8b05834c4e556ee0952183f3ac04ac14c781352f44aad45474d2f080e0c",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa216",
+    "text": "Does the bird fly through the gate?",
+    "ms": 2976,
+    "sha256": "e4ff4e2cccd9439a9bdba6c55eabac9dbb685953d6fef54ff7a33a4f4c801aeb",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa217",
+    "text": "Yes, it flies through the gate.",
+    "ms": 3168,
+    "sha256": "f31ed6a2a08a986301f87896347292931abadee52c898b86c5aa5fe59128468a",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa218",
+    "text": "No, it flies over the gate.",
+    "ms": 3192,
+    "sha256": "305cbc30ca1823cf86f61dbf24745be06fedfba8c29d8a65477f2c1fae323c6c",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa219",
+    "text": "Does the duck swim across the river?",
+    "ms": 3168,
+    "sha256": "5336c885444fe5e4b23693a100fb16baf6428a3f65b10b4b4e07438184dc5732",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa220",
+    "text": "No, it swims along the river.",
+    "ms": 3384,
+    "sha256": "e0bc69dad4a8c44471a47015a9c69815e2a2c011710c6881478fc16918199331",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
+  },
+  {
+    "id": "qa221",
+    "text": "Yes, it swims across the river.",
+    "ms": 3480,
+    "sha256": "9504ec113a41e8240e002e7b09de4528aa4e9968d15e8b6a659bf00f71a425bd",
+    "voice": "en-US-AriaNeural",
+    "rate": "-12%"
   }
 ];

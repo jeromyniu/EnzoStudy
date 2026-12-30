@@ -3274,6 +3274,29 @@ async function testPages() {
           }
         }
       }
+      const picture = document.createElementNS(svg.namespaceURI,'svg');
+      picture.style.cssText = 'position:fixed;visibility:hidden';
+      document.body.append(picture);
+      for (const [w,h] of [[320,386],[390,662],[568,210],[844,278],[820,950],[1280,562]]) {
+        svg.style.width = w+'px';
+        svg.style.height = h+'px';
+        scene.resize();
+        for (const lane of [-1,1]) for (const view of ['20 0 240 116','0 0 280 116']) {
+          picture.setAttribute('viewBox',view);
+          const bar = h < 300 ? 44 : 54;
+          scene.positionPicture(picture,lane,bar);
+          const rect = picture.getBoundingClientRect();
+          check(rect.width>150 && rect.top>=bar && rect.bottom<h && rect.left>0 && rect.right<w,
+            '题图在战场内且避开顶栏');
+          for (let step=0;step<=100;step++) {
+            scene.draw({prompt:'?',sidePicture:true,lane,fall:step/100,progress:0});
+            const ship = svg.querySelector('#ship').getBoundingClientRect();
+            check(ship.top>rect.bottom || (lane<0 ? ship.right<rect.left : ship.left>rect.right),
+              '左右轨道全程避开对侧题图');
+          }
+        }
+      }
+      picture.remove();
       svg.remove();
     }
     // 独立时钟模拟超时、迟到事件和取消，不依赖测试机的音频设备。
@@ -3640,21 +3663,95 @@ async function testPages() {
       try { await run(clips); }
       finally { window.Audio = original; el('sound').click(); }
     }
+    // 首读和路线演示有独立时钟，手动送入动画帧，避免依赖测试机帧率。
+    {
+      const card = {speech:'Does the ball roll into the box?',solution:'Yes, it rolls into the box.'};
+      function demoCase(sound, reduced = false) {
+        let now = 0, frame, clip, drops = 0, fraction, restarts = 0;
+        const env = {
+          performance:{now:()=>now}, matchMedia:()=>({matches:reduced}),
+          requestAnimationFrame(fn) { frame=fn; return 1; },
+          cancelAnimationFrame() { frame=null; },
+          setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),
+          Audio:class {
+            play() { clip=this; this.onplaying(); }
+            pause() {}
+            removeAttribute() {}
+            load() {}
+          }
+        };
+        const turn = createQaTurn(env,card,{
+          demo:t=>fraction=t, beginDrop:()=>drops++, advance:()=>{}, syncVoice:()=>{}, duck:()=>{}
+        });
+        turn.start(sound);
+        return {
+          turn, end:()=>clip.onended(), resume:()=>turn.resume(sound,()=>restarts++),
+          tick(ms) { now+=ms; frame?.(); },
+          get state() { return [drops,restarts,fraction].join(); },
+          get late() { return frame; }
+        };
+      }
+      let d = demoCase(false);
+      d.tick(1199);
+      check(d.state==='0,0,1','静音保留完整路径至少 1200ms');
+      d.tick(1);
+      check(d.state==='1,0,1','静音演示完成后仅放行一次');
+      d.turn.close();
+      d = demoCase(true);
+      d.tick(900);
+      d.end();
+      d.turn.pause();
+      d.tick(2000);
+      d.resume();
+      check(d.state==='0,0,0.5','语音先结束，暂停不消耗演示时间');
+      d.tick(900);
+      check(d.state==='1,0,1','恢复后完成演示再下落');
+      d.turn.replay();
+      d.tick(500);
+      d.turn.mute();
+      check(d.state==='1,0,1','下落重听中静音不重启下落');
+      d.turn.close();
+      d = demoCase(true,true);
+      d.tick(1200);
+      check(d.state==='0,0,1','减少动态效果时分步图仍等语音');
+      d.end();
+      check(d.state==='1,0,1','先展示分步图再完成首读');
+      d.turn.close();
+      d = demoCase(true);
+      d.tick(600);
+      const late = d.late;
+      d.turn.mute();
+      d.tick(1199);
+      check(d.state==='0,0,1','中途静音重新计算分步图停留');
+      d.turn.settle(false,true);
+      late();
+      d.tick(2000);
+      check(d.state==='0,0,1','提前命中不被迟到的演示回调放行');
+      d.turn.close();
+    }
     game.querySelector('[data-focus="qa"]').click();
     await withGuardAudio(async clips => {
-      el('start').click();
+      const shuffle = shuffleExerciseItems;
+      shuffleExerciseItems = items => items.length===guardQaRows.length
+        ? items.sort((a,b)=>Number(b.includes('prepInto0'))-Number(a.includes('prepInto0'))) : shuffle(items);
+      try { el('start').click(); }
+      finally { shuffleExerciseItems = shuffle; }
+      check(el('prepScene').querySelector('[data-actor]'), '动作题显示路径和运动对象');
+      const sky = el('battlefield').getBoundingClientRect();
+      const field = el('space').getBoundingClientRect();
+      const diagramRect = el('prepScene').getBoundingClientRect();
+      const shipRect = el('ship').getBoundingClientRect();
+      check(sky.x===field.x && sky.y===field.y && sky.width===field.width && sky.height===field.height,
+        '介词题不缩小或平移战场');
+      check(diagramRect.right<shipRect.left || diagramRect.left>shipRect.right,'图示与飞碟分列两侧');
       const qaOptions = () => [...game.querySelectorAll('.op-key')];
       const q = el('prompt').textContent;
       const draw = guardDecks[1].create({focus:'qa'});
       const task = Array.from({length:guardQaRows.length},()=>draw()[0]).find(c =>
-        c.speech === q && c.icon === el('task').textContent);
+        c.speech === q && c.id === el('space').dataset.qaId);
       const row = guardQaRows.find(r => r[0] === task.id);
       check(qaOptions().length === 2 && !el('keys').inert && el('voice').disabled &&
         clips[0].playbackRate === 1 && clips[0].src.includes('/audio/qa/'), '整句首读原速、允许抢答');
-      const long = 'How many apples do you see? '.repeat(15);
-      layoutQaHud(game.querySelector('.guard'),el,long,0,4);
-      check(el('round').clientHeight <= 40 && el('round').textContent.endsWith('…') &&
-        el('round').getAttribute('aria-label') === long && el('round').style.fontSize === '14px','长句两行省略，保留原文');
       qaOptions().find(b=>b.dataset.symbol===row[5]).click();
       check(el('feedback').hasAttribute('data-wrong') && !el('keys').inert, '问答错键可重试');
       qaOptions().find(b=>b.dataset.symbol===row[4]).click();
@@ -3674,19 +3771,45 @@ async function testPages() {
       clips[4].onended();
       el('pause').click();
       el('start').click();
+      await delay(1900);
       check(!el('voice').disabled && clips.length===5, '下落恢复不重播');
       leaveBattle();
       check(!game.querySelector('.qa') && el('reportRows').textContent.includes(row[6]), '问答错题记录完整句并清除布局');
     });
     check(!game.querySelector('[data-focus="challenge"]') &&
       game.querySelector('[data-focus="qa"]').textContent === '问答' &&
-      el('intro').textContent.includes('108'), '问答统一入口');
+      el('intro').textContent.includes('142'), '问答统一入口');
     el('start').click();
     check(game.querySelector('.qa') && !el('keys').inert, '问答统一开局');
-    for (const row of guardQaRows) {
-      layoutQaHud(game.querySelector('.guard'),el,row[3],0,4);
-      check(el('round').textContent === row[3], '问答保留完整题干 '+row[0]);
+    const hud = game.querySelector('.hud');
+    const diagram = el('prepScene').cloneNode(false);
+    diagram.removeAttribute('id');
+    diagram.removeAttribute('hidden');
+    game.querySelector('.guard').append(diagram);
+    let routes = 0;
+    for (const key of Object.keys(guardPrepScenes)) {
+      const move = drawGuardPrep(diagram,key);
+      check(diagram.childElementCount>0,'场景可绘制 '+key);
+      if (!move) continue;
+      routes++;
+      const actor = diagram.querySelector('[data-actor]');
+      move(0);
+      const start = actor.getAttribute('transform');
+      move(1);
+      check(actor.getAttribute('transform')!==start,'动作路线有明确起终点 '+key);
     }
+    diagram.remove();
+    check(routes===8,'八条运动路线');
+    for (const width of ['320px','700px','100%']) {
+      hud.style.width=width;
+      for (const row of guardQaRows) for (const text of [row[3],row[6]]) {
+        layoutQaHud(game.querySelector('.guard'),el,text,0,4);
+        const label = el('round');
+        check(label.textContent===text && label.scrollWidth<=label.clientWidth &&
+          label.scrollHeight<=label.clientHeight, '问答完整显示 '+row[0]+' '+width);
+      }
+    }
+    hud.style.removeProperty('width');
     leaveBattle();
     check(!game.querySelector('.qa') && !game.querySelector('#qaPicture'), '退出清理问答图示');
     game.querySelector('[data-focus="all"]').click();

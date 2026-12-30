@@ -11,6 +11,7 @@ cellTemplates.starGuard = `
   <div class="sky" id="battlefield">
     <svg id="space" width="100%" height="100%" aria-hidden="true"></svg>
     <span id="pace" hidden></span>
+    <svg id="prepScene" viewBox="0 0 280 116" aria-hidden="true" hidden></svg>
     <div id="combo" aria-hidden="true"></div>
     <div class="hud">
       <div id="life" role="meter" aria-label="炮台生命值" aria-valuemin="0" aria-valuemax="4">
