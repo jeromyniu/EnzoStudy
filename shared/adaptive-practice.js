@@ -17,7 +17,7 @@ const AdaptivePractice = (() => {
 
   const isMath = skill => skill === 'math.add' || skill === 'math.sub';
   const windowSize = skill => isMath(skill) ? math.window : WINDOW;
-  function initialLevel(skill) { return isMath(skill) ? 1 : skill === 'zh.all' ? -1 : 0; }
+  function initialLevel(skill) { return isMath(skill) || skill === 'zh.身体' ? 1 : skill === 'zh.all' ? -1 : 0; }
   function skillState(profile, skill) {
     if (!profile.skills) profile.skills = {};
     if (!profile.skills[skill]) {
@@ -52,6 +52,7 @@ const AdaptivePractice = (() => {
   }
 
   function resetWindows(state) {
+    delete state.passedKeys;
     state.regular = [];
     state.stars = [];
     state.gap = null;
@@ -69,8 +70,7 @@ const AdaptivePractice = (() => {
   // Infer the minimum level from the actual pools, including old saves
   // whose wrong entries only contain weight and sequence.
   const reviewPools = new Map();
-  function reviewLevel(skill, level, key) {
-    if (skill === 'en.spelling') return null;
+  function keyLevels(skill) {
     const bank = isMath(skill) ? GameMath : Bank();
     if (!reviewPools.has(skill)) {
       const levels = new Map();
@@ -91,13 +91,29 @@ const AdaptivePractice = (() => {
       }
       reviewPools.set(skill, levels);
     }
-    const min = reviewPools.get(skill).get(key);
+    return reviewPools.get(skill);
+  }
+
+  // 从实际可抽的不同题键计算。口算、拼写和词义保留各自的规则。
+  function smallPool(skill, level) {
+    if (!skill.startsWith('zh.') && !skill.startsWith('en.qa.')) return null;
+    const keys = [];
+    for (const [key, stage] of keyLevels(skill)) {
+      if (stage === level) keys.push(key);
+      if (keys.length >= WINDOW) return null;
+    }
+    return keys.length ? keys : null;
+  }
+
+  function reviewLevel(skill, level, key) {
+    if (skill === 'en.spelling') return null;
+    const min = keyLevels(skill).get(key);
     if (min == null || min > level) return null;
     return skill === 'en.meaning' ? level : min;
   }
 
   // 外层的候选校验由调用方注入：canDraw(task) 返回 false 时该待办被跳过。
-  function plan(profile, skill, rng, options = {}) {
+  function plan(profile, skill, rng = Math.random, options = {}) {
     const state = skillState(profile, skill);
     const easing = isMath(skill) && state.easyLeft > 0;
     const canDraw = options.canDraw || (() => true);
@@ -122,11 +138,13 @@ const AdaptivePractice = (() => {
 
     // 复习位：每完成 3 道常规开放一次，同能力、权重高者优先。
     if (!easing && skill !== 'en.spelling' && state.reviewSlot > 0) {
+      // 仅启用轮换的游戏传入复习次数。其他调用方沿用权重、入队顺序。
+      const count = item => options.reviewCounts?.get(item.rank) || 0;
       const candidates = Object.entries(state.wrong)
         .filter(([key]) => !options.avoidKeys?.includes(key))
         .map(([key, rank]) => ({key, rank, level: reviewLevel(skill, state.level, key)}))
         .filter(item => item.level != null)
-        .sort((a,b) => b.rank.weight - a.rank.weight || a.rank.seq - b.rank.seq);
+        .sort((a,b) => count(a) - count(b) || b.rank.weight - a.rank.weight || a.rank.seq - b.rank.seq);
       for (const {key, level} of candidates) {
         const candidate = {purpose: 'support', reason: 'review', level, key};
         if (!canDraw(candidate)) continue;
@@ -137,16 +155,23 @@ const AdaptivePractice = (() => {
 
     // 普通星标机会。
     const independent = state.regular.filter(Boolean).length;
-    const ready = isMath(skill) && state.level === 1
-      ? state.regular.length >= math.firstStreak && state.regular.slice(-math.firstStreak).every(Boolean)
-      : state.regular.length >= windowSize(skill) && independent >= (isMath(skill) ? math.promoteCorrect : WINDOW - 1);
-    if (!easing && ready &&
-        hasNextLevel(skill, state.level) && (state.gap === null || state.gap >= 2)) {
+    const pool = smallPool(skill, state.level);
+    const ready = pool ? pool.every(key => state.passedKeys?.includes(key)) :
+      isMath(skill) && state.level === 1
+        ? state.regular.length >= math.firstStreak && state.regular.slice(-math.firstStreak).every(Boolean)
+        : state.regular.length >= windowSize(skill) && independent >= (isMath(skill) ? math.promoteCorrect : WINDOW - 1);
+    if (!easing && ready && hasNextLevel(skill, state.level) &&
+        (pool || state.gap === null || state.gap >= 2)) {
       const candidate = {purpose: 'challenge', reason: 'star', level: state.level + 1};
       if (canDraw(candidate)) return {...candidate, skill, entryId: 'star', reservedStar: true};
     }
 
     const regular = {purpose: 'regular', reason: 'normal', level: state.level};
+    // 跨局或刷新后也优先补齐未独立通过的题，避免重复刷同一道计数。
+    if (pool && state.passedKeys?.length && (hasNextLevel(skill, state.level) || skill.startsWith('zh.'))) {
+      const remaining = pool.filter(key => !state.passedKeys.includes(key) && !options.avoidKeys?.includes(key));
+      if (remaining.length) regular.key = Bank().pick(remaining, rng);
+    }
     return {...regular, skill, entryId: 'regular'};
   }
 
@@ -182,6 +207,13 @@ const AdaptivePractice = (() => {
       else if (state.easyLeft) state.easyLeft--;
     }
 
+    const pool = smallPool(skill, state.level);
+    if (pool?.includes(key) && (hasNextLevel(skill, state.level) || skill.startsWith('zh.'))) {
+      const passed = new Set(state.passedKeys);
+      if (independent) passed.add(key);
+      else passed.delete(key);
+      state.passedKeys = [...passed];
+    }
     if (task.purpose === 'challenge') {
       state.stars.push(independent);
       if (state.stars.length > STAR_WINDOW) state.stars.shift();
@@ -200,27 +232,31 @@ const AdaptivePractice = (() => {
         return;
       }
       if (independent) {
-        // 口算挑战独立成功即升档，其他学科仍看最近三次。
-        if ((isMath(skill) || (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2)) &&
+        // 小池已经逐题通过，一道新档挑战成功即升档，挑战题本身也计入新档。
+        if ((pool || isMath(skill) || (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2)) &&
             hasNextLevel(skill, state.level)) {
           state.level += 1;
           resetWindows(state);
           if (isMath(skill) && state.level === 2) state.easyLeft = math.crossingEasy;
-          state.upgraded = true;
+          const nextPool = smallPool(skill, state.level);
+          if (nextPool?.includes(key)) state.passedKeys = [key];
+          state.upgraded = !nextPool;
           clearPending(state, ['support', 'verify', 'upgrade']);
           state.trial = null;
         }
       } else if (task.reason === 'verify') {
-        // 验证失败：不循环补救，清空两个窗口和试探状态，重新积累 5 道常规。
+        // 验证失败：不循环补救，清空两个窗口和试探状态，重新积累常规题。
         state.trial = null;
         resetWindows(state);
         clearPending(state, ['support', 'verify', 'upgrade']);
       } else {
-        // 普通星标失败：排 2 道同能力巩固，两题都独立后才换新题验证一次。
-        state.trial = {left: 2};
+        // 小池只补一道，再用下一档的新题验证。
+        const count = pool ? 1 : 2;
+        state.trial = {left: count};
         clearPending(state, ['support', 'verify', 'upgrade']);
-        enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
-        enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
+        for (let i = 0; i < count; i++) {
+          enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
+        }
         enqueue(state, {kind: 'verify', level: state.level + 1, trial: 'star-repair'});
       }
       return;
@@ -230,7 +266,7 @@ const AdaptivePractice = (() => {
       if (task.reason === 'upgrade') return;
       if (task.trial === 'star-repair' && state.trial) {
         if (!independent) {
-          // 补救题未独立：结束试探，清空两个窗口，重新积累 5 道常规。
+          // 补救题未独立：结束试探，清空两个窗口，重新积累常规题。
           state.trial = null;
           resetWindows(state);
           clearPending(state, ['support', 'verify', 'upgrade']);
@@ -255,9 +291,16 @@ const AdaptivePractice = (() => {
   function applyEnd(profile, skill, task, end) {
     const state = skillState(profile, skill);
     if (!end || end === 'unfinished') return;
+    const pool = smallPool(skill, state.level);
+    if (pool && skill.startsWith('zh.') && !hasNextLevel(skill, state.level) &&
+        pool.every(key => state.passedKeys?.includes(key))) {
+      // 最高档已没有新词可升，轮间穿插一题上一档学过的词。
+      delete state.passedKeys;
+      enqueue(state, {kind:'support', reason:'recap', level:state.level - 1});
+    }
     if (task.purpose === 'regular') {
       if (state.gap !== null) state.gap += 1;
-      if (state.upgraded) {
+      if (state.upgraded && !pool) {
         state.upCount += 1;
         // 升档后仅在本档累计完成第 2、4 道常规时各排 1 道巩固。
         if (state.upCount === 2 || state.upCount === 4) {
@@ -316,5 +359,5 @@ const AdaptivePractice = (() => {
     enqueue(state, {kind: 'support', reason: 'practice', level});
   }
 
-  return {emptySkill, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
+  return {emptySkill, smallPool, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
 })();

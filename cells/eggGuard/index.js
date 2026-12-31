@@ -310,64 +310,15 @@ cells.eggGuard = {
     }
 
     /* ---------- 出题调度：先抽题型袋，再在能力内部调度 ---------- */
-    function createSchedule(settings) {
-      const rng = Math.random;
-      let bag = [];
-      let lastUnit = null;
-      let mathNext = null;
-      const qaBag = [];
-      function fill() {
-        let list;
-        if (settings.mode === 'math') list = ['math'];
-        else if (settings.mode === 'chinese') list = [settings.topic ? 'zh.' + settings.topic : 'zh.all'];
-        else if (settings.mode === 'english') {
-          if (settings.englishFocus === 'all') list = ['en.meaning', 'en.meaning', 'en.spelling', 'en.spelling', 'qa', 'qa'];
-          else if (settings.englishFocus === 'meaning') list = ['en.meaning'];
-          else if (settings.englishFocus === 'spelling') list = ['en.spelling'];
-          else list = ['qa'];
-        } else list = ['math', 'en.meaning', 'en.spelling', 'zh.all'];
-        list = Bank.shuffle(list.slice(), rng);
-        if (list.length > 1 && list[0] === lastUnit) {
-          const j = 1 + Math.floor(rng() * (list.length - 1));
-          const first = list[0]; list[0] = list[j]; list[j] = first;
-        }
-        bag = list;
-      }
-      function nextQa() {
-        if (!qaBag.length) qaBag.push(...Bank.shuffle(Bank.qaSkills.slice(), rng));
-        return 'en.qa.' + qaBag.pop();
-      }
-      function next() {
-        const locked = Object.keys(profile.skills).find(name => {
-          const state = profile.skills[name];
-          if (settings.mode === 'math' && !name.startsWith('math.')) return false;
-          if (name.startsWith('math.') && !['math', 'mixed'].includes(settings.mode)) return false;
-          return state.trial && state.pending.some(entry => (entry.kind === 'support' || entry.kind === 'verify') && !entry.active);
-        });
-        if (locked) return locked;
-        if (!bag.length) fill();
-        const unit = bag.shift();
-        lastUnit = unit;
-        if (unit === 'qa') return nextQa();
-        if (unit === 'math') {
-          if (mathNext === null) mathNext = rng() < 0.5 ? 'math.add' : 'math.sub';
-          const skill = mathNext;
-          mathNext = skill === 'math.add' ? 'math.sub' : 'math.add';
-          return skill;
-        }
-        return unit;
-      }
-      return {next};
-    }
-
+    const drawHistory = EggGuardDeck.createHistory();
     let runSeq = 0;
     function makeSession(mode) {
+      const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory});
       const s = {
         runId: ++runSeq, mode, phase: 'playing',
         battle: EggGuardBattle.initial({durationMs: DURATION}),
         clock: {origin: performance.now(), pausedAt: null, pauseGameMs: 0},
-        deck: EggGuardDeck.create({rng: Math.random}),
-        schedule: createSchedule({...profile.settings}),
+        deck, schedule: deck.createSchedule(profile.settings, profile),
         current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
         read: null, readToken: 0, readInterrupted: false,
         fx: {swap: false, hitAt: null, hitStar: false, shieldAt: null},
@@ -401,7 +352,7 @@ cells.eggGuard = {
       pump([{type: 'questionChange', qid: null}]);
       if (session !== s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
       const skill = s.schedule.next();
-      const task = AdaptivePractice.plan(profile, skill, Math.random, {avoidKeys: s.deck.avoidList(skill).slice(-1)});
+      const task = s.deck.plan(profile, skill);
       const card = s.deck.draw(task, profile);
       card.qid = 'r' + s.runId + '-' + (++s.qSeq);
       card.runId = s.runId;
@@ -615,6 +566,7 @@ cells.eggGuard = {
       a.first = first;
       const bonus = a.first === 'independent' && cur.card.star ? 1 : 0;
       if (bonus) s.report.starWins += 1;
+      s.deck.noteReview(profile, cur.task, cur.card.key);
       AdaptivePractice.record(profile, cur.skill, cur.task, {type: 'first', first, key: cur.card.key});
       reportFirst(cur.skill, cur.task.purpose, first);
       save();

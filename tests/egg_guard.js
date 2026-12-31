@@ -522,6 +522,182 @@ for (const skill of ['math.add','math.sub']) {
   ok(!profile.skills[skill].trial && answer(true).level===1,'挑战三次困难仅结束试探');
 }
 
+// R 抽题轮换：同页每隔几题重新开局，保留抽题历史，不修改题库或存档。
+{
+  let seed = 733;
+  const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const A = AdaptivePractice;
+  function checkPool(skill, level, size, simple = false) {
+    const history = EggGuardDeck.createHistory();
+    const profile = EggGuardProfile.defaults();
+    const previous = [];
+    const gap = Math.min(8, Math.max(1, size - 2));
+    let deck, spaced = true;
+    for (let round = 0; round < 3; round++) {
+      const keys = new Set();
+      for (let i = 0; i < size; i++) {
+        if (!deck || i % 7 === 0) {
+          A.beginRun(profile);
+          deck = EggGuardDeck.create({rng, history});
+          if (simple) A.skillState(profile, skill).easyLeft = 2;
+        }
+        const {key} = deck.draw({skill, level}, profile);
+        if (previous.includes(key)) spaced = false;
+        previous.push(key);
+        if (previous.length > gap) previous.shift();
+        keys.add(key);
+      }
+      ok(keys.size === size, 'R 同池一轮不重 ' + [skill,level,size,round]);
+    }
+    ok(spaced, 'R 换轮留间隔 ' + [skill,level,size]);
+  }
+  for (const [skill, level, size, simple] of [
+    ['zh.自然',0,2], ['zh.自然',2,4], ['zh.all',-1,13], ['zh.all',0,11],
+    ['math.add',1,35], ['math.sub',1,40], ['math.add',1,20,true], ['math.sub',1,25,true],
+    ['math.add',2,10,true], ['math.sub',2,9,true],
+    ['en.meaning',0,PracticeBank.words.length], ['en.spelling',0,PracticeBank.spellingWords.length]
+  ]) checkPool(skill,level,size,simple);
+  for (const group of PracticeBank.qaSkills) {
+    const skill = 'en.qa.' + group;
+    for (let level = 0; level <= A.maxLevel(skill); level++)
+      checkPool(skill, level, PracticeBank.qaRowsFor(skill,level).length);
+  }
+
+  const deck = EggGuardDeck.create({rng});
+  const profile = EggGuardProfile.defaults();
+  const schedule = (mode, englishFocus = 'all', topic = '') => deck.createSchedule({mode,englishFocus,topic},profile);
+  for (const [mode, focus, size] of [['english','all',6], ['english','qa',12], ['mixed','all',4]]) {
+    // 综合与专项共用问答组进度。每个配比测试从独立页面的第一轮起算。
+    const page = EggGuardDeck.create({rng});
+    const unit = name => focus === 'qa' ? name : name.startsWith('math.') ? 'math' : name.replace(/^en\.qa\..+$/, 'qa');
+    let last;
+    for (let i = 0; i < 50; i++) {
+      const run = page.createSchedule({mode,englishFocus:focus},profile);
+      const group = Array.from({length:size}, () => unit(run.next()));
+      const types = new Set(group);
+      ok(group[0] !== last && types.size === (size === 6 ? 3 : size) &&
+        [...types].every(type => group.filter(x => x === type).length === size / types.size),
+        'R 跨局题型不连袋且配比不变 ' + [mode,focus,i]);
+      last = group.at(-1);
+    }
+  }
+  const order = Array.from({length:6}, (_,i) => deck.draw({skill:i%2 ? 'en.qa.pos' : 'en.qa.prep',level:1},profile).key);
+  ok(new Set(order).size === 6, 'R 两组进阶空间题共享一轮');
+  const qa = schedule('english','qa');
+  const lastByGroup = new Map();
+  let repeated = false;
+  for (let i=0; i<240; i++) {
+    const skill = qa.next();
+    const key = deck.draw({skill,level:0},profile).key;
+    if (lastByGroup.get(skill) === key) repeated = true;
+    lastByGroup.set(skill,key);
+  }
+  ok(!repeated,'R 问答穿插其他组后仍避开本组上题');
+
+  const single = EggGuardProfile.defaults();
+  const only = PracticeBank.spellingWords[0][0];
+  single.spelling.repairs = PracticeBank.spellingWords.slice(1).map(([name]) => ({name,due:5}));
+  const spell = {skill:'en.spelling',level:0};
+  ok([0,1,2].every(() => deck.draw(spell,single).wordName === only), 'R 仅剩一个候选时不提前动用等待中的修复词');
+  const basic = {skill:'zh.自然', level:0};
+  const first = deck.draw(basic,profile);
+  const other = first.answer === '月' ? '山' : '月';
+  deck.draw({...basic,key:'zh/自然/'+other,reason:'review'},profile);
+  ok(deck.draw(basic,profile).key === first.key, 'R 复习插到轮末且只剩该题时不连出');
+  const second = deck.draw(basic,profile);
+  deck.draw({...basic,level:1},profile);
+  ok(deck.draw(basic,profile).key !== second.key, 'R 挑战插入两字池后仍交替');
+  const partial = EggGuardDeck.createHistory();
+  const combined = EggGuardDeck.create({rng,history:partial}).createSchedule({mode:'english',englishFocus:'all'},profile);
+  const groups = Array.from({length:6}, () => combined.next()).filter(x => x.startsWith('en.qa.'));
+  const focused = EggGuardDeck.create({rng,history:partial}).createSchedule({mode:'english',englishFocus:'qa'},profile);
+  while (groups.length < 12) groups.push(focused.next());
+  ok(new Set(groups).size === 12, 'R 从综合切到专项继续同一轮问答组');
+
+  const locked = A.skillState(profile,'zh.自然');
+  locked.trial = {left:2};
+  locked.pending = [{kind:'support',level:0}];
+  ok(schedule('english','meaning').next() === 'en.meaning' &&
+    schedule('chinese','all','天气').next() === 'zh.天气' &&
+    schedule('mixed').next() !== 'zh.自然' &&
+    schedule('chinese','all','自然').next() === 'zh.自然', 'R 补救限于当前模式，切回主题后续做');
+
+  const reviews = [];
+  const skill = 'zh.all';
+  for (let i=0; i<24; i++) {
+    const task = deck.plan(profile,skill);
+    const card = deck.draw(task,profile);
+    if (task.reason === 'review') reviews.push(card.key);
+    deck.noteReview(profile,task,card.key);
+    A.record(profile,skill,task,{type:'first',first:'difficult',key:card.key});
+    A.record(profile,skill,task,{type:'end',end:'corrected'});
+  }
+  ok(reviews.length === 6 && new Set(reviews).size === 6, 'R 连续困难的六个复习位轮换不同错题');
+}
+
+// 小池按实际题键过关，覆盖完整的调度、出题、判分与存档流程。
+{
+  const A = AdaptivePractice;
+  let seed = 771;
+  const rng = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
+  function practice(skill) {
+    let page = EggGuardDeck.create({rng}), profile = EggGuardProfile.defaults();
+    function answer(hit = true) {
+      const task = page.plan(profile,skill);
+      const card = page.draw(task,profile);
+      page.noteReview(profile,task,card.key);
+      A.record(profile,skill,task,{type:'first',first:hit?'independent':'difficult',key:card.key});
+      A.record(profile,skill,task,{type:'end',end:hit?'independent':'corrected'});
+      return card;
+    }
+    function reload() {
+      let data;
+      const storage = {setItem(k,v){data=v;},getItem(){return data;}};
+      EggGuardProfile.save(storage,profile);
+      profile = EggGuardProfile.load(storage).profile;
+      page = EggGuardDeck.create({rng});
+    }
+    return {answer,reload,state:()=>A.skillState(profile,skill)};
+  }
+  for (const topic of Object.keys(PracticeBank.chineseTopics)) {
+    const skill = 'zh.' + topic;
+    for (const reload of [false,true]) {
+      const run = practice(skill);
+      const cards = Array.from({length:12}, () => {
+        const card = run.answer();
+        if (reload) run.reload();
+        return card;
+      });
+      ok(new Set(cards.map(c=>c.key)).size === 12 && cards.every(c=>c.skill===skill),
+        '全对走完本主题十二道不同题，刷新='+reload+' '+skill);
+      ok(cards[topic==='身体'?4:2].reason === 'star' && cards[4].level===2 &&
+        cards[8].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
+      const recap = run.answer();
+      ok(recap.reason==='recap' && recap.level===2 && run.state().level===3,
+        '最高档通过后穿插旧词不降档 '+skill);
+    }
+  }
+  const retry = practice('zh.自然');
+  retry.answer();
+  retry.answer(false);
+  ok(retry.state().passedKeys.length===1 && retry.answer().level===0,
+    '两字中有一字求助或订正不能提前挑战');
+  ok(retry.state().passedKeys.length===1, '多次通过同一字只算一题');
+  retry.answer();
+  const failed = retry.answer(false);
+  const support = retry.answer();
+  const verify = retry.answer();
+  ok(failed.reason==='star' && support.reason==='starRepair' && verify.reason==='verify' &&
+    verify.key!==failed.key && retry.state().level===1, '小池挑战失败只补一题再换题验证');
+  const qa = practice('en.qa.pos');
+  const basic = Array.from({length:4},()=>qa.answer().key);
+  ok(new Set(basic).size===4 && qa.answer().purpose==='challenge' && qa.state().level===1,
+    '四道方位问答全过后第五题试进阶');
+  const full = practice('zh.all');
+  ok(Array.from({length:5},()=>full.answer()).every(c=>c.purpose==='regular') &&
+    full.answer().purpose==='challenge' && full.state().level===-1, '全主题保留原有星标节奏');
+}
+
 // D 题卡：口算档位池、选项去重、拼写挖空与转移、问答进阶映射、语文等长干扰。
 {
   let seed = 20270101;
@@ -660,10 +836,39 @@ for (const skill of ['math.add','math.sub']) {
   }
 
   for (const topic of Object.keys(PracticeBank.chineseTopics)) {
-    const basics = PracticeBank.chinesePoolFor(topic).filter(entry=>entry.stage===0);
-    const drawn = Array.from({length:6},()=>deck.draw(task('zh.'+topic,0),profile).answer);
-    ok(basics.length===2 && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
-      new Set(drawn).size===2,'单主题不混入高档字词 '+topic);
+    const level = AdaptivePractice.initialLevel('zh.'+topic);
+    const basics = PracticeBank.chinesePoolFor(topic).filter(entry=>entry.stage===level);
+    const drawn = Array.from({length:6},()=>deck.draw(task('zh.'+topic,level),profile).answer);
+    ok(basics.length===(topic==='身体'?4:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
+      new Set(drawn).size===basics.length,'单主题只用本主题起步题 '+topic);
+  }
+  {
+    const skill = 'zh.身体', A = AdaptivePractice;
+    const old = EggGuardProfile.defaults();
+    old.skills[skill] = {...A.emptySkill(), regular:[true,true,true,true,true], stars:[true,true],
+      wrong:{'zh/身体/手':{weight:2,seq:1}}};
+    const migrated = EggGuardProfile.load({getItem:()=>JSON.stringify(old)}).profile.skills[skill];
+    ok(migrated.level===1 && !migrated.stars.length && !migrated.regular.length &&
+      migrated.wrong['zh/身体/手'].weight===2, '身体旧档保留错字，不用旧单字成绩提前出词');
+    // 穷举前四题首次作答结果，覆盖第 4 题可能插入的复习位。
+    for (let mask=0; mask<16; mask++) {
+      const learner = EggGuardProfile.defaults(), page = EggGuardDeck.create({rng});
+      const answers = new Set(), pairs = new Set();
+      for (let i=0; i<4; i++) {
+        const next = page.plan(learner,skill), card = page.draw(next,learner);
+        answers.add(card.answer);
+        pairs.add(card.options.map(option=>option.value).sort().join('/'));
+        const hit = mask & (1<<i);
+        page.noteReview(learner,next,card.key);
+        A.record(learner,skill,next,{type:'first',first:hit?'independent':'difficult',key:card.key});
+        A.record(learner,skill,next,{type:'end',end:hit?'independent':'corrected'});
+      }
+      ok(answers.size===4 && [...'口手耳足'].every(ch=>answers.has(ch)) && pairs.size===4,
+        '身体开局四个不同单字与四组不同选项 '+mask);
+      const fifth = page.plan(learner,skill);
+      ok(mask===15 ? fifth.level===2 && fifth.purpose==='challenge' : fifth.level===1,
+        '身体开局四题全对才在第五题挑战双字词 '+mask);
+    }
   }
   // D4 语文：两项等长、避开冲突表；全主题 −1 档取入门单字；单主题只取本主题。
   for (const [skill, level] of [['zh.all', -1], ['zh.all', 0], ['zh.all', 1], ['zh.自然', 0]]) {

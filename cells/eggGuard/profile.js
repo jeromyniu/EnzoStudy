@@ -47,6 +47,21 @@ const EggGuardProfile = (() => {
         state.pending.push(clean);
       }
     }
+    if (name === 'zh.身体' && state.level === 0) {
+      // 旧档的进阶单字并入起步池，原星标不能作为双字词挑战的成绩。
+      state.level = AdaptivePractice.initialLevel(name);
+      state.regular = [];
+      state.stars = [];
+      state.trial = null;
+      state.gap = null;
+      state.pending = state.pending.filter(entry => !entry.trial && entry.kind !== 'verify');
+    }
+    const pool = AdaptivePractice.smallPool(name, state.level);
+    if (pool) {
+      state.upgraded = false;
+      state.pending = state.pending.filter(entry => entry.kind !== 'upgrade');
+      if (Array.isArray(raw.passedKeys)) state.passedKeys = pool.filter(key => raw.passedKeys.includes(key));
+    }
     if (raw.wrong && typeof raw.wrong === 'object') {
       for (const [key, value] of Object.entries(raw.wrong)) {
         if (typeof key !== 'string' || !value || typeof value !== 'object') { dropped = true; continue; }

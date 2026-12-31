@@ -32,7 +32,7 @@ const GameMath = (() => {
     if (level === 3) return n <= 3;
     return n % 10 === 0;
   }
-  function draw(task, profile, recent, rng = Math.random, allowed = () => true) {
+  function draw(task, profile, recent, rng = Math.random, allowed = () => true, select = null) {
     let a, b;
     if (task.key && /^math\.(add|sub)\/(\d+)([+-])(\d+)$/.test(task.key)) {
       const m = task.key.match(/^math\.(add|sub)\/(\d+)([+-])(\d+)$/);
@@ -44,20 +44,28 @@ const GameMath = (() => {
       const state = profile.skills?.[task.skill];
       let pool = mathPool(level, plus).filter(([x,y]) => allowed(String(x+y)));
       if (!pool.length) return null;
-      if (state?.easyLeft || task.reason === 'verify') {
+      const simplified = Boolean(state?.easyLeft || task.reason === 'verify');
+      if (simplified) {
         const easy = pool.filter(([x,y]) => easierMath(level, x, y));
-        const fresh = easy.filter(([x,y]) => !state?.wrong?.[mathKey(x,y)]);
         if (!easy.length) return null;
-        pool = fresh.length >= 2 ? fresh : easy;
+        pool = easy;
+        if (!select) {
+          const fresh = easy.filter(([x,y]) => !state?.wrong?.[mathKey(x,y)]);
+          if (fresh.length >= 2) pool = fresh;
+        }
       }
-      const avoid = new Set(recent);
-      let candidates = pool.filter(([x, y]) => !avoid.has(mathKey(x, y)));
-      if (!candidates.length) {
-        const last = recent.at(-1);
-        candidates = pool.filter(([x,y]) => mathKey(x,y) !== last);
-        if (!candidates.length) candidates = pool;
+      if (select) {
+        [a, b] = select(pool, simplified);
+      } else {
+        const avoid = new Set(recent);
+        let candidates = pool.filter(([x, y]) => !avoid.has(mathKey(x, y)));
+        if (!candidates.length) {
+          const last = recent.at(-1);
+          candidates = pool.filter(([x,y]) => mathKey(x,y) !== last);
+          if (!candidates.length) candidates = pool;
+        }
+        [a, b] = candidates[Math.floor(rng() * candidates.length)];
       }
-      [a, b] = candidates[Math.floor(rng() * candidates.length)];
     }
     const answer = String(a + b);
     if (!allowed(answer)) return null;

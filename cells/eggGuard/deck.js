@@ -22,9 +22,41 @@ const EggGuardDeck = (() => {
     return {type: 'icons', icons: Array.from({length: count}, () => group).flat()};
   }
 
-  function create({rng = Math.random} = {}) {
-    const bags = new Map();   // 问答题袋
-    const recent = new Map();  // 各能力最近 8 个键
+  // 只在本页跨局复用，不把抽题顺序写进学习存档。
+  function createHistory() {
+    return {rounds: new Map(), recent: new Map(), reviewCounts: new WeakMap(), units: new Map()};
+  }
+
+  function create({rng = Math.random, history = createHistory()} = {}) {
+    const {rounds, recent, reviewCounts} = history;
+
+    // 固定池每轮不放回。小池给换轮留随机余地，复习插入或候选变化时优先不连出。
+    function pickRound(id, pool, keyOf, skill, preferred) {
+      if (!rounds.has(id)) rounds.set(id, new Set());
+      const used = rounds.get(id);
+      // 穿插其他档位时，间隔按当前池中的题计算。
+      const keys = new Set(pool.map(keyOf));
+      const last = avoidList(skill).filter(key => keys.has(key));
+      let choices = pool.filter(item => !used.has(keyOf(item)));
+      if (!choices.length || (pool.length > 1 && choices.length === 1 && keyOf(choices[0]) === last.at(-1))) {
+        used.clear();
+        choices = pool;
+      }
+      const gap = Math.min(8, Math.max(1, pool.length - 2));
+      const avoid = new Set(last.slice(-gap));
+      if (avoid.size && choices.length > 1) {
+        const spaced = choices.filter(item => !avoid.has(keyOf(item)));
+        if (spaced.length) choices = spaced;
+        else {
+          // 插题后剩余候选都在近期出现过，选上次出现最早的。
+          choices = [choices.reduce((a,b) => last.lastIndexOf(keyOf(a)) < last.lastIndexOf(keyOf(b)) ? a : b)];
+        }
+      }
+      const fresh = preferred && choices.filter(preferred);
+      const item = Bank.pick(fresh?.length ? fresh : choices, rng);
+      used.add(keyOf(item));
+      return item;
+    }
 
     function avoidList(skill) { return recent.get(skill) || []; }
     function noteKey(skill, key) {
@@ -33,9 +65,26 @@ const EggGuardDeck = (() => {
       while (list.length > 8) list.shift();
       recent.set(skill, list);
     }
+    function plan(profile, skill) {
+      // 小池先看完本轮，再复习近期错题。
+      const level = AdaptivePractice.skillState(profile, skill).level;
+      const pool = AdaptivePractice.smallPool(skill, level);
+      const avoidKeys = avoidList(skill).slice(-Math.max(1, (pool?.length || 0) - 1));
+      if (skill.startsWith('en.qa.')) avoidKeys.push(...avoidList('qa').slice(-1));
+      return AdaptivePractice.plan(profile, skill, rng, {avoidKeys, reviewCounts});
+    }
+    function noteReview(profile, task, key) {
+      if (task.reason !== 'review') return;
+      const rank = profile.skills[task.skill]?.wrong[key];
+      if (rank) reviewCounts.set(rank, (reviewCounts.get(rank) || 0) + 1);
+    }
+
     /* ---------- 口算 ---------- */
     function mathCard(task, profile) {
-      const {a,b,key,text,answer,crossing} = GameMath.draw(task, profile, avoidList(task.skill), rng);
+      const keyOf = ([x,y]) => Bank.mathKey(x,y);
+      const select = (pool, simple) => pickRound(task.skill + ':' + task.level + ':' + simple,
+        pool, keyOf, task.skill, simple ? pair => !profile.skills?.[task.skill]?.wrong?.[keyOf(pair)] : null);
+      const {a,b,key,text,answer,crossing} = GameMath.draw(task, profile, avoidList(task.skill), rng, undefined, select);
       return base(task, {
         kind: 'math', key, prompt: text, answer, crossing,
         speech: null,
@@ -109,10 +158,7 @@ const EggGuardDeck = (() => {
       });
     }
     function pickMeaningWord(skill) {
-      const avoid = new Set(avoidList(skill));
-      const pool = Bank.words.filter(word => !avoid.has('en.meaning/' + word[0]));
-      const list = pool.length ? pool : Bank.words;
-      return list[Math.floor(rng() * list.length)];
+      return pickRound(skill, Bank.words, row => 'en.meaning/' + row[0], skill);
     }
 
     /* ---------- 单词拼写 ---------- */
@@ -126,7 +172,6 @@ const EggGuardDeck = (() => {
       if (!profile.spelling) profile.spelling = {words: {}, repairs: [], turn: 0};
       const spelling = profile.spelling;
       let word;
-      const avoid = new Set(avoidList(task.skill));
       let repaired = null;
       if (task.key && task.key.startsWith('en.spelling/')) {
         const name = task.key.slice('en.spelling/'.length);
@@ -144,9 +189,8 @@ const EggGuardDeck = (() => {
       if (!word) {
         const waiting = new Set(spelling.repairs.map(item => item.name));
         const available = Bank.spellingWords.filter(([name]) => !waiting.has(name));
-        const fresh = available.filter(([name]) => !avoid.has('en.spelling/' + name));
-        const list = fresh.length ? fresh : available.length ? available : Bank.spellingWords;
-        word = list[Math.floor(rng() * list.length)];
+        word = pickRound(task.skill, available.length ? available : Bank.spellingWords,
+          row => 'en.spelling/' + row[0], task.skill);
         repaired = spellingState(profile, word[0]);
       }
       const [name, icon, zh] = word;
@@ -221,14 +265,10 @@ const EggGuardDeck = (() => {
       const fallback = rows.length ? rows : Bank.qaRowsFor(task.skill, 0);
       let row = null;
       if (task.key && task.key.startsWith('en.qa/')) row = fallback.find(item => item[0] === task.key.slice('en.qa/'.length)) || null;
-      if (!row) {
-        if (fallback.length) {
-          if (!bags.has('qa:' + task.skill + ':' + task.level) || !bags.get('qa:' + task.skill + ':' + task.level).length) {
-            bags.set('qa:' + task.skill + ':' + task.level, Bank.shuffle(fallback.slice(), rng));
-          }
-          row = bags.get('qa:' + task.skill + ':' + task.level).pop();
-        }
-      }
+      // pos 与 prep 的进阶题共用 advOrder，按实际题池共用一轮。
+      const poolId = 'qa:' + fallback[0][0];
+      if (!row) row = pickRound(poolId, fallback, item => Bank.qaKey(item[0]), poolId);
+      noteKey(poolId, Bank.qaKey(row[0]));
       const correct = row[4];
       const wrong = row[5];
       const noun = row[0].startsWith('noun');
@@ -279,30 +319,40 @@ const EggGuardDeck = (() => {
     function zhCard(task) {
       const skill = task.skill;
       const topic = skill === 'zh.all' ? '' : skill.replace(/^zh\./, '');
-      const level = task.level;
       const pool = Bank.chinesePoolFor(topic);
+      // 兼容旧存档中超出本主题范围的档位，不跨档随机出题。
+      const level = pool.some(entry => entry.stage === task.level) ? task.level : AdaptivePractice.initialLevel(skill);
       let item = null;
       if (task.key && task.key.startsWith('zh/')) {
         const m = task.key.match(/^zh\/([^/]+)\/(.+)$/);
         if (m) item = pool.find(entry => entry.topic === m[1] && entry.answer === m[2]) || null;
       }
       if (!item) {
-        const avoid = new Set(avoidList(skill));
-        let candidates = pool.filter(entry => entry.stage === level && !avoid.has(Bank.chineseKey(entry.topic, entry.answer)));
-        if (!candidates.length) {
-          const previous = avoidList(skill).at(-1);
-          candidates = pool.filter(entry => entry.stage === level && Bank.chineseKey(entry.topic, entry.answer) !== previous);
-        }
-        if (!candidates.length) candidates = pool.filter(entry => entry.stage === level);
-        if (!candidates.length) candidates = pool;
-        item = candidates[Math.floor(rng() * candidates.length)];
+        const candidates = pool.filter(entry => entry.stage === level);
+        item = pickRound(skill + ':' + level, candidates, entry => Bank.chineseKey(entry.topic, entry.answer), skill);
       }
       const {topic: itemTopic, answer, icon, stage} = item;
       const excluded = Bank.chineseConflicts.filter(pair => pair.includes(answer)).flat();
       const others = pool.filter(entry => entry.answer.length === answer.length && entry.answer !== answer && entry.icon !== icon && !excluded.includes(entry.answer));
       const preferred = others.filter(entry => entry.stage === stage);
-      const poolOptions = preferred.length ? preferred : others;
-      const distractor = poolOptions.length ? poolOptions[Math.floor(rng() * poolOptions.length)].answer : '？';
+      // 两字档也可用本主题其他单字作干扰，正确答案始终按指定档位抽取。
+      let poolOptions = preferred.length > 1 ? preferred : others;
+      // 同一对字换左右位置仍算重复。先避开最近三对，再轮换干扰项。
+      const pairKey = other => [answer, other].sort().join('/');
+      if (topic) {
+        for (const pair of avoidList(skill + ':pairs').slice(-3).reverse()) {
+          if (poolOptions.length === 1) break;
+          poolOptions = poolOptions.filter(entry => pairKey(entry.answer) !== pair);
+        }
+        const recentChoices = avoidList(skill + ':distractors').slice(-3);
+        const fresh = poolOptions.filter(entry => !recentChoices.includes(entry.answer));
+        if (fresh.length) poolOptions = fresh;
+      }
+      const distractor = Bank.pick(poolOptions, rng)?.answer || '？';
+      if (topic) {
+        noteKey(skill + ':pairs', pairKey(distractor));
+        noteKey(skill + ':distractors', distractor);
+      }
       const options = Bank.shuffle([answer, distractor], rng).map(value => ({value, label: value}));
       const single = answer.length === 1;
       return base(task, {
@@ -335,11 +385,59 @@ const EggGuardDeck = (() => {
       else if (task.skill.startsWith('zh.')) card = zhCard(task);
       else throw new Error('未知能力 ' + task.skill);
       noteKey(task.skill, card.key);
+      if (card.kind === 'qa') noteKey('qa', card.key);
       return card;
     }
 
-    return {draw, finishSpelling, spellingState, avoidList};
+    function createSchedule(settings, profile) {
+      const {mode, englishFocus, topic} = settings;
+      let units;
+      if (mode === 'math') units = ['math'];
+      else if (mode === 'chinese') units = ['zh.' + (topic || 'all')];
+      else if (mode === 'mixed') units = ['math', 'en.meaning', 'en.spelling', 'zh.all'];
+      else if (englishFocus === 'all') units = ['en.meaning', 'en.meaning', 'en.spelling', 'en.spelling', 'qa', 'qa'];
+      else units = [englishFocus === 'qa' ? 'qa' : 'en.' + englishFocus];
+      const id = units.join(',');
+      if (!history.units.has(id)) history.units.set(id, {bag:[], last:null});
+      const state = history.units.get(id);
+      let mathNext = null;
+      function next() {
+        // 未完成的补救只锁定当前模式允许的能力，其他待办留到切回时。
+        const locked = Object.keys(profile.skills).find(name => {
+          const unit = name.startsWith('math.') ? 'math' : name.startsWith('en.qa.') ? 'qa' : name;
+          const skill = profile.skills[name];
+          return units.includes(unit) && skill.trial && skill.pending.some(entry =>
+            (entry.kind === 'support' || entry.kind === 'verify') && !entry.active);
+        });
+        if (locked) return locked;
+        if (!state.bag.length) {
+          const bag = Bank.shuffle(units.slice(), rng);
+          if (bag[0] === state.last) {
+            const j = bag.findIndex(unit => unit !== state.last);
+            if (j > 0) [bag[0], bag[j]] = [bag[j], bag[0]];
+          }
+          state.bag = bag;
+        }
+        const unit = state.bag.shift();
+        state.last = unit;
+        if (unit === 'qa') {
+          const group = pickRound('qaGroups', Bank.qaSkills, name => name, 'qaGroups');
+          noteKey('qaGroups', group);
+          return 'en.qa.' + group;
+        }
+        if (unit === 'math') {
+          if (mathNext === null) mathNext = rng() < 0.5 ? 'math.add' : 'math.sub';
+          const skill = mathNext;
+          mathNext = skill === 'math.add' ? 'math.sub' : 'math.add';
+          return skill;
+        }
+        return unit;
+      }
+      return {next};
+    }
+
+    return {draw, finishSpelling, spellingState, avoidList, plan, noteReview, createSchedule};
   }
 
-  return {create, qaVisual};
+  return {create, createHistory, qaVisual};
 })();

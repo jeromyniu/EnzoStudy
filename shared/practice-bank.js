@@ -66,7 +66,11 @@ const PracticeBank = (() => {
     // 起步层只属于全主题。单主题要把这些字放回基础层，避免空池回退到整套高难题。
     if (!topic) return chinesePool;
     return chinesePool.filter(item => item.topic === topic)
-      .map(item => item.stage === -1 ? {...item, stage: 0} : item);
+      .map(item => {
+        // 身体专项合并两组单字，保留原有词语档号和全主题分层。
+        if (topic === '身体' && item.length === 1) return {...item, stage: 1};
+        return item.stage === -1 ? {...item, stage: 0} : item;
+      });
   }
   function chineseKey(topic, answer) {
     return 'zh/' + topic + '/' + answer;
