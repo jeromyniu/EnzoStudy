@@ -300,9 +300,9 @@ for (const delta of [-1,0,1]) {
 // Q 调度器：降档、星标补救链、复习位与权重上限
 {
   const profile = {skills: {}};
-  const skill = 'math.add';
+  const skill = 'en.meaning';
   let task;
-  const first = (t, value) => AdaptivePractice.record(profile, skill, t, {type: 'first', first: value, key: 'math.add/1+1'});
+  const first = (t, value) => AdaptivePractice.record(profile, skill, t, {type: 'first', first: value, key: 'en.meaning/cat'});
   const end = (t, value) => AdaptivePractice.record(profile, skill, t, {type: 'end', end: value});
   // 5 道常规里 3 道困难降档并开放复习位。
   const dones = [];
@@ -367,10 +367,10 @@ for (const delta of [-1,0,1]) {
   const A = AdaptivePractice;
   const profile = {};
   const skill = 'math.add', state = A.skillState(profile,skill);
-  for (const key of ['8+9','8+9','1+1','2+1']) A.recordWrong(state,skill+'/'+key);
+  for (const key of ['8+9','8+9','1+1','5+3','6+1']) A.recordWrong(state,skill+'/'+key);
   state.reviewSlot = 1;
-  const choice = A.plan(profile,skill,Math.random,{avoidKeys:['math.add/1+1']});
-  ok(choice.key==='math.add/2+1' && state.wrong['math.add/8+9'].weight===2,'降档及近期去重过滤高权重题，保留以后复习');
+  const choice = A.plan(profile,skill,Math.random,{avoidKeys:['math.add/5+3']});
+  ok(choice.key==='math.add/6+1' && state.wrong['math.add/8+9'].weight===2,'降档及近期去重过滤高权重题，保留以后复习');
   state.level=2; state.reviewSlot=1;
   ok(A.plan(profile,skill).key==='math.add/8+9','升回可用档位再复习');
   for (const [name,key] of [['zh.all','zh/自然/太阳'],['en.qa.num','en.qa/'+PracticeBank.qaRowsFor('en.qa.num',1)[0][0]]]) {
@@ -398,6 +398,81 @@ for (const delta of [-1,0,1]) {
   ok(profile.spelling.repairs.length===0,'成功修复后清除排期');
 }
 
+// 口算的逐局定档、局内同档简化、挑战重试与保档。
+for (const skill of ['math.add','math.sub']) {
+  const plus = skill === 'math.add', A = AdaptivePractice;
+  const reload = p => EggGuardProfile.load({getItem:()=>JSON.stringify(p)}).profile;
+  const old = EggGuardProfile.defaults();
+  old.skills[skill] = {...A.emptySkill(), regular:[true,true], pending:[{kind:'support',level:0}]};
+  let profile = reload(old);
+  const deck = EggGuardDeck.create({rng:()=>.63});
+  const answer = correct => {
+    const task = A.plan(profile,skill);
+    const card = deck.draw(task,profile);
+    A.record(profile,skill,task,{type:'first',first:correct?'independent':'difficult',key:card.key});
+    A.record(profile,skill,task,{type:'end',end:correct?'independent':'corrected'});
+    return {...task, key:card.key};
+  };
+  ok(PracticeBank.mathPool(1,plus).every(([x,y])=>Math.max(x,x+y)>5 && Math.max(x,x+y)<=10),
+    '10 以内排除整题在 5 以内 '+skill);
+  ok(answer(true).level===1 && answer(true).level===1,'旧档从十以内重新热身');
+  const star=answer(false);
+  const pendingReload=reload(profile).skills[skill];
+  ok(pendingReload.level===1 && !pendingReload.pending.length && !pendingReload.trial &&
+    !pendingReload.easyLeft && pendingReload.wrong[star.key], '跨局清挑战与简化状态，保留错题');
+  const reserved=A.plan(profile,skill);
+  A.release(profile,skill,reserved);
+  A.enqueuePractice(profile,skill,2);
+  const retry=answer(false), last=answer(true);
+  ok(star.level===2 && retry.reason==='verify' && last.reason==='verify' &&
+    new Set([star.key,retry.key,last.key]).size===3 && profile.skills[skill].level===2 &&
+    !profile.skills[skill].pending.length && !profile.skills[skill].trial,'两次同档新题局内保留，第三次成功升档');
+  let json;
+  const storage={setItem(k,v){json=v;},getItem(){return json;}};
+  EggGuardProfile.save(storage,profile);
+  const saved=JSON.parse(json).skills[skill];
+  ok(Object.keys(saved).sort().join() === 'seq,wrong' && saved.wrong[star.key] &&
+    profile.skills[skill].level===2,'存档只写口算错题历史，保存不影响本局档位');
+  const loaded=EggGuardProfile.load(storage);
+  ok(!loaded.recovered && loaded.profile.skills[skill].level===1 &&
+    loaded.profile.skills[skill].wrong[star.key],'刷新从十以内起步，错题仍在');
+  ok(reload(profile).skills[skill].level===1,'旧高档存档不继承');
+  A.skillState(profile,'en.meaning').level=1;
+  A.beginRun(profile);
+  ok(profile.skills[skill].level===1 && profile.skills[skill].wrong[star.key] &&
+    !profile.skills[skill].regular.length && !profile.skills[skill].easyLeft &&
+    profile.skills['en.meaning'].level===1 && answer(true).level===1 && answer(true).level===1 &&
+    answer(true).level===2,'不刷新直接再来一局重新定档，其他学科不重置');
+  for (let level=1;level<=4;level++) {
+    profile=EggGuardProfile.defaults();
+    const st=A.skillState(profile,skill);
+    st.level=level;
+    answer(false);
+    for (let i=0;i<2;i++) {
+      const t=answer(true);
+      const [a,b]=t.key.match(/\d+/g).map(Number);
+      const easy=level===1 ? (plus?Math.min(a,b)<=2:b<=2||a-b<=2) :
+        level===2 ? (plus?a<10 && b<10 && Math.max(a,b)>=8 && Math.min(a,b)<=4 && a+b>10:a>10 && a<=13 && b<=5 && b>a%10) :
+        level===3 ? b<=3 : b%10===0;
+      ok(t.level===level && easy,'困难后两道同档简化 '+t.key);
+    }
+    ok(!profile.skills[skill].easyLeft,'连续两道独立后恢复完整池');
+  }
+  profile=EggGuardProfile.defaults();
+  const state=A.skillState(profile,skill);
+  state.level=2;
+  for (let i=0;i<4;i++) answer(false);
+  ok(state.level===2,'四道困难仍保档');
+  answer(false);
+  ok(state.level===1,'连续五道常规困难才降一级');
+  for (let i=0;i<5;i++) answer(false);
+  ok(state.level===1,'不回五以内');
+  profile=EggGuardProfile.defaults();
+  answer(true);answer(true);
+  for (let i=0;i<3;i++) answer(false);
+  ok(!profile.skills[skill].trial && answer(true).level===1,'挑战三次困难仅结束试探');
+}
+
 // D 题卡：口算档位池、选项去重、拼写挖空与转移、问答进阶映射、语文等长干扰。
 {
   let seed = 20270101;
@@ -410,7 +485,7 @@ for (const delta of [-1,0,1]) {
   // D1 口算：每档抽到的算式都落在对应题池，答案、键与提示齐全。
   for (const skill of ['math.add', 'math.sub']) {
     const plus = skill === 'math.add';
-    for (let level = 0; level <= 4; level += 1) {
+    for (let level = 1; level <= 4; level += 1) {
       const pool = PracticeBank.mathPool(level, plus).map(([x, y]) => PracticeBank.mathKey(x, y));
       for (let i = 0; i < 6; i += 1) {
         const card = deck.draw(task(skill, level), profile);

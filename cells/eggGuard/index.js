@@ -336,6 +336,8 @@ cells.eggGuard = {
       function next() {
         const locked = Object.keys(profile.skills).find(name => {
           const state = profile.skills[name];
+          if (settings.mode === 'math' && !name.startsWith('math.')) return false;
+          if (name.startsWith('math.') && !['math', 'mixed'].includes(settings.mode)) return false;
           return state.trial && state.pending.some(entry => (entry.kind === 'support' || entry.kind === 'verify') && !entry.active);
         });
         if (locked) return locked;

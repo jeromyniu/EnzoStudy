@@ -50,15 +50,17 @@ const PracticeBank = (() => {
     return list[Math.floor(rng() * list.length)];
   }
 
-  // 数学五档题池，与星球保卫战原题池一致：0 五以内；1 十以内非进退位；2 二十以内进退位；3、4 两位数非进退位。
+  // 保留原档号。1 档含凑十、从十减，2 档只出跨十的算式。
   function mathPool(level, plus) {
     if (level >= 3) return twoDigitPool(plus, level === 3).map(([a, b]) => [a, b]);
-    const limit = [5, 10, 20][level];
+    if (level < 1) return [];
+    const limit = level === 1 ? 10 : 20;
     const items = [];
     for (let a = 1; a <= limit; a++) {
       for (let b = 1; b <= (plus ? limit - a : a); b++) {
         const crossing = plus ? a % 10 + b % 10 >= 10 : a % 10 < b % 10;
-        if (level === 2 ? crossing : level === 0 || !crossing) items.push([a, plus ? b : -b]);
+        const largest = plus ? a + b : a;
+        if (level === 1 ? largest > 5 : largest > 10 && crossing) items.push([a, plus ? b : -b]);
       }
     }
     return items;

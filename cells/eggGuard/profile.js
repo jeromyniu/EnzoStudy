@@ -23,6 +23,8 @@ const EggGuardProfile = (() => {
   function cleanSkill(name, raw) {
     const state = emptySkill();
     if (!raw || typeof raw !== 'object') return null;
+    // 新旧口算存档均只读取错题历史，避免旧档位和未完成的挑战影响新局。
+    if (name.startsWith('math.')) raw = {...emptySkill(), level:AdaptivePractice.initialLevel(name), ...mathHistory(raw)};
     state.level = AdaptivePractice.initialLevel(name);
     let dropped = false;
     let kept = false;
@@ -104,10 +106,18 @@ const EggGuardProfile = (() => {
     return {profile: base, readOnly: false, recovered};
   }
 
+  function mathHistory({wrong, seq}) {
+    return {wrong, seq};
+  }
+
   function save(storage, profile) {
     if (!storage) return false;
     try {
-      storage.setItem(KEY, JSON.stringify(profile));
+      const skills = {...profile.skills};
+      for (const name of ['math.add', 'math.sub']) {
+        if (skills[name]) skills[name] = mathHistory(skills[name]);
+      }
+      storage.setItem(KEY, JSON.stringify({...profile, skills}));
       return true;
     } catch {
       return false;

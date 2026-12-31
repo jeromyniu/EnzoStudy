@@ -14,8 +14,8 @@ const AdaptivePractice = (() => {
     };
   }
 
-  // 全主题语文从 −1 档起步，其余能力从 0 档起步。
-  function initialLevel(skill) { return skill === 'zh.all' ? -1 : 0; }
+  const isMath = skill => skill === 'math.add' || skill === 'math.sub';
+  function initialLevel(skill) { return isMath(skill) ? 1 : skill === 'zh.all' ? -1 : 0; }
   function skillState(profile, skill) {
     if (!profile.skills) profile.skills = {};
     if (!profile.skills[skill]) {
@@ -26,7 +26,7 @@ const AdaptivePractice = (() => {
     return profile.skills[skill];
   }
 
-  // 最高档与可升档范围：数学 0~4，语文 -1~3，词义 0~1，问答基础组最多 1 档，拼写不按能力升档。
+  // 最高档与可升档范围：数学 1~4，语文 -1~3，词义 0~1，问答基础组最多 1 档，拼写不按能力升档。
   const MAX_LEVEL = {'math.add': 4, 'math.sub': 4, 'en.meaning': 1, 'en.spelling': 0};
   function maxLevel(skill) {
     if (skill in MAX_LEVEL) return MAX_LEVEL[skill];
@@ -79,7 +79,7 @@ const AdaptivePractice = (() => {
       } else if (skill === 'en.meaning') {
         for (const [name] of bank.words) add('en.meaning/' + name, 0);
       } else {
-        for (let n = 0; n <= maxLevel(skill); n++) {
+        for (let n = initialLevel(skill); n <= maxLevel(skill); n++) {
           if (skill.startsWith('en.qa.')) {
             for (const row of bank.qaRowsFor(skill, n)) add(bank.qaKey(row[0]), n);
           } else if (skill === 'math.add' || skill === 'math.sub') {
@@ -97,12 +97,13 @@ const AdaptivePractice = (() => {
   // 外层的候选校验由调用方注入：canDraw(task) 返回 false 时该待办被跳过。
   function plan(profile, skill, rng, options = {}) {
     const state = skillState(profile, skill);
+    const easing = isMath(skill) && state.easyLeft > 0;
     const canDraw = options.canDraw || (() => true);
 
     // 先看显式待办。低优先级任务顺延，高优先级先出。
     const order = state.pending.slice().sort((a, b) => (PRIORITY[a.kind] - PRIORITY[b.kind]) || (a.id - b.id));
     for (const entry of order) {
-      if (entry.active) continue;
+      if (entry.active || (easing && entry.kind === 'review')) continue;
       if (entry.kind === 'review' && (reviewLevel(skill, state.level, entry.key) == null ||
           options.avoidKeys?.includes(entry.key))) continue;
       const task = toTask(entry, state);
@@ -118,7 +119,7 @@ const AdaptivePractice = (() => {
     }
 
     // 复习位：每完成 3 道常规开放一次，同能力、权重高者优先。
-    if (skill !== 'en.spelling' && state.reviewSlot > 0) {
+    if (!easing && skill !== 'en.spelling' && state.reviewSlot > 0) {
       const candidates = Object.entries(state.wrong)
         .filter(([key]) => !options.avoidKeys?.includes(key))
         .map(([key, rank]) => ({key, rank, level: reviewLevel(skill, state.level, key)}))
@@ -134,7 +135,10 @@ const AdaptivePractice = (() => {
 
     // 普通星标机会。
     const independent = state.regular.filter(Boolean).length;
-    if (state.regular.length >= WINDOW && independent >= WINDOW - 1 &&
+    const ready = isMath(skill) && state.level === 1
+      ? state.regular.length >= 2 && state.regular.slice(-2).every(Boolean)
+      : state.regular.length >= WINDOW && independent >= WINDOW - 1;
+    if (!easing && ready &&
         hasNextLevel(skill, state.level) && (state.gap === null || state.gap >= 2)) {
       const candidate = {purpose: 'challenge', reason: 'star', level: state.level + 1};
       if (canDraw(candidate)) return {...candidate, skill, entryId: 'star', reservedStar: true};
@@ -170,14 +174,32 @@ const AdaptivePractice = (() => {
     const independent = first === 'independent';
     if (first === 'difficult' && skill !== 'en.spelling') recordWrong(state, key);
     if (independent) clearWrong(state, key);
+    // 口算的降难只影响新题选择。预订、中止和原题订正均不消耗练习机会。
+    if (isMath(skill)) {
+      if (!independent) state.easyLeft = 2;
+      else if (state.easyLeft) state.easyLeft--;
+    }
 
     if (task.purpose === 'challenge') {
       state.stars.push(independent);
       if (state.stars.length > STAR_WINDOW) state.stars.shift();
       state.gap = 0;
+      if (isMath(skill) && !independent) {
+        // 原题订正不占机会。每次只预订一道新题，独立通过后不留多余待办。
+        const left = task.reason === 'verify' ? (state.trial?.left ?? 1) - 1 : 2;
+        if (left > 0) {
+          state.trial = {left};
+          enqueue(state, {kind:'verify', level:state.level + 1, trial:'math-retry'});
+        } else {
+          state.trial = null;
+          state.regular = [];
+          state.stars = [];
+        }
+        return;
+      }
       if (independent) {
-        // 星标或验证独立成功：最近 3 次样本已满且至少 2 次独立即升档。
-        if (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2 &&
+        // 口算挑战独立成功即升档，其他学科仍看最近三次。
+        if ((isMath(skill) || (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2)) &&
             hasNextLevel(skill, state.level)) {
           state.level += 1;
           resetWindows(state);
@@ -216,10 +238,10 @@ const AdaptivePractice = (() => {
       return;
     }
 
-    // 常规题：进入窗口；满 5 道且至少 3 道困难则降档。
+    // 口算仅在同一运算连续五道常规题困难时降一级。
     state.regular.push(independent);
     if (state.regular.length > WINDOW) state.regular.shift();
-    if (state.regular.length >= WINDOW && state.regular.filter(item => !item).length >= 3) {
+    if (state.regular.length >= WINDOW && state.regular.filter(item => !item).length >= (isMath(skill) ? WINDOW : 3)) {
       state.level = Math.max(initialLevel(skill), state.level - 1);
       resetWindows(state);
       clearPending(state, ['support', 'verify', 'upgrade', 'star']);
@@ -269,10 +291,14 @@ const AdaptivePractice = (() => {
     return {changed: false};
   }
 
-  // 开局清理：上次未结算的预订任务放回队列，未消费的复习位不丢失。
+  // 口算每局重新定档，其他学科继续保留待办。
   function beginRun(profile) {
     if (!profile.skills) return;
-    for (const state of Object.values(profile.skills)) {
+    for (const [skill, state] of Object.entries(profile.skills)) {
+      if (isMath(skill)) {
+        profile.skills[skill] = {...emptySkill(), level:initialLevel(skill), wrong:state.wrong, seq:state.seq};
+        continue;
+      }
       state.pending.forEach(entry => { entry.active = false; });
     }
   }
@@ -280,6 +306,10 @@ const AdaptivePractice = (() => {
   // 讲解后点「练一题」：把关联巩固排到当前能力的队首优先级。
   function enqueuePractice(profile, skill, level) {
     const state = skillState(profile, skill);
+    if (isMath(skill)) {
+      if (state.pending.some(item => item.kind === 'verify')) return;
+      level = state.level;
+    }
     enqueue(state, {kind: 'support', reason: 'practice', level});
   }
 
