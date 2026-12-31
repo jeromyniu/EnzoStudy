@@ -391,3 +391,41 @@
   --egg-ui-timer-line-1: rgba(255, 255, 255, .55); --egg-ui-timer-bg-1: rgba(13, 42, 59, .72); --egg-ui-timer-fg-1: #ffffff;
   --egg-ui-timer-bg-2: rgba(144, 29, 33, .88); --egg-ui-timer-line-2: #ffd5d5;
 }
+
+/* 只给讲台和练习的内容区铺暖纸，目录和游戏沿用各自主题。 */
+:root:is([data-section="lectures"], [data-section="practice"]) .stage-body {
+  /* 暖纸色板。修改暖白只需调整 --paper-white，下方角色沿用同一来源。 */
+  --paper-base: #EDE8DA;
+  --paper-inset: #FBF8F0;
+  --paper-white: #FFFDF7;
+  --paper-keypad: #EAE5D8;
+
+  --page-background: var(--paper-base);
+  --surface-inset: var(--paper-inset);
+  --surface-card: var(--paper-white);
+  --surface-panel: var(--surface-card);
+  --section-surface: var(--surface-inset);
+  --action-secondary-fill: var(--surface-card);
+  --key-fill: var(--surface-card);
+  --keypad-fill: var(--paper-keypad);
+}
+
+:root[data-section="practice"] .stage-body {
+  --section-text: #80593F;
+  --section-action-border: #99755F;
+  --border-subtle: #DED9CB;
+  --keypad-border: #E0DACC;
+}
+
+:root[data-section="lectures"] .stage-body {
+  --section-text: #0D714C;
+  --section-mark: #0F9363;
+  --lecture-background: transparent;
+  --lecture-total-fill: var(--surface-inset);
+  --lecture-total-border: transparent;
+  --lecture-total-text: var(--text-body);
+  --lecture-primary-fill: var(--section-fill);
+  --lecture-primary-hover: var(--section-fill-hover);
+  --lecture-primary-active: var(--section-action-active-text);
+  --lecture-primary-text: var(--surface-card);
+}

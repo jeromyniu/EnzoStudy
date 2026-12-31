@@ -4,6 +4,8 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 儿童界面设计原则
 
+全站界面设计和改版先读[全站 UI 设计规范](docs/ui-design.md)，按其中的字体、配色、尺寸、图标和交互规则出稿与验收。
+
 以下规则适用于讲台、练习和游戏。
 
 - **保持布局稳定，尽量避免跳变。** 切换步骤、播放动画、显示反馈或完成题目时，尽量让题目、图示和常用按钮留在原位。为会出现或消失的内容预留空间，优先在原位更新状态，避免其他控件移位或页面意外滚动。
@@ -159,7 +161,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 1. **这一部分做什么？** 将控件拆成底面、文字、边线、操作、状态和图形。大面积优先用浅色，外壳底用 `--surface-canvas`，卡片用 `--surface-card`，凹槽用 `--surface-inset`。正文用 `--text-body`，辅助说明用 `--text-muted`。分隔线用 `--border-subtle`，可点击、可输入或可放置的边界用 `--border-control`，棋盘格和教学图示外框用 `--border-strong`。较深的填充留给需要识别的图形和主操作。
 2. **它属于哪个栏目，还是在传达状态？** 栏目强调用 `--section-*`，讲台绿、口算橙、游戏蓝。跨栏主操作用 `--brand-*`，普通内容以灰阶分层。正确、警告、错误、信息优先用对应的语义角色。提示面配同族浅底和深字，例如 `--warning-soft` 配 `--warning-text`。黄色留给强调图形。一个界面同一时刻只突出一个主操作，优先用位置、字号、字重和留白表达重要性。每屏最多 3 个色相，需要区分更多项时用文字、图标或线型。
-3. **它处于什么状态？** 常态、悬停、按下、选中、键盘聚焦和禁用各有明确的反馈。讲台和口算的主操作用栏目浅底与深色文字、描边，悬停和按下时加深文字和描边。选中用 `--section-soft` 浅底时，配至少 3:1 的描边或竖条。键盘聚焦保留共享焦点环，禁用沿用共享禁用角色。重要状态同时用文字、图标或形状传达。新增练习默认答对用双线框，答错用虚线框。批量练习不显示边框图例。仅 `addsub`、`makeTenPractice`、`commutativePractice` 沿用 `colorOnly: true`，对错都用实线框，分数仅供读屏。红色留给错误和危险操作。
+3. **它处于什么状态？** 常态、悬停、按下、选中、键盘聚焦和禁用各有明确的反馈。讲台主操作用深绿底暖白字，口算主操作用杏色底、棕字和棕色描边。选中用 `--section-soft` 浅底时，配至少 3:1 的描边或竖条。键盘聚焦保留共享焦点环，禁用沿用共享禁用角色。重要状态同时用文字、图标或形状传达。新增练习默认答对用双线框，答错用虚线框。批量练习不显示边框图例。仅 `addsub`、`makeTenPractice`、`commutativePractice` 沿用 `colorOnly: true`，对错都用实线框，分数仅供读屏。红色留给错误和危险操作。
 4. **上面有字吗，和哪一层相邻？** 普通文字对实际底色至少 4.5:1。大字（至少 24px，或至少 18.66px 且加粗）、承载信息的图形和控件边界至少 3:1。填充上有文字时先配对前景和底色，例如口算橙 400 / 500 底配深字。纯图形先比较填充与相邻底色。控件或图形边缘不足 3:1 时，加达标的描边或选更深的同族填充。逐一检查会变色的状态，描边要检查其两侧的实际颜色。
 
 页面 CSS、内联样式、模板 SVG 和脚本生成的颜色都通过角色令牌引用。禁止在控件里直接写 HEX、颜色函数、颜色名或引用原始色阶、旧 `--study-*` 别名。`transparent`、`currentColor`、`inherit` 和 SVG 的 `none` 按其语义使用。缺少角色时，在 `shared/theme.css` 用现有色阶补充语义令牌，记录用途、配对和对比度。
@@ -169,8 +171,9 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 ## 按钮规范
 
 - 使用原生 `<button>`。普通操作用 `btn ui-button`，开始和下一步加 `ui-button--primary`，提交加 `ui-button--submit`。按钮类型按表单语义使用 `button` 或 `submit`。
-- 讲台和口算练习的主操作共用 `--section-soft` 浅底、`--section-text` 文字和 `--section-action-border` 描边。悬停和按下分别用 `--section-action-hover-text`、`--section-action-active-text` 加深字和边。换题和重播等次要操作用白底灰边。
-- 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`，提交用 `ui-button--submit`。数字键与运算符键复用 `--key-fill`（白底）、`--key-border`（灰边）和 `--text-body`，按下复用悬停的浅灰底。
+- 讲台和练习在 `.stage-body` 内使用[暖纸配色](docs/color-system.md#暖纸内容区)。统一调整暖白只改 `shared/theme.css` 的 `--paper-white`，组件继续引用各自角色。左侧目录和游戏独立配色。
+- 讲台主操作使用 `--lecture-primary-fill` 和 `--lecture-primary-text`，悬停和按压时加深底色。口算使用 `--section-soft`、`--section-text` 和 `--section-action-border`，悬停和按压时加深文字和描边。换题和重播等次要操作用暖白底灰边。
+- 口算练习给页卡容器添加 `exercise-buttons`。开始、下一题用 `ui-button--primary`，提交用 `ui-button--submit`。数字键与运算符键复用 `--key-fill`（暖白底）、`--key-border`（灰边）和 `--text-body`，按下复用悬停的浅灰底。
 - 填空框 `.ans-input` 复用 `shared/exercise-answer.css`。保留键盘焦点提示，判题样式遵循上方配色约定。
 - 普通 `ui-button--primary` 默认取品牌绿。新游戏需要栏目蓝色主按钮时，给容器添加 `game-buttons`，复用 `shared/button-feedback.css` 中已有的交互状态。
 
@@ -180,7 +183,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 | 用途 | 复用入口 | 当前效果 |
 | --- | --- | --- |
-| 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台和口算的主按钮按下时加深文字与描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
+| 按钮按住、松开、取消 | `shared/button-feedback.css`、`shared/app.js` | 缩放 `.96`，`100ms ease-out`。讲台主按钮按下时加深底色，口算主按钮加深文字和描边。其他按钮沿用角色已有的交互样式。新按钮禁用 `filter: brightness()`。 |
 | 唯一点击目标 | `shared/button-feedback.js` 和 `shared/button-feedback.css` | 用 `const cue = createTapCue(area)` 绑定题面，手动等待时调用 `cue.update(button)`，退出时调用 `cue.clear()`。可用 `data-tap-cue-part` 指定局部动画。每 2 秒弹跳一轮，落地时轻压，回弹高度依次递减，点击或切换状态时移除。判断题、推进按钮和自动演示不使用。 |
 | 答错定位 | `shared/button-feedback.css` 的 `data-answer-shake` | 每次新判错时，错误项在 `180ms ease-out` 内轻微左右移动一次并回到原位，保留错误描边。 |
 | 选中答案 | `shared/exercise-answer.css` | `answer-select`，`180ms ease-out`。标记 `data-exercise-static-selection` 的题目用静态选中样式。 |
@@ -204,7 +207,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 - 静态状态足以传达信息时，直接用静态反馈。只有教学过程或必要状态反馈无法由共享效果表达时，才在相关共享实现中补充动效。注明触发条件、视觉变化、时长、缓动和完成或取消后的状态，再从页卡调用。
 - 页卡禁止自行定义 `@keyframes`、给现有动效覆写时间或缓动、使用 `transition: all`，或新增循环闪烁、摇晃、庆祝粒子等装饰动效。现有游戏效果按存量处理。
-- 保持项目既有约定。系统“减少动态效果”设置开启和关闭时，已定义的教学动画、按压反馈和页面过渡都按原定时长和缓动播放。答题、导航、重置和重播应能正确结束，快速操作和离开页卡时应清理临时状态。
+- 保持项目既有约定。系统“减少动态效果”设置开启和关闭时，教学动画、按压反馈和页面过渡默认按原定时长和缓动播放。已有减少动态效果分支（唯一点击提示、数列讲解及部分游戏效果）保留各自行为，见[全站 UI 设计规范](docs/ui-design.md)。答题、导航、重置和重播应能正确结束，快速操作和离开页卡时应清理临时状态。
 
 ## 视觉与交互验收
 

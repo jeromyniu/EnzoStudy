@@ -113,11 +113,22 @@ pageTypes['ten-frame'] = function tenFramePage(config, content) {
         for (const slot of removed.children) slot.toggleAttribute('data-drop', !slot.firstElementChild);
       }
 
+      // 保留普通文本步骤，凑十法可为框内、框外数量标注来源。
+      function stepText(value) {
+        if (!Array.isArray(value)) return esc(value);
+        return value.map(part => {
+          if (part.position) return '<span class="ten-right">右边</span><span class="ten-below">下面</span>';
+          if (part.inside != null) return `<span class="ten-inside">${esc(part.inside)}</span>`;
+          if (part.outside != null) return `<span class="ten-outside">${esc(part.outside)}</span>`;
+          return esc(part);
+        }).join('');
+      }
+
       function renderStep() {
         updateTargets();
         const step = steps[stage];
-        get('step').textContent = step.message;
-        get('total').innerHTML = esc(step.equation).replace('？', '<span class="ten-unknown">？</span>');
+        get('step').innerHTML = stepText(step.message);
+        get('total').innerHTML = stepText(step.equation).replace('？', '<span class="ten-unknown">？</span>');
         const last = stage === steps.length - 1;
         move.hidden = last || !step.move;
         result.hidden = last || !!step.move || !step.action;

@@ -24,7 +24,6 @@ body{
   --brand:var(--brand-text);
   --active:var(--section-soft);
   --shadow:var(--shadow-panel);
-  --page-background:var(--section-surface);
   --study-button-focus-color:var(--focus-ring);
   --button-pressed-filter:none;
   background:
@@ -161,4 +160,11 @@ body{
   .stage{overflow:clip}
   .stage-body{flex:1 0 auto}
   .page-host.overflow-auto{position:relative;height:auto;overflow:visible!important}
+}
+
+/* 双栏贴边，分隔线画在目录内，不占用内容宽度。 */
+@media (min-width:821px) and (min-height:481px) {
+  .app { padding:0; gap:0; }
+  .sidebar { border-radius:0; box-shadow:inset -1px 0 var(--border-subtle); }
+  .stage { background:transparent; border-radius:0; box-shadow:none; }
 }

@@ -3,6 +3,42 @@ async function testPages() {
     if (!condition) throw new Error(name);
   }
 
+  // 单独调整外壳视口，不重启业务脚本或改变主页面的目录状态。
+  {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;visibility:hidden;border:0';
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    frame.srcdoc = '<!doctype html><link rel="stylesheet" href="shared/app.css"><style>.app{transition:none}</style>';
+    document.body.append(frame);
+    try {
+      await loaded;
+      const shell = document.querySelector('.app').cloneNode(true);
+      frame.contentDocument.body.append(shell);
+      const sidebar = shell.querySelector('.sidebar');
+      const stage = shell.querySelector('.stage');
+      for (const [w, h] of [[1180,820], [821,481], [820,900], [1000,480], [844,390]]) {
+        frame.width = w;
+        frame.height = h;
+        for (const collapsed of [false, true]) {
+          shell.classList.toggle('collapsed', collapsed);
+          const side = sidebar.getBoundingClientRect();
+          const rect = stage.getBoundingClientRect();
+          const label = w + '×' + h + (collapsed ? ' 收起' : ' 展开');
+          if (w > 820 && h > 480) {
+            const width = collapsed ? 64 : 280;
+            check(side.left === 0 && side.width === width && rect.left === width &&
+              rect.width === w - width && rect.top === 0 && rect.height === h, '双栏贴边 ' + label);
+          } else {
+            check(side.top === 16 && side.left === 16 && side.width === w - 32 &&
+              rect.left === 16 && rect.top === side.bottom + 16, '窄屏上方目录和间距 ' + label);
+          }
+        }
+      }
+    } finally {
+      frame.remove();
+    }
+  }
+
   {
     const states = [], jobs = [];
     let timeout;
@@ -104,7 +140,24 @@ async function testPages() {
     await openItem(findItem(id));
     check(currentId === id && pageError.hidden, '打开 ' + id);
     check(document.querySelectorAll('.page-host:not([hidden])').length === 1, '唯一活动页卡');
-    return document.querySelector('[data-page="' + id + '"]').shadowRoot;
+    const host = document.querySelector('[data-page="' + id + '"]');
+    const section = document.documentElement.dataset.section;
+    const style = getComputedStyle(host);
+    if (section === 'lectures' || section === 'practice') {
+      const token = name => style.getPropertyValue(name).trim();
+      const paper = token('--paper-base');
+      const white = token('--paper-white');
+      check(paper && white && paper !== white && token('--page-background') === paper &&
+        style.backgroundColor === getComputedStyle(host.parentElement).backgroundColor, '暖纸页底 ' + id);
+      check(['--surface-card', '--surface-panel', '--key-fill', '--action-secondary-fill']
+        .every(name => token(name) === white), '暖白表面使用统一色值 ' + id);
+    } else if (section === 'games') {
+      check(!style.getPropertyValue('--paper-white') && !style.getPropertyValue('--keypad-border') && !style.getPropertyValue('--lecture-primary-fill'),
+        '游戏不继承暖纸键盘与讲台按钮 ' + id);
+    }
+    check(getComputedStyle(document.querySelector('.sidebar')).backgroundColor === 'rgb(255, 255, 255)',
+      '目录底色独立 ' + id);
+    return host.shadowRoot;
   }
 
   function checkExerciseFeedback(root, showScore = false) {
@@ -899,6 +952,13 @@ async function testPages() {
   for (const [id, button] of [['makeTen', 'ten-move'], ['subtractTen', 'subtract-move']]) {
     const root = await visit(id);
     const move = root.getElementById(button);
+    if (id === 'makeTen') {
+      for (const [source, group] of [['inside', 'frame'], ['outside', 'outside']]) {
+        const value = root.querySelector('#ten-total .ten-' + source);
+        check(Number(value.textContent) === root.querySelectorAll('#ten-' + group + ' .ten-dot').length,
+          '凑十法算式对应圆点 ' + source);
+      }
+    }
     move.click();
     await visit('addsub');
     await delay(10);

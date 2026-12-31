@@ -18,12 +18,13 @@ img { max-width: 100%; height: auto; }
   margin: 0 auto;
   padding: 14px 16px calc(32px + env(safe-area-inset-bottom));
 }
+.layout .keypad { border-color: var(--keypad-border); }
 .main { flex: 1 1 380px; min-width: 0; }
 .exercise-panel {
-  background: var(--surface-card);
+  background: transparent;
   border-radius: var(--radius);
   padding: 18px 18px 24px;
-  border: 2px solid var(--surface-card);
+  border: 2px solid transparent;
 }
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top:28px; }

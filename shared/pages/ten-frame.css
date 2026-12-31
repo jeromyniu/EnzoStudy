@@ -15,7 +15,7 @@
 
 .make-ten-plus > div {
   position: absolute;
-  background: var(--section-text);
+  background: var(--text-muted);
 }
 
 .make-ten-plus-horizontal {
@@ -32,7 +32,10 @@
   height: 44px;
 }
 
+.ten-below { display: none; }
 @media (max-width: 560px) {
+  .ten-right { display: none; }
+  .ten-below { display: inline; }
   .make-ten-diagram {
     grid-template-columns: minmax(0, 260px);
     gap: 10px;
@@ -65,3 +68,12 @@ button.ten-cell[data-drag] { touch-action: none; }
   outline: 3px solid var(--section-action-border);
   outline-offset: -2px;
 }
+
+.ten-tray:not(.subtract-removed) .ten-cell { background: transparent; }
+.make-ten-diagram .ten-frame .ten-cell:empty {
+  background: var(--info-soft);
+  border: 2px dashed var(--diagram-secondary);
+}
+#ten-total .ten-unknown { color: var(--text-strong); }
+.ten-inside { color: var(--section-text); font-weight: 800; }
+.ten-outside { color: var(--diagram-secondary); font-weight: 800; }

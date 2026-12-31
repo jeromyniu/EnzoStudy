@@ -1,10 +1,6 @@
-# 学习中心 · 配色原则 v1.1
+# 学习中心 · 配色原则 v1.3
 
-> 这份文档**不负责列出"哪个按钮用什么色"**。它给出的是判定规则：任何现在还不存在的界面元素，按这里的四个问题走一遍，都能推出唯一确定的配色，并且和已有界面自动保持一致。
->
-> 现有组件的实际取值放在**附录 A**，只作为规则的校验样例；存量代码的替换对照放在**附录 B**。两者都是规则的下游产物，不是规则本身。
-
-**版本**：v1.2（v1.1 改为原则优先结构；v1.2 与实现对齐：色阶补全、边界档位上移一档、激活图标改为白底描边、舞台与页底同色）
+颜色取值以 [shared/theme.css](../shared/theme.css) 为准。新增组件先按用途和状态选择角色，再用实际渲染的前景和背景检查对比度。附录 A 汇总现有组件，附录 B 保留迁移对照。
 
 ---
 
@@ -60,7 +56,7 @@
 
 ### 2.3 栏目变量
 
-三栏共用同一条令牌链，只有色相不同：
+三栏沿用同一组栏目角色，内容区可按背景覆盖部分取值：
 
 ```
 [data-section="lectures"]  →  --section-surface / -soft / -mark / -fill / -fill-hover / -on-fill / -text / -action-border
@@ -69,6 +65,21 @@
 ```
 
 新增栏目在 `config/sections.js` 注册，在共享主题的 `[data-section]` 块映射现有色相。栏目需要切换外壳时，同步更新 `shared/app.css` 的栏目选择器。
+
+### 暖纸内容区
+
+在 [shared/theme.css](../shared/theme.css) 搜索 `--paper-white` 即可定位整组配置。设计调整只改下表第一列对应的定义。组件使用第二列的角色，避免把色值复制到页卡 CSS、SVG、脚本或测试中。
+
+| 统一配置 | 组件引用 | 用途 |
+| --- | --- | --- |
+| `--paper-base` | `--page-background` | 讲台和练习整页底色 |
+| `--paper-inset` | `--surface-inset`、`--section-surface` | 算式条、单题卡与内嵌区域 |
+| `--paper-white` | `--surface-card`、`--surface-panel`、`--action-secondary-fill`、`--key-fill` | 表盘、输入框、按键、次要操作和面板 |
+| `--paper-keypad` | `--keypad-fill` | 键盘底板 |
+
+讲台主按钮的 `--lecture-primary-text` 也引用暖白。讲台和练习分别在内容区加深绿色、棕色文字。保留方向、线型、轮廓等非颜色提示。目录和游戏不继承这组配置。
+
+调整后运行 `python3 tests/test_pages.py` 核对继承范围，再用实际底色复测附录中的对比度。页底与卡片的明度差只用于分层，控件仍需可见边界。
 
 ---
 
@@ -111,8 +122,9 @@
 | 字·次 | `--text-muted`(600) | `--text-body` | — | `--section-text` | `--text-disabled` |
 | 线·分割 | `--border-subtle`(200) | — | — | — | — |
 | 线·控件 | `--border-control`(500) | `--border-strong`(600) | `--section-text` | `--section-text` | `--gray-300` |
-| 动作·主（讲台、口算） | `--section-soft` 底 + `--section-text` 字 + `--section-action-border` 边 | 字和边用 `--section-action-hover-text` | 字和边用 `--section-action-active-text` | — | `--gray-50` + `--gray-300` 边 + `--text-disabled` 字 |
-| 动作·次 | 白底 + `--border-control` | `--gray-100` | `--gray-200` | — | 同上 |
+| 动作·主（讲台） | 深绿底、暖白字 | 加深背景 | 继续加深背景 | — | 共享禁用角色 |
+| 动作·主（口算） | `--section-soft` 底 + `--section-text` 字 + `--section-action-border` 边 | 字和边用 `--section-action-hover-text` | 字和边用 `--section-action-active-text` | — | `--gray-50` + `--gray-300` 边 + `--text-disabled` 字 |
+| 动作·次 | `--action-secondary-fill` + `--border-control` | `--gray-100` | `--gray-200` | — | 同上 |
 | 图形·主 | `--section-mark`(500/600) | — | — | `--highlight` | `--gray-300` |
 | 状态 | 语义主值 + `-soft` 底 | — | — | — | — |
 
@@ -130,7 +142,7 @@
 
 取"最浅"而不是"最深"，是为了留住明快感；取不到更浅，就换文字颜色，不要硬扛。
 
-讲台的讲解按钮、口算的开始和提交用栏目浅底、深色文字和独立描边。讲台薄荷绿文字组合为 4.69:1，口算暖杏色按钮的文字和描边对按钮底色分别为 4.83:1 和 3.17:1。
+讲台的讲解按钮使用深绿底和暖白字。口算主按钮采用棕色文字和描边，配暖杏底。
 
 **R3 · 面积越大越浅**
 全屏底 50 → 面板 0 → 卡内块和主按钮底色 100 → 图示块 500/600 → 按钮文字和描边 700。
@@ -187,7 +199,7 @@
 **S2 · 浅底高亮必须配边或条**
 浅底与白卡的对比普遍在 1.2–1.8:1。选中行用浅底加对比度 ≥3:1 的左侧 3px 竖条（`inset box-shadow`）或描边。
 实测：`--blue-100` 对白只有 1.18:1，加上 `--blue-700` 竖条即可识别。
-答案格用白底、灰边和深色数字。单空算式选中时，用 `--section-soft` 浅底和 `--section-action-border` 描边提示整题。按格提示的题型用 3px `--section-text` 内描边圈出当前答案格。
+答案格用暖白底、灰边和深色数字。单空算式选中时，用 `--section-soft` 浅底和 `--section-action-border` 描边提示整题。按格提示的题型用 3px `--section-text` 内描边圈出当前答案格。
 **一个状态只画一层线**：未选中的答案格通过键盘聚焦时用 3px `--focus-ring`，选中后用栏目色提示当前题或答案格。红色留给答错状态。
 
 **S3 · 同类状态复用同一个角色**
@@ -332,14 +344,15 @@
 | 组件 | 关键落色 | 对应规则 |
 |---|---|---|
 | 外壳大底 | `--surface-canvas` + 三团低透氛围光（绿 12% / 橙 10% / 蓝 8%） | R3 |
-| 侧栏 | `--surface-panel` + `--shadow-panel` | R3 |
-| 舞台 | 不另设白面板：`.stage-body` 用页底色铺满，画布只在 16px 外框露出 | R3 |
-| 讲台卡分界 | 1px `--border-subtle` + `--shadow-card`（白卡对页底仅 1.06:1，靠这两项才分得开） | R3、R5 |
-| 导航项激活 | `--section-soft` 底 + 3px `--section-text` 竖条；图标**保持原色**，白底 + 2px `--section-text` 描边 | S2、R2 |
-| 讲台十格 | 框 `--border-strong`、格白、圆点 `--green-600` / `--blue-600` | R5、R4 |
-| 讲台和口算主按钮 | `--section-soft` 底 + `--section-text` 字 + 2px `--section-action-border` 描边 | R2、H7 |
+| 侧栏 | `--surface-panel`，双栏用 1px `--border-subtle` 内分隔线，窄屏保留 `--shadow-panel` | R3 |
+| 舞台 | 双栏贴边，无圆角或阴影。窄屏保留 16px 外框。`.stage-body` 和 `.page-host` 使用 `--page-background`，游戏未定义时回退到白色 | R3 |
+| 暖纸内容区 | [主题文件](../shared/theme.css) 中的 `--paper-base`、`--paper-inset`、`--paper-white` 和 `--paper-keypad` 统一配置。暖白通过 `--surface-card` 传给面板、按键、输入框和讲台主按钮文字。 | R3、R5 |
+| 普通卡片分界 | 1px `--border-subtle` + `--shadow-card`（白卡对页底仅 1.06:1，靠这两项才分得开） | R3、R5 |
+| 导航项激活 | `--section-soft` 底 + 3px `--section-text` 竖条；图标保持原色，白底 + 2px `--section-text` 描边 | S2、R2 |
+| 讲台十格 | 框 `--border-strong`、格底 `--surface-card`、圆点 `--section-mark` / `--diagram-secondary` | R5、R4 |
+| 口算主按钮 | `--section-soft` 底 + `--section-text` 字 + 2px `--section-action-border` 描边 | R2、H7 |
 | 数字键盘 | `--key-fill` 底 + `--key-border` 边 + `--text-body` 字，按下沿用悬停的浅灰底 | Q4、R5 |
-| 输入态（聚焦 / 选中 / 对 / 错） | 白底 + 3px `--focus-ring` / 题卡用 `--section-action-border` 描边，独立答案格用 `--section-text` 内描边 / 答对用 `--success-soft` 底和 `--success` 双线框，答错用 `--danger-soft` 底、`--danger` 虚线框和 `--danger-text` 文字。实线框例外见 S1 | S1、S2、S3 |
+| 输入态（聚焦 / 选中 / 对 / 错） | 暖白底 + 3px `--focus-ring` / 题卡用 `--section-action-border` 描边，独立答案格用 `--section-text` 内描边 / 答对用 `--success-soft` 底和 `--success` 双线框，答错用 `--danger-soft` 底、`--danger` 虚线框和 `--danger-text` 文字。实线框例外见 S1 | S1、S2、S3 |
 | 数独棋盘四层 | `--blue-100` 已给 / `--blue-50` 关联 / `--blue-200` 同值 / 黄底+橙环 选中 | §7⑦ 同理、R4 |
 | 数独键帽 | 白底 + 2px `--border-control` | R5（替掉原来只靠阴影） |
 | 通关弹层 | `--scrim` 白遮罩 + 白卡 | R3 |
@@ -411,29 +424,29 @@ WCAG 2.1 相对亮度公式实算，非目测。✅ 达标 ｜ ⚠️ 有意保�
 | 场景 | 前景 | 背景 | 实测 | 判定 |
 |---|---|---|---|---|
 | 正文 | `#2A3237` | `#FFFFFF` | 13.04:1 | ✅ |
-| 正文 / 讲台底 | `#2A3237` | `#EFFBF6` | 12.30:1 | ✅ |
-| 正文 / 口算底 | `#2A3237` | `#FCF9F5` | 12.43:1 | ✅ |
+| 正文 / 讲台底 | `#2A3237` | `--paper-base` | 10.66:1 | ✅ |
+| 正文 / 口算底 | `#2A3237` | `--paper-base` | 10.66:1 | ✅ |
 | 正文 / 游戏底 | `#2A3237` | `#EDF7FC` | 12.00:1 | ✅ |
 | 次要文字 | `#58626A` | `#FFFFFF` | 6.23:1 | ✅ |
-| 次要文字 / 口算底 | `#58626A` | `#FCF9F5` | 5.94:1 | ✅ |
+| 次要文字 / 口算底 | `#58626A` | `--paper-base` | 5.09:1 | ✅ |
 | 禁用文字 | `#9AA5AC` | `#FFFFFF` | 2.51:1 | ⚠️ 豁免 |
 | 占位符 | `#74818B` | `#FFFFFF` | 4.00:1 | ✅ |
-| 讲台主按钮文字 | `#0F7B53` | `#DEF7EE` | 4.69:1 | ✅ |
-| 口算主按钮文字 | `#8A624B` | `#FBF2E8` | 4.83:1 | ✅ |
+| 讲台主按钮文字 | `--paper-white` | `#0F7B53` | 5.19:1 | ✅ |
+| 口算主按钮文字 | `#80593F` | `#FBF2E8` | 5.55:1 | ✅ |
 | 激活图标白字 | `#FFFFFF` | `#119C69` | 3.51:1 | ✅ 图形 |
 | 链接 / 白 | `#0F7B53` | `#FFFFFF` | 5.28:1 | ✅ |
-| 链接 / 讲台底 | `#0F7B53` | `#EFFBF6` | 4.98:1 | ✅ |
+| 链接 / 讲台底 | `#0D714C` | `--paper-base` | 4.92:1 | ✅ |
 | 选中文字 / 选中底 | `#0F7B53` | `#DEF7EE` | 4.69:1 | ✅ |
 | 品牌展示色 | `#18BF81` | `#FFFFFF` | 2.38:1 | ⚠️ 禁止做文字 |
 | 游戏按钮文字 | `#FFFFFF` | `#0F6799` | 6.14:1 | ✅ |
 | 游戏标题 / 游戏底 | `#0D5077` | `#EDF7FC` | 7.94:1 | ✅ |
-| 口算标题 / 口算底 | `#8A624B` | `#FCF9F5` | 5.09:1 | ✅ |
-| 口算提示 / 提示块 | `#8A624B` | `#FBF2E8` | 4.83:1 | ✅ |
-| 数字键字 / 白底 | `#2A3237` | `#FFFFFF` | 13.04:1 | ✅ |
-| 数字键边 / 白底 | `#74818B` | `#FFFFFF` | 4.00:1 | ✅ |
+| 口算标题 / 口算底 | `#80593F` | `--paper-base` | 5.02:1 | ✅ |
+| 口算提示 / 提示块 | `#80593F` | `#FBF2E8` | 5.55:1 | ✅ |
+| 数字键字 / 暖白底 | `#2A3237` | `--paper-white` | 12.82:1 | ✅ |
+| 数字键边 / 暖白底 | `#74818B` | `--paper-white` | 3.93:1 | ✅ |
 | 数独选中环 / 选中底 | `#9D540C` | `#F4D671` | 3.97:1 | ✅ 图形 |
 | 正确反馈 | `#0F7B53` | `#DEF7EE` | 4.69:1 | ✅ |
-| 当前题描边 / 题卡底 | `#A7816A` | `#FBF2E8` | 3.17:1 | ✅ |
+| 当前题描边 / 题卡底 | `#99755F` | `#FBF2E8` | 3.75:1 | ✅ |
 | 错误底 + 白字 | `#FFFFFF` | `#CE272D` | 5.31:1 | ✅ |
 | 错误文字 / 错误底 | `#901D21` | `#FEECEC` | 7.73:1 | ✅ |
 | 警告文字 / 警告底 | `#965B0D` | `#FEF4E6` | 5.08:1 | ✅ |

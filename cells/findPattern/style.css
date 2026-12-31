@@ -1,7 +1,7 @@
 .pattern-page {
   min-height: 100%;
   padding: clamp(10px, 3vw, 24px);
-  background: var(--surface-canvas);
+  background: transparent;
   color: var(--text-body);
 }
 
