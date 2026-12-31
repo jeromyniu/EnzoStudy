@@ -283,7 +283,7 @@ function guardQaDeck(words, review = []) {
 // 每题独立持有播放器和延时任务。旧任务取消后不能再放行下落或结算。
 function createQaTurn(win, card, {duck, syncVoice, beginDrop, advance, voiceOptions, demo}) {
   const clips = new Map(guardQaAudio.map(row => [row.text,row]));
-  const path = text => 'cells/starGuard/audio/qa/' + clips.get(text).id + '.mp3';
+  const path = text => VoiceAssets.qaPath(clips.get(text).id);
   let preload, pending, timer, timeout, suspended = false, closed = false;
   let stage = 'first', resumeStage, remaining, deadline, answerAt, pauseAt;
   let animDone = false, answered = false;

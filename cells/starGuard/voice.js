@@ -55,15 +55,11 @@ function guardVoicePath(lang, text) {
   const word = text.trim().normalize('NFC');
   const example = lang === 'zh-CN' && guardChineseExamples[word[0]];
   if (example && word === word[0] + '，' + example.word + '。')
-    return 'cells/starGuard/audio/examples/' + word.codePointAt(0).toString(16) + '.mp3';
-  if (lang === 'en-US' && /^[a-z]+$/.test(word))
-    return 'shared/audio/tts/en-US/' + word + '.mp3';
-  if (lang === 'zh-CN' && /^[一-龥]{1,2}$/.test(word))
-    return 'shared/audio/tts/zh-CN/' + Array.from(word, c => c.codePointAt(0).toString(16)).join('-') + '.mp3';
-  return null;
+    return VoiceAssets.path({lang, text:word[0], clip:'chineseExample'});
+  return VoiceAssets.path({lang, text:word});
 }
 
-function createGuardVoiceEngine(win, fallback = createSpeechEngine(win), options = {}) {
+function createGuardVoiceEngine(win, fallback = createSpeechFallbackEngine(win), options = {}) {
   // vivo 浏览器可能拒绝自动换题时新建的媒体元素，甚至触发 playing 但无声。
   const preferContext = /vivo\s*browser/i.test(win.navigator?.userAgent);
   return (request, events) => {

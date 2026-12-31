@@ -211,3 +211,18 @@ function pauseShape(ms, signal) {
     signal?.addEventListener('abort', cancel, {once: true});
   });
 }
+
+// 保留原布局，按两个元素的实际边界缩放归位。结束或中断后由调用方展示正式状态。
+async function fitTeachingPiece(source, target, signal) {
+  if (signal.aborted || !source.animate) return;
+  const a = source.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  if (!a.width || !a.height || !b.width || !b.height) return;
+  const x = b.left - a.left + (b.width - a.width) / 2;
+  const y = b.top - a.top + (b.height - a.height) / 2;
+  const animation = source.animate([
+    {transform:'none'},
+    {transform:`translate(${x}px, ${y}px) scale(${b.width / a.width}, ${b.height / a.height})`}
+  ], {delay:250, duration:500, easing:'ease-in-out', fill:'both'});
+  await finishTeachingAnimations([animation], signal);
+}

@@ -50,7 +50,7 @@ async function testPages() {
         speak(value) { line = value; line.onstart(); },
         cancel() { cancelled++; }
       }};
-    const speaker = createSpeechPlayer(env, {onState:state => states.push(state)});
+    const speaker = createSpeechPlayer(env, {engine:createSpeechFallbackEngine(env), onState:state => states.push(state)});
     speaker.play({text:'月亮'});
     check(line.voice.lang === 'zh-CN' && line.text === '月亮', '中文朗读选用普通话');
     line.onend();
@@ -182,7 +182,7 @@ async function testPages() {
     titles[2].click();
     check(listFor(titles[0]).offsetHeight && listFor(titles[2]).offsetHeight, '重新展开目录分组');
   }
-  check(typeof soundMemoryDigitAudio === 'undefined', '首屏不加载音频');
+  check(!document.querySelector('script[src$="audio/digits/zh-CN.js"]'), '首屏不加载音频');
   const first = add.querySelector('.ans-input');
   check(getComputedStyle(document.body).userSelect === 'none' &&
     getComputedStyle(add.host).userSelect === 'none' &&
@@ -876,7 +876,7 @@ async function testPages() {
     timed.querySelectorAll('#timed-rows tr').length === 10 && !timed.querySelector('#timed-results .hint'),
     '计时结果保留成绩明细，移除耗时说明');
 
-  // 与计时口算的暂停策略不同，听声排队离开后应取消本轮，返回时不触发过期结算。
+  // 与计时口算的暂停策略不同，听声拼火车离开后应取消本轮，返回时不触发过期结算。
   const host = document.createElement('div');
   const label = document.createElement('p');
   let expirations = 0;
@@ -1613,11 +1613,12 @@ async function testPages() {
   };
   // 无头环境下不产生真实帧，用递增时间戳驱动共享搬点函数的 requestAnimationFrame。
   const originalRequestAnimationFrame = window.requestAnimationFrame;
+  // 轮询间隔为 10ms，零延迟的两帧会让测试错过 4b 或读取到已经搬完的 4c。
   let missingFrameTime = 0;
   window.requestAnimationFrame = callback => window.setTimeout(() => {
     missingFrameTime += 2000;
     callback(missingFrameTime);
-  }, 0);
+  }, 16);
 
   check(mStep() === '0' && !mPhase(), '补上缺的数默认第 0 步');
   check(mParts('.missing-step').every(item => item.dataset.state === 'todo') && !missing.querySelector('[aria-current="step"]'),
@@ -3275,6 +3276,29 @@ async function testPages() {
 
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
+    let media, synthesized = 0;
+    const states = [];
+    const player = createSpeechPlayer({
+      setTimeout:window.setTimeout.bind(window), clearTimeout:window.clearTimeout.bind(window),
+      Audio:class {
+        constructor() { media = this; }
+        play() { this.onplaying(); }
+        pause() {}
+      },
+      speechSynthesis:{getVoices:() => [], speak() { synthesized++; }},
+      SpeechSynthesisUtterance:class {}
+    }, {onState:state => states.push(state)});
+    player.play({text:'山'});
+    check(media?.src === 'shared/audio/tts/zh-CN/5c71.mp3' && states.at(-1) === 'playing',
+      '默认播放器优先使用共享录音');
+    media.onended();
+    player.play({text:'无此录音！'});
+    check(states.at(-1) === 'unsupported' && !synthesized, '缺录音不隐式切换到系统朗读');
+    player.play({text:'moon',lang:'en-US'});
+    media.onerror();
+    check(states.at(-1) === 'error' && !synthesized, '录音异常不隐式切换到系统朗读');
+  }
+  {
     const game = await visit('eggGuard');
     // iPad 媒体会话只在游戏中持有，系统中断后让下一次交互恢复音频。
     {
@@ -4490,9 +4514,211 @@ async function testPages() {
     check(el('gameTime').textContent === '2:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
     leaveBattle();
   }
+  {
+    const game = await visit('soundMemory');
+    const get = id => game.getElementById(id);
+    const Original = window.AudioContext;
+    const music = get('trainTrack');
+    let musicRunning = false;
+    music.play = () => { musicRunning = true; return Promise.resolve(); };
+    music.pause = () => { musicRunning = false; };
+    const tracks = [];
+    let context, decodeCount = 0, stall = false;
+    const libraryCalls = [];
+    const decodeDigit = VoiceAssets.decodeDigit;
+    VoiceAssets.decodeDigit = (ctx, text, lang) => {
+      libraryCalls.push(text);
+      return decodeDigit(ctx, text, lang);
+    };
+    // 可控音频时钟，避免自动播放策略和机器速度影响判题。
+    window.AudioContext = class {
+      state = 'running';
+      sampleRate = 1000;
+      currentTime = 0;
+      constructor() { context = this; }
+      async resume() { this.state = 'running'; }
+      interrupt() { this.state = 'suspended'; this.onstatechange(); }
+      decodeAudioData() {
+        const id = decodeCount++ % 9;
+        if (stall && id === 0) return new Promise(() => {});
+        return {length:300, getChannelData:() => new Float32Array([id])};
+      }
+      createBuffer(channels, length) {
+        return {length, offsets:[], ids:[], copyToChannel(data, channel, offset) {
+          this.offsets.push(offset);
+          this.ids.push(data[0]);
+        }};
+      }
+      createBufferSource() {
+        return {playbackRate:{}, connect() {}, disconnect() {}, stop() {}, start() { tracks.push(this); }};
+      }
+      async close() {}
+    };
+    try {
+      const toggleMusic = get('trainMusic');
+      if (toggleMusic.getAttribute('aria-pressed') === 'false') toggleMusic.click();
+      get('speed').value = '1000';
+      for (let i = 0; i < 5; i++) get('pads').firstChild.click();
+      get('start').click();
+      await delay(10);
+      check(decodeCount === 9 && libraryCalls.join('') === '123456789',
+        '连续试听和开局只从共享音频库解码一批数字');
+      check(tracks.length === 1 && tracks[0].buffer.offsets.join() === '0,1000,2000' &&
+        !get('slots').textContent && get('pads').firstChild.disabled, '慢速整题排程，听题时不泄露数字');
+      check(music.muted, '第一题朗读期间背景音乐静音');
+      tracks[0].onended();
+      check(!music.muted && musicRunning, '播完题干才放音乐');
+      toggleMusic.click();
+      check(music.muted && !musicRunning, '关闭音乐停止播放');
+      toggleMusic.click();
+      check(!music.muted, '作答期间可以重新开启配乐');
+      const pad = get('pads').firstChild;
+      const wideTrain = matchMedia('(orientation:landscape)').matches && game.host.clientWidth >= 490;
+      const bounds = id => get(id).getBoundingClientRect();
+      function checkEmptyCoach() {
+        const slots = get('slots');
+        check(slots.firstElementChild.offsetWidth >= 44 && slots.scrollWidth <= slots.clientWidth + 1,
+          '三位题的空车窗应同时完整可见');
+      }
+      checkEmptyCoach();
+      check(!get('confirm') && (wideTrain ?
+        bounds('replay').bottom <= bounds('pads').top && bounds('replay').top === bounds('preview').top &&
+        bounds('scene').right <= bounds('pads').left && get('pads').children[3].offsetTop > pad.offsetTop :
+        bounds('replay').top >= bounds('pads').bottom), '横屏双栏功能键在九宫格上方，窄屏保留底部重听');
+      pad.click();
+      get('replay').click();
+      get('replay').click();
+      check(music.muted && tracks.length === 2, '重听期间静音，连续点击只播放一次');
+      tracks[1].onended();
+      check(get('slots').firstChild.textContent === '1' && get('replay').disabled, '重听保留答案且不能重复');
+      pad.click();
+      pad.click();
+      get('reveal').click();
+      check(game.querySelectorAll('.wrong').length >= 2 && !get('review').hidden, '答错逐位对照');
+      get('review').click();
+      check(music.muted && !musicRunning, '结算听正确顺序时配乐保持停止');
+      tracks[2].onended();
+      game.querySelector('.hard input').click();
+      get('start').click();
+      await delay(10);
+      check(!get('countdown').textContent && tracks[3].buffer.offsets.join() === '0,735,1470', '限时题标准节奏，播完才计时');
+      tracks[3].onended();
+      check(get('countdown').textContent && game.querySelector('.skipped:disabled') &&
+        game.querySelector('.wagon.selected:enabled'), '困难模式锁定已给数字');
+      const blank = game.querySelector('.wagon.selected');
+      const position = [...get('slots').children].indexOf(blank);
+      const wrongId = (tracks[3].buffer.ids[position] + 1) % 9;
+      get('pads').children[wrongId].click();
+      await delay(1100);
+      context.interrupt();
+      check(!get('resume').hidden && !get('countdown').textContent, '中断时暂停计时');
+      await delay(1000);
+      get('resume').click();
+      await delay(10);
+      check(blank.textContent === String(wrongId + 1) && get('countdown').textContent === '剩余 4 秒' &&
+        tracks.length === 4, '恢复保留答案和剩余时间，不重播限时题');
+      for (const [i, wagon] of [...get('slots').children].entries()) {
+        if (wagon.disabled) continue;
+        wagon.click();
+        get('pads').children[tracks[3].buffer.ids[i]].click();
+      }
+      check(!get('countdown').textContent && !game.querySelector('.skipped.is-correct') &&
+        game.querySelector('.wagon.is-correct') && game.querySelector('main').dataset.phase === 'correct',
+        '困难模式自动判对，停表且只绿显作答格');
+      await delay(1100);
+      tracks.at(-1).onended();
+      get('overview').click();
+      check(game.querySelector('dialog[open]') && !get('countdown').textContent, '看全车时暂停限时作答');
+      await delay(1100);
+      get('back').click();
+      check(get('countdown').textContent === '剩余 5 秒', '查看结束后恢复原剩余时间');
+      await visit('addsub');
+      await visit('soundMemory');
+      stall = true;
+      get('start').click();
+      await delay(5100);
+      check(!get('start').hidden && !get('audio-error').hidden, '解码超时可重新开始');
+      stall = false;
+      get('start').click();
+      await delay(10);
+      const interrupted = tracks.at(-1);
+      const lateEnd = interrupted.onended;
+      context.interrupt();
+      get('resume').click();
+      await delay(10);
+      lateEnd();
+      check(tracks.at(-1) !== interrupted && tracks.at(-1).buffer.ids.join() === interrupted.buffer.ids.join() &&
+        pad.disabled, '中断后重播原题，旧回调不能提前开放作答');
+      const firstCar = tracks.at(-1).buffer.ids.map(id => id + 1).join(' ');
+      for (let round = 1; round <= 3; round++) {
+        const track = tracks.at(-1);
+        track.onended();
+        for (const [i, id] of track.buffer.ids.entries()) {
+          get('pads').children[id].click();
+          check(get('slots').children[i].classList.contains('is-correct'), '填对的车厢立即变绿');
+        }
+        pad.click();
+        check(pad.disabled && get('scoreboard').textContent.includes('本局 ' + round + ' 分'), '自动计分且防止重复输入 ' + round);
+        await delay(1100);
+        if (round === 1) checkEmptyCoach();
+        check(get('train').querySelectorAll('.car').length === round && get('mini').children.length === round,
+          '一题只接一节车厢，缩略图同步增长');
+        check(music.muted && tracks.at(-1) !== track && !game.querySelector('.wagon.is-correct'), '自动换题并清除上一题颜色');
+      }
+      check(tracks.at(-1).buffer.ids.length === 4, '连续三题正确后增加一个车窗');
+      tracks.at(-1).onended();
+      pad.click();
+      get('overview').click();
+      get('map').querySelector('[data-number="1"]').click();
+      check(get('history-digits').textContent === firstCar, '第一节车保留整题数字');
+      get('back').click();
+      check(get('slots').firstChild.textContent === '1' && get('slots').children[1].classList.contains('selected'),
+        '看全车不丢答案或当前车窗');
+      for (let i = 1; i < 4; i++) pad.click();
+      get('reveal').click();
+      check(get('scoreboard').textContent.includes('最高 3 分'), '结算保留最高分');
+      get('start').click();
+      await delay(10);
+      check(!get('mini').children.length, '再出发清空上局车厢');
+      for (let round = 0; round < 36; round++) {
+        const track = tracks.at(-1);
+        track.onended();
+        for (const id of track.buffer.ids) get('pads').children[id].click();
+        await delay(1050);
+      }
+      const longTrack = tracks.at(-1);
+      longTrack.onended();
+      check(get('mini').children.length === 36 && get('train').querySelectorAll('.car').length === 8 &&
+        longTrack.buffer.ids.length === 15, '长列车只展示车尾，缩略图保留全车');
+      if (wideTrain) {
+        get('later').click();
+        check(get('slots').scrollLeft > 0 && get('position').textContent === '1 / 15', '翻看后面车窗不改变选中位置');
+        get('earlier').click();
+        check(get('slots').scrollLeft === 0, '返回第一组车窗');
+      }
+      get('overview').click();
+      check(get('map').querySelectorAll('.car').length === 36, '全车图可查看所有车厢');
+      get('back').click();
+      for (const [index, id] of longTrack.buffer.ids.entries()) {
+        get('pads').children[index === 0 ? (id + 1) % 9 : id].click();
+        if (index === 13) check(get('slots').scrollLeft > 0, '长题自动跟随末尾车窗');
+      }
+      check(get('slots').scrollLeft === 0 && get('position').textContent === '1 / 15', '自动定位开头的错位');
+      get('slots').firstChild.click();
+      get('pads').children[longTrack.buffer.ids[0]].click();
+      check(get('total').textContent === '已拼 37 节', '长题改对只接一节');
+      await visit('addsub');
+    } finally {
+      delete music.play;
+      delete music.pause;
+      VoiceAssets.decodeDigit = decodeDigit;
+      window.AudioContext = Original;
+    }
+  }
   await visit('soundMemory');
-  check(typeof soundMemoryDigitAudio !== 'undefined' &&
-    document.querySelectorAll('script[src$="digit-audio.js"]').length === 1, '音频只加载一次');
+  check(Array.from('123456789').every(text => VoiceAssets.path({text, clip:'digit'})?.startsWith('data:audio/mpeg;base64,//Nk')) &&
+    !VoiceAssets.path({text:'0', clip:'digit'}) && !VoiceAssets.path({text:'1'}) &&
+    document.querySelectorAll('script[src$="audio/digits/zh-CN.js"]').length === 1, '音频只加载一次');
 }
 
 window.addEventListener('load', async () => {

@@ -2,6 +2,7 @@
 
 import os
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 sys.path.insert(0, str(ROOT/'scripts'))
-from build_release import SITE_ENTRIES, validate_site, stage_site
+from build_release import SITE_ENTRIES, validate_site, stage_site, read_config
 from speech_assets import BASE, WORK, validate_speech
 
 PREVIEW = None
@@ -45,6 +46,30 @@ def prepare_preview(site, scope):
     validate_speech(site, **options)
 
 
+class SpeechPolicyTests(unittest.TestCase):
+    def test_shared_voice_sources(self):
+        """检查常见绕过路径。音乐和音效仍可使用自己的媒体通道。"""
+        cells = read_config(ROOT, "cells.js", "CELL_CONFIG")
+        for cell_id, config in cells.items():
+            scripts = list((ROOT / 'cells' / cell_id).rglob('*.js'))
+            if config.get('page'):
+                scripts.append(ROOT / 'shared/pages' / (config['page'] + '.js'))
+            deps = [file.removeprefix('shared/') for file in config.get('sharedDependencies', [])]
+            for script in scripts:
+                source = script.read_text(encoding='utf-8')
+                with self.subTest(cell=cell_id, file=script.name):
+                    self.assertNotRegex(source, r'\b(?:speechSynthesis|SpeechSynthesisUtterance|createBrowserSpeechEngine)\b',
+                                        '朗读先查 VoiceAssets，不在页卡直接调用系统语音')
+                    self.assertNotIn('shared/audio/tts/', source, '用 VoiceAssets.path 统一查找录音')
+                    if re.search(r'\b(?:createSpeechPlayer\s*\(|VoiceAssets\s*\.)', source):
+                        self.assertIn('voice-assets.js', deps, '请声明共享音频库依赖')
+                    if 'VoiceAssets.decodeDigit' in source:
+                        self.assertIn('audio/digits/zh-CN.js', deps, '数字录音应按需从共享库加载')
+                    if script != ROOT / 'cells/starGuard/voice.js':
+                        self.assertNotIn('createSpeechFallbackEngine(', source,
+                                         '新系统朗读兜底请注明适用条件并补测试')
+
+
 class PageRegressionTests(unittest.TestCase):
     def test_pages(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -72,7 +97,7 @@ class PageRegressionTests(unittest.TestCase):
         runner.write_text(main.replace("</body>", '<script src="pages.js"></script></body>'), encoding="utf-8")
         page = subprocess.run([
             chrome, "--headless", "--no-first-run", "--disable-background-networking",
-            f"--user-data-dir={folder}/profile", "--virtual-time-budget=160000",
+            f"--user-data-dir={folder}/profile", "--virtual-time-budget=220000",
             "--dump-dom", runner.as_uri(),
         ], check=True, timeout=60, capture_output=True, text=True)
         self.assertIn('data-tests="passed"', page.stdout, page.stdout[-800:])

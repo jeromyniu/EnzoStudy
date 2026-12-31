@@ -1,4 +1,4 @@
-// 恐龙蛋保卫战语音：只播放已有录音素材，无录音时静默，不回退浏览器朗读。
+// 共享语音库：只播放已有录音素材，无录音时静默，不回退浏览器朗读。
 const VoiceAssets = (() => {
   'use strict';
   const EN_DIR = 'shared/audio/tts/en-US/';
@@ -149,10 +149,34 @@ const VoiceAssets = (() => {
     "Who is second from the right?":"qa80"
   };
 
+  // 数字录音以普通脚本按需注册，file:// 下无需 fetch。数字必须显式请求，避免改变其他游戏的文本匹配。
+  const digitBanks = new Map();
+  function registerDigits(lang, clips, mime = 'audio/wav') {
+    digitBanks.set(lang, clips.map(clip => 'data:' + mime + ';base64,' + clip.replace(/\s/g, '')));
+  }
+
+  async function decodeDigit(context, text, lang = 'zh-CN') {
+    const source = path({text, lang, clip:'digit'});
+    if (!source) throw new Error('缺少数字录音 ' + text);
+    const bytes = Uint8Array.from(atob(source.split(',')[1]), ch => ch.charCodeAt(0));
+    return new Promise((resolve, reject) => {
+      const result = context.decodeAudioData(bytes.buffer, resolve, reject);
+      if (result) Promise.resolve(result).then(resolve, reject);
+    });
+  }
+
+  function qaPath(id) {
+    return /^qa[0-9]+$/.test(id) ? QA_DIR + id + '.mp3' : null;
+  }
+
   function path(request) {
     const text = String(request && request.text != null ? request.text : '').trim().normalize('NFC');
     if (!text) return null;
-    if (Object.prototype.hasOwnProperty.call(qaClips, text)) return QA_DIR + qaClips[text] + '.mp3';
+    if (request.clip === 'digit') {
+      const bank = digitBanks.get(request.lang || 'zh-CN');
+      return /^[1-9]$/.test(text) ? bank?.[Number(text) - 1] || null : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(qaClips, text)) return qaPath(qaClips[text]);
     const lang = request.lang || 'zh-CN';
     if (lang === 'zh-CN' && request.clip === 'chineseExample' && /^[一-龥]$/.test(text))
       return 'cells/starGuard/audio/examples/' + text.codePointAt(0).toString(16) + '.mp3';
@@ -215,5 +239,5 @@ const VoiceAssets = (() => {
     };
   }
 
-  return {path, createEngine, qaClips};
+  return {path, qaPath, createEngine, qaClips, registerDigits, decodeDigit};
 })();

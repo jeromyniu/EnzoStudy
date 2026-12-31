@@ -9,6 +9,15 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 - **保持布局稳定，尽量避免跳变。** 切换步骤、播放动画、显示反馈或完成题目时，尽量让题目、图示和常用按钮留在原位。为会出现或消失的内容预留空间，优先在原位更新状态，避免其他控件移位或页面意外滚动。
 - **优先用图示表达，减少对文字说明的依赖。** 考虑孩子识字有限，用圆点分组、数学符号、箭头、虚线落点等展示数量关系和操作方法。需要呈现变化过程时，可结合点选、拖动或分步动画。必要文字要简短、清晰，避免用小字解释关键步骤，保留读屏所需的无障碍名称。
 
+## 全工程朗读规则
+
+**所有讲台、练习、游戏和共享模板，新增或修改朗读都先查共享音频库。** 题干、提示、示范、试听、重听、答案回放和自动换题均适用。修改已有页卡时也要检查旧录音来源。背景音乐和非语音音效另按[音频播放规则](docs/audio-playback.md)处理。
+
+1. 开发前先读[朗读接入与验收](docs/audio-playback.md#全工程朗读接入与验收)。列出要读的内容、语言及录音类型，通过 `VoiceAssets` 核对映射和实际录音。复用 `createSpeechPlayer` 只解决播放控制，还要核实传入的录音来自共享库。
+2. 库中已有就直接复用。缺少的可复用录音优先补入共享库并登记映射。发现旧页卡私有录音先评估迁入，避免再复制或在页卡拼路径。连续报数、变速和特殊设备播放也先从库取音。
+3. 缺音与播放失败分开处理。默认不自动调用系统朗读。已有明确兜底的页面保留其策略，新增例外须记录原因、触发条件和回归用例。依赖声音才能答题时保留进度，提示重试，暂停计时。
+4. 交付时说明音源、缺音处理、测试结果和未验证设备。执行 `python3 tests/test_pages.py`，仅检查朗读依赖可执行 `python3 tests/test_pages.py SpeechPolicyTests`。
+
 ## 英语出题
 
 新增或修改英语单词、拼写、问答或抽题规则前，先读[英语出题范围、逻辑与加题清单](docs/star-guard-english.md)。按题型核对复习键、离线语音和回归测试。题量、覆盖范围或规则变化时，同步更新该文档。
@@ -44,8 +53,8 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 自适应游戏难度 | [game-difficulty.js](shared/game-difficulty.js) | 新接入游戏先读[全局难度配置与调节顺序](docs/adaptive-learning-games.md#全局难度配置与调节顺序)，在调度器之前加载。共用口算规则和思考时间，玩法独有参数按游戏分组，调整后同步文档与回归测试 |
 | 只读题库与自适应调度 | [practice-bank.js](shared/practice-bank.js)、[adaptive-practice.js](shared/adaptive-practice.js) | 星球保卫战与恐龙蛋保卫战共用 [game-math.js](shared/game-math.js) 的口算池和档内简化，以及 `AdaptivePractice` 的口算调度。恐龙蛋保卫战的 `PracticeBank` 提供词表、语文主题与冲突、问答行、口算池和只读生成器；`AdaptivePractice` 以 `plan / record / release / beginRun / recordWrong / clearWrong / enqueuePractice` 维护各能力的档位窗口、待办和错题，无 DOM 与计时依赖，可在 Node 中单测 |
 | 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
-| 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js)、[已有录音播放](shared/voice-assets.js) | 星球保卫战中英文朗读、听声排队预录数字。恐龙蛋保卫战经 `VoiceAssets.createEngine` 只播放已有 MP3 录音，无录音的题面与提示静默，不回退系统朗读。每页创建独立播放器，统一停止、超时和状态通知 |
-| 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
+| 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js)、[已有录音播放](shared/voice-assets.js) | 星球保卫战中英文朗读、听声拼火车用 `VoiceAssets.decodeDigit(context, text)` 解码共享数字录音，见[音频接入](docs/audio-playback.md)。恐龙蛋保卫战经 `VoiceAssets.createEngine` 只播放已有 MP3 录音，无录音的题面与提示静默，不回退系统朗读。每页创建独立播放器，统一停止、超时和状态通知 |
+| 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声拼火车切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 公共讲解浮层 | [mountStudyDialog](shared/study-dialog.js)、[样式](shared/study-dialog.css) | `mountStudyDialog(root, {title, content, onClose})` 负责模态显示、焦点和切页清理，详见[接入示例](docs/study-dialog.md) |
 | 数列分步讲解 | [数字台阶与算式](shared/pages/sequence.js)、[讲解样式](shared/pages/sequence.css) | 讲台用 `page: "sequence"` 与 `{questions: makeSequenceBatch}`。讲台独立出题，练习提交后仅复用当前题的讲解，不回填、不切页 |
@@ -100,10 +109,10 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 新增或修改游戏音乐、音效、自动朗读前，先读[音频播放与 vivo 兼容规则](docs/audio-playback.md)。iPad 音乐和主要打击音效优先使用原生播放器，其他网络版短循环背景音乐优先直接解码播放。媒体元素报告播放成功仍可能无声。
 
-- 语音在挂载时创建 `const speaker = createSpeechPlayer(win, {onState})`。调用 `speaker.play({text:'山', lang:'zh-CN', rate:1})` 或传入英文和 `lang:'en-US'`。预录语音额外传 `clip:{context,buffer,time}`，使用已解锁的 Web Audio 上下文和绝对播放时间。暂停、切页时调用 `speaker.stop()`。等待朗读的页卡在 `done`、`empty`、`error`、`unsupported` 恢复作答，主动停止的 `idle` 不触发恢复。
-- 全站更换朗读引擎只需在 `shared/speech-engines.js` 的 `createSpeechEngine` 替换文本分支。单页可用 `createSpeechPlayer(win, {engine, onState})` 注入。引擎签名为 `engine({text,lang,rate,clip}, {signal,started,done,fail,unsupported})`，播放开始和结束时分别调用 `started()` 和 `done()`。失败调用 `fail()` 或抛出异常，不支持时调用 `unsupported()`。用 `signal` 取消请求、停止音频，异步加载后检查 `signal.aborted` 再播放。播放器负责加载及播放超时和过期回调过滤。
+- 朗读页卡在 `sharedDependencies` 声明 `voice-assets.js`，挂载时创建 `const speaker = createSpeechPlayer(win, {onState})`，默认由共享音频库提供录音。用 `speaker.play({text:'山', lang:'zh-CN'})` 播放。数字另加载 `audio/digits/zh-CN.js` 并指定 `clip:'digit'`。特殊排程先用 `VoiceAssets.decodeDigit` 取音，再传 `clip:{context,buffer,time}`。暂停、切页时调用 `speaker.stop()`。
+- 自定义引擎通过 `createSpeechPlayer(win, {engine, onState})` 注入。签名为 `engine({text,lang,rate,clip}, {signal,started,done,fail,unsupported})`。播放开始和结束分别调用 `started()` 和 `done()`，失败调用 `fail()`，无对应资源调用 `unsupported()`。用 `signal` 取消请求，异步加载后检查 `signal.aborted`。主动停止的 `idle` 不触发自动推进。
 
-- 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide, format})`。每个独立计时器挂载一次，可传入 `format(seconds)` 自定义剩余秒数文案（如星球保卫战的分秒显示）。每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声排队），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
+- 限时作答复用 `shared/countdown.js` 的 `mountCountdown(root, label, {onExpire, pauseOnHide, format})`。每个独立计时器挂载一次，可传入 `format(seconds)` 自定义剩余秒数文案（如星球保卫战的分秒显示）。每题用 `start(毫秒数)` 开始，提前结束用 `stop()`，输入时检查 `expired`。默认切页取消（听声拼火车），设置 `pauseOnHide: true` 则切页暂停、回来续计（计时口算），`elapsed` 只算实际作答毫秒。到期时先清理本轮计时器，再调用回调。`onExpire` 内可以直接开始下一题。
 - 讲台复用 `shared/lecture-template.js` 的 `lectureTemplate(title, {content, actions})` 和 `shared/lecture.css`，图示组用 `lecture-diagram`。使用大按钮、分步呈现。课名显示在左侧目录，并作为右侧讲解区域的无障碍名称。分步播放可用 `registerSlides`。
 - 钟面与一天时间带参考 `cells/clockIntro/`。`main.html` 按 `shared/clock-core.js`、`shared/clock.js`、`shared/day-band.js` 顺序引入。钟面以 `time` 等选项挂载，生命周期由页卡监听 `study-cell-hide/open` 调用 `cancelDrag`、`setPaused`。时间带拖动时通过 `onGestureStart → onPreview → onConfirm/onCancel → onGestureEnd` 接到 `clock.beginExternalGesture/previewTime/setTime/cancelExternalGesture/endExternalGesture`，保证拖动期间自动走秒不抢时刻、松手前先解除回写限制、取消回到起点；生活图标按钮叠放在环盘上，用 `ClockCore.layoutRingMarkers` 按环盘实际尺寸排布：默认落在半径 39% 的活动主环，若与已放置图标的像素距离小于 46px（44px 按钮 + 2px 间隙）则退到内圈 9.5%（内环内部）或圆心 0%，并用 `#clock-event-links` 引线连回主环对应时刻；排布按事件时长从长到短（睡觉、上学优先占主环），当前早饭 07:00 与上学 08:00 仅隔 1 小时，因此早饭落在内圈 9.5% 并带引线；图标用 `left/top: calc(var(--x/--y) - 22px)` 居中，不能用 transform 覆盖共享按钮的按压缩放，否则按下时位移会丢失点击；页卡在绑定完成后显式调用一次 `render(clock.time)`。布局默认钟面与环形时间盘横向并排，`.clock-page` 容器窄于 460px 时通过容器查询改为竖向；开关行顺序为「显示秒针」「秒针自动走」「显示事件环」（事件环在最右侧）；“显示秒针”（`showSeconds: false`）与“显示事件环”（`#clock-show-ring`、`hidden`、`clock-page--no-ring`）默认关闭，隐藏秒针时同时禁用“秒针自动走”，关闭事件环时隐藏右侧圆环并放大居中钟面，打开时立即重排事件图标。场景词、事件表、图标与布局留在页卡，角度与时段文案留在 `ClockCore`。内环（半径 25、线宽 3.5）只画昼夜两段，并在正上 06:00、正下 18:00 放置半径 25% 的日出/日落小图标（`.clock-event--sky`，32px，不占外环分段）；外环（半径 39、线宽 4.5）画活动分段，分段由事件 `intervals` 扁平化得到，长度对应真实持续时间（如早饭 30 分钟、午饭 60 分钟、上学 08–12 与 13–16 两段、睡觉 21–06 共 9 小时），五类活动（早饭、上学、午饭、晚饭、睡觉）分别用 `--clock-activity-*` 令牌着色；日出 06:00–06:30 与日落 18:00–18:30 仍作为可点击场景事件保留读数，但不画在外环。
 - 两位数加减参考 `cells/twoDigitAddSub/`。每组 2 题（一道加法、一道减法），默认加法，题签可切换；每题随机取两位数加减两位数或两位数加减一位数，均不进位、不退位。先沿用十位、个位印章标记算式里实际出现的数字（可点选印章再点数字，也可把印章直接拖到数字上；一位数没有十位数字，不需要标记）。标错或印章拖到错误数字时，该数字所在位置 `data-answer-shake` 抖动提示，不标记；标记只改变原算式，下方并排的十位、个位小算式仍为空槽。标记完成后支持手动拖拽：当前数位的来源数字可拖到小算式空格，拖到其他数位、另一空格或已填空格时目标位置抖动提示，拖对空格立即填入并画出引线，两个数字都填好后直接显示结果；小算式结果可拖到等号后对应得数位，拖到错误得数位时该得数位抖动，拖对后立即连线并推进到下一数位。点「▶ 算个位 / 算十位」的自动演示仍保留，若已手动填入部分数字，演示只处理剩余数字。按先个位、后十位的顺序，点「▶ 算个位 / 算十位」或当前高亮卡片，各段动画串行执行：逐个来源数字先用 `drawTeachingWire` 画出引线，再用 `moveTeachingNumberAlong` 让它沿箭头落入小算式空格，落位后立即填入对应空格（一位数的隐式 0 随十位数字同时出现），第一个填好后再处理第二个；两个来源数字都落位后小算式直接显示结果，不再播放合并动画；随后从结果格上方画出引线，用 `moveTeachingNumberAlong` 把小算式结果沿箭头移到等号后大算式的对应数位。来源引线与结果引线共用同一条曲线函数，来源箭头落在对应空格的外侧上方，箭头固定在用户坐标中，避免同一张卡的两个箭头重合。一位数在十位小算式里用虚线 0 参与运算，不画来源引线，也不提前出现。数字标签和结果只用角色令牌。
@@ -185,6 +194,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | SVG 图形沿曲线落位 | `shared/shape-animations.js` 的 `flyShapeAlong` | 与 `moveTeachingNumberAlong` 同节奏，`1400ms ease-in-out`；完成或取消时移除副本，由页卡显示目标槽图形。 |
 | 盒子平移滑动 | `shared/shape-animations.js` 的 `slideSolid` | `900ms ease-in-out` 平移一小段后停下；取消复位。 |
 | 圆柱立放转横放 / 直线来回滚 / 球换向滚 | `shared/shape-animations.js` 的 `rollSolid` | `1200ms ease-in-out`；`pose: 'lying'` 旋转 90° 并保存姿态，`direction: 'straight'` 沿直线来回滚，`direction: 'turn'` 换向滚；取消立即复位。 |
+| 答对后归位 | [shape-animations.js](shared/shape-animations.js) 的 `fitTeachingPiece(source, target, signal)` | 从大图缩至对应落点，前 250ms 保留反馈，随后 500ms ease-in-out，完成或取消恢复原位。 |
 | 拼片合并与拆开 | `shared/shape-animations.js` 的 `flyPuzzlePiece` | 演示时沿曲线同步转向与缩放，单程 `1400ms ease-in-out`，拆开反向播放相同帧，取消时移除副本。 |
 | 拼片旋转 | `shared/shape-animations.js` 的 `rotatePieceTo` | 独立旋转按钮触发，`900ms ease-in-out` 转 90°；完成写回 `dataset.angle`，取消恢复原角度。 |
 | 拖放图形 | `shared/drag-move.js`、`shared/drag-move.css` | 越过 8px 开始拖动。拾取缩放至 1.04，`120ms ease-out`，拖影直接跟随。放下时移到目标中心并淡出，`180ms ease-out`；`onDrop` 同步返回 `false` 时改回原位并淡出。取消或切页时立即清理拖影和监听。 |

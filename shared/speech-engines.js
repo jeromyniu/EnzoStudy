@@ -1,5 +1,16 @@
-// 全站的引擎选择入口。预录语音沿用已解锁的音频上下文，其他文本走系统朗读。
+// 默认只从共享库取音。已解码的片段仍按音频时钟播放，不隐式切到系统语音。
 function createSpeechEngine(win) {
+  let recorded;
+  return (request, events) => {
+    if (request.clip?.buffer) return playSpeechClip(request, events);
+    if (typeof VoiceAssets === 'undefined') return events.unsupported();
+    recorded ??= VoiceAssets.createEngine(win);
+    return recorded(request, events);
+  };
+}
+
+// 仅用于明确允许系统兜底的调用方，且应在录音通道已尝试后使用。
+function createSpeechFallbackEngine(win) {
   const read = createBrowserSpeechEngine(win);
   return (request, events) => request.clip
     ? playSpeechClip(request, events)
