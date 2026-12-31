@@ -3513,7 +3513,11 @@ async function testPages() {
     check(savedEgg.settings.mode === 'chinese' && savedEgg.settings.englishFocus === 'spelling', '记住上次选择');
     game.querySelector('[data-mode="math"]').click();
     check(savedEgg.version === 1 && starKeys() === starBefore, '恐龙蛋存档独立保存且不触碰星球保卫战');
+    const eggImmersive = matchMedia('(min-width:821px) and (min-height:481px) and (orientation:landscape) and (any-pointer:coarse)').matches;
+    const sidebarVisible = () => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible';
     q('startBtn').click();
+    check(game.host.hasAttribute('data-battle') && sidebarVisible() === !eggImmersive &&
+      (!eggImmersive || game.querySelector('.egg-page').offsetWidth === innerWidth), '恐龙蛋仅触屏横向双栏开战时铺满网页');
     check(!q('dock').hidden && q('prompt').classList.contains('egg-eq') && eggKeys().length === 11 &&
       eggKeys().map(button => button.textContent).join('') === '12345⌫67890' &&
       !game.querySelector('.egg-key--ok'), '开始后出数学题与十一键且无确认键');
@@ -3576,6 +3580,7 @@ async function testPages() {
     key('Escape');
     check(q('paused').hidden && !q('pause').disabled, 'Esc 继续对局');
     await visit('sudoku');
+    check(sidebarVisible(), '离开恐龙蛋后其他页可见目录');
     await visit('eggGuard');
     check(!q('paused').hidden, '切页自动暂停恐龙蛋保卫战');
     q('resumeBtn').click();
@@ -3608,6 +3613,7 @@ async function testPages() {
     key('Escape');
     q('abortBtn').click();
     check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '单击结束练习直接回到准备页');
+    check(!game.host.hasAttribute('data-battle') && sidebarVisible(), '结束练习后恢复目录');
     const originalInitial = EggGuardBattle.initial;
     // 距巢 100ms，持盾抵达后检查中间帧及恢复行走。
     try {

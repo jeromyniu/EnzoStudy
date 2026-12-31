@@ -168,3 +168,13 @@ body{
   .sidebar { border-radius:0; box-shadow:inset -1px 0 var(--border-subtle); }
   .stage { background:transparent; border-radius:0; box-shadow:none; }
 }
+
+/* 触屏横向双栏：战斗跨两列，保留目录原有宽度、滚动位置与折叠偏好。 */
+@media (min-width:821px) and (min-height:481px) and (orientation:landscape) and (any-pointer:coarse) {
+  .app:has(.page-host[data-page="eggGuard"][data-battle]:not([hidden])) > .sidebar {
+    grid-area:1 / 1; visibility:hidden;
+  }
+  .stage:has(.page-host[data-page="eggGuard"][data-battle]:not([hidden])) {
+    grid-area:1 / 1 / 2 / -1;
+  }
+}

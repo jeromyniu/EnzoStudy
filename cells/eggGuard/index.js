@@ -930,6 +930,7 @@ cells.eggGuard = {
       el.shieldMark.hidden = true; el.danger.hidden = true; el.combo.hidden = true;
     }
     function startRun() {
+      root.host.setAttribute('data-battle', '');
       sound.start(true);
       sound.play('spawn');
       win.clearTimeout(toastTimer); win.clearTimeout(damageTimer);
@@ -946,6 +947,7 @@ cells.eggGuard = {
       ensureLoop();
     }
     function toReady(focusStart) {
+      root.host.removeAttribute('data-battle');
       sound.stop();
       stopLoop();
       if (session) {
