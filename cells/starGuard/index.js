@@ -104,6 +104,7 @@ cells.starGuard = {
     // 整局时钟独立于飞碟计时。朗读、补题和命中动画均计入本局，暂停时保存余额。
     const rules = GameDifficulty.starGuard;
     const gameLimit = rules.durationMs;
+    const singleHitMs = 640;
     const limitText = gameLimit % 60000 ? gameLimit / 1000 + ' 秒' : gameLimit / 60000 + ' 分钟';
     let remaining;
     const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
@@ -179,15 +180,18 @@ cells.starGuard = {
     }
     function draw() {
       const delta = offset + clock.elapsed;
+      // 语文的换题时刻要留出朗读时间，光束与爆炸则按普通单题的速度播完。
+      const animationMs = phase === 'hit' && card.chinese ? singleHitMs : length;
+      const progress = Math.min(1, delta / animationMs);
       const underway = phase === 'fall' ? delta : 0;
       const moving = underway || (phase === 'hit' ? delta : 0);
       scene.draw({prompt: running() ? (card.prep ? '?' : card.icon || card.prompt) : '', lane, hp, maxHp, paired,
         sidePicture: !!card?.prep,
         partner: running() && partner && otherAge >= 0 ? partner.prompt : '',
         fall: card?.flight?.fraction(age + underway) ?? 0, partnerFall: partner?.flight?.fraction(otherAge + moving) ?? 0,
-        effect: phase, progress: delta / length});
+        effect: phase, progress});
       // 与 defense-scene 中光束到达、飞碟消失的帧对齐，重绘和暂停续播不重复发声。
-      if (impactPending && !paused && phase === 'hit' && delta >= length * .32) {
+      if (impactPending && !paused && phase === 'hit' && progress >= .32) {
         impactPending = false;
         playImpact();
       }
@@ -315,7 +319,10 @@ cells.starGuard = {
       target.publish({symbols: card.symbols});
       get('keys').inert = false;
       const chinese = !!card.chinese;
-      get('space').classList.toggle('picture-task',chinese);
+      // 语文、拼写和问答共用图窗。按实际图标数分配宽度，变体选择符不占一格。
+      const icons = card.prep ? '' : card.icon || '';
+      get('space').classList.toggle('picture-task', !!icons);
+      get('space').style.setProperty('--object-count', Math.max(1, Array.from(icons.replace(/[\uFE0E\uFE0F]/g,'')).length));
       get('mathInput').hidden = chinese || !!card.speech;
       get('mathInput').textContent = '_';
       get('play').dataset.type = card.qa ? 'qa' : chinese ? 'chinese' : card.holes ? 'spell' : card.speech ? 'meaning' : 'math';
@@ -504,7 +511,7 @@ cells.starGuard = {
       }
       if (bothMissed) partner = null;
       hud(hp - before);
-      length = paired ? (success ? 420 : 520) : success ? (hp > before ? 1100 : 640) : 1700;
+      length = paired ? (success ? 420 : 520) : success ? (hp > before ? 1100 : singleHitMs) : 1700;
       if (card.chinese) {
         // 连读时给媒体启动和 0.9 倍速播放留足时间。
         length = Math.max(length,1500);

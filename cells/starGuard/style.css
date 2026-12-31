@@ -210,7 +210,7 @@
 #keys[data-lesson="单词含义"] .op-key {
   display:flex; align-items:center; justify-content:center; gap:5px; font-size:clamp(16px,4cqw,20px);
 }
-#keys[data-lesson="单词含义"] .op-key span { font-size:clamp(24px,7cqw,32px); }
+#keys[data-lesson="单词含义"] .op-key span { font-size:clamp(28px,8.5cqw,38px); line-height:1; }
 @media (max-width:400px) {
   .spell-line { font-size:21px; gap:2px; }
   #play { padding-inline:6px; }
@@ -258,10 +258,18 @@
 }
 
 #topic { margin-inline-start:8px; width:9em; }
-.picture-task #task { font-size:43px; transform:translateY(5px); }
+/* 只扩展题图窗口，保留飞碟轨道和算式排版。 */
+.picture-task #ship > rect { x:-70px; y:-27px; width:140px; height:57px; }
+/* 图窗下沿比普通题低 3px，底座随之下移，描边由前面的图窗覆盖。 */
+.picture-task #ship > .ship-base { transform:translateY(3px); }
+.picture-task #task {
+  font-size:min(49px,calc(116px / var(--object-count)));
+  transform:translateY(calc(.34em - 9px));
+}
+.picture-task #qaPicture { transform:translateY(1.5px) scale(1.22); }
 #play[data-type="chinese"] #keys .op-key {
   height:clamp(68px,10dvh,108px);
-  font-size:clamp(23px,6.8vw,44px);
+  font-size:clamp(26px,8vw,52px);
   white-space:nowrap;
 }
 #play[data-type="chinese"] #cue { font-size:clamp(20px,3vw,32px); }
@@ -269,7 +277,7 @@
   #play[data-type="chinese"] #keys { grid-column:2/4; width:min(100%,660px); justify-self:start; }
   #play[data-type="chinese"] #keys .op-key {
     height:calc(2 * var(--key-height) + var(--gap));
-    font-size:clamp(21px,4.5vw,54px);
+    font-size:clamp(24px,5.2vw,62px);
   }
   #play[data-type="chinese"] #feedback { grid-area:1/1/3/2; }
   #play[data-type="chinese"] #cue:not([hidden]) ~ #feedback { grid-row:1; }

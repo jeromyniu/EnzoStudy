@@ -46,8 +46,8 @@ function mountDefenseScene(svg) {
       <path d="M-12 -32Q0 -39 12 -32" stroke-width="10" stroke-linecap="round"/>
       <path d="M-6 -34V-31M6 -34V-31" stroke="var(--space-energy)" stroke-linecap="round"/>
       <path d="M-61 -17L-85 0Q-91 10 -70 14L-38 18H38L70 14Q91 10 85 0L61 -17Z" fill="url(#planet)"/>
+      <path class="ship-base" d="M-36 28L-26 34H26L36 28Z" fill="var(--space-energy)"/>
       <rect x="-61" y="-24" width="122" height="51" rx="17" fill="var(--space-light)"/>
-      <path d="M-36 28L-26 34H26L36 28Z" fill="var(--space-energy)"/>
       <text id="task" y="11" text-anchor="middle" font-size="29" font-weight="900" stroke="none" fill="var(--space-night)"></text>
     </g>
     <g stroke-linecap="round" id="ray">
@@ -96,7 +96,7 @@ function mountDefenseScene(svg) {
         bottom = limit;
       }
     }
-    width = Math.min(width,200 * ratio);
+    width = Math.min(width,235 * ratio);
     const height = width / ratio;
     picture.style.width = width + 'px';
     picture.style.height = height + 'px';

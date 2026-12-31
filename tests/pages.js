@@ -4378,14 +4378,22 @@ async function testPages() {
       wrong.click();
       check(el('feedback').textContent === '再试试','认错可补答');
       await withGuardAudio(async clips => {
-        keys.find(b => b.textContent === answer).click();
+        // 虚拟时钟推进时浏览器不一定绘制中间帧，手动送入一次命中后的重绘。
+        const request = window.requestAnimationFrame, frames = [];
+        window.requestAnimationFrame = callback => frames.push(callback);
+        try { keys.find(b => b.textContent === answer).click(); }
+        finally { window.requestAnimationFrame = request; }
         check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(answer),'语文击毁显示图文');
         const example = guardChineseExamples[answer];
         const path = 'cells/starGuard/audio/examples/' + answer.codePointAt(0).toString(16) + '.mp3';
         check(el('cue').textContent.endsWith(answer + ' · ' + example.word) &&
           clips.length === 1 && clips[0].src === path && clips[0].playbackRate === .9,
           '中文单字结算显示例词并请求连读 MP3');
-        await delay(1650);
+        await delay(350);
+        frames.forEach(callback => callback(performance.now()));
+        check(el('ship').style.display === 'none' && el('ray').style.display === 'none' &&
+          el('keys').inert, '中文连读期间光束已命中，仍保留本题');
+        await delay(1300);
         check(!clips[0].released && el('keys').inert, '单字组词不会被原换题时间截断');
         await delay(Math.ceil(example.ms / .9) + 500 - 1650);
         check(clips[0].released && !el('keys').inert, '切题停止未结束的中文录音并恢复答题');

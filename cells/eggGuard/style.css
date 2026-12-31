@@ -306,3 +306,16 @@
   .egg-card--result .egg-result-art {grid-row:1/4;align-self:center}
   .egg-card--result .egg-actions button {font-size:16px;padding:6px}
 }
+
+/* 看图选字、选词共用纯色底板。题图按游戏尺寸，选项按键区宽度缩放。 */
+.egg-dock:has(.egg-bigicon) {
+  background:var(--cream);
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.egg-bigicon {font-size:clamp(48px,min(14cqw,12cqh),156px);line-height:1.1}
+.egg-page .egg-options--zh button.egg-option {
+  font-size:clamp(32px,min(14cqw,12cqh),96px);
+  white-space:nowrap;
+}
