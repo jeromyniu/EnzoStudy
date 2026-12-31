@@ -1,5 +1,5 @@
 // 仅渲染协议允许的按键，触屏与实体键盘发送相同的动作。
-function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, renderSymbol}) {
+function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, renderSymbol, zeroLast}) {
   let keys;
   source.onState(({symbols, maxDigit, allowConfirm, canConfirm}) => {
     const mode = symbols.length ? (symbols.includes('<') ? 'comparison' : 'symbols') :
@@ -7,7 +7,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, 
     if (!keys || mode !== root.dataset.mode || keys.symbols.length !== symbols.length ||
         symbols.some((symbol, index) => symbol !== keys.symbols[index])) {
       root.dataset.mode = mode;
-      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol});
+      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol, zeroLast});
     }
     keys.numbers.forEach((button, digit) => { button.disabled = digit > maxDigit; });
     if (keys.next) keys.next.disabled = !canConfirm;
@@ -15,7 +15,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, 
   return {onKeyDown: event => keys.onKeyDown(event)};
 }
 
-function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol}) {
+function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol, zeroLast}) {
   const digits = !symbols.length;
   const document = root.ownerDocument;
   const heading = document.createElement('div');
@@ -43,6 +43,9 @@ function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, s
       () => source.send({type: 'digit', value: String(number)})));
   }
 
+  // 实体键和最大可输入数字始终按数值索引，显示顺序可独立调整。
+  const digitButtons = [...numbers.children];
+  if (digits && zeroLast) numbers.appendChild(digitButtons[0]);
   setTitle(title);
   root.textContent = '';
   root.appendChild(heading);
@@ -74,7 +77,7 @@ function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, s
   function onKeyDown(event) {
     const key = event.key === '-' ? '−' : event.key;
     let button;
-    if (digits && /^[0-9]$/.test(key)) button = numbers.children[Number(key)];
+    if (digits && /^[0-9]$/.test(key)) button = digitButtons[Number(key)];
     else if (symbols.includes(key)) button = root.querySelectorAll('.op-key')[symbols.indexOf(key)];
     else if (key === 'Backspace' || key === 'Delete') button = root.querySelector('.key-clear');
     else if (key === 'Enter' && next && !next.disabled && !event.composedPath()[0]?.matches?.('button')) button = next;
@@ -83,5 +86,5 @@ function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, s
     if (!event.repeat || key === 'Backspace') button.click();
   }
 
-  return {symbols, numbers: [...numbers.querySelectorAll('.key:not(.key-clear)')], next, onKeyDown};
+  return {symbols, numbers: digitButtons, next, onKeyDown};
 }

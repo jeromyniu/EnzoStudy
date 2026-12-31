@@ -4017,6 +4017,7 @@ async function testPages() {
     const belowField = () => rect('space').height === fieldHeight &&
       rect('keys').top >= rect('space').bottom && rect('keys').bottom <= innerHeight + 1;
     const digits = [...game.querySelectorAll('#keys .keypad-grid .key:not(.key-clear)')];
+    check(digits.map(button => button.textContent).join('') === '1234567890', '星球保卫战数字键 0 排在最后');
     check(belowField() && digits.length === 10 &&
       new Set(digits.map(button => button.getBoundingClientRect().top)).size === 2, '战场下方两排数字键');
     if (innerWidth > innerHeight) {
@@ -4038,7 +4039,7 @@ async function testPages() {
     };
     press('9');
     check(el('feedback').hasAttribute('data-wrong') && el('life').getAttribute('aria-valuenow') === '4', '错答可补救');
-    press(result);
+    for (const digit of String(result)) key(digit);
     check(el('score').textContent === '★ 击落 1', '自动开炮');
     await delay(220);
     check(el('keys').inert && answer(el('prompt').textContent.split('，')[1]) === result, '命中动画完成前不补题');
