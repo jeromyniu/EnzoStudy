@@ -90,6 +90,11 @@ def validate_site(site):
                     raise ValueError(f"模板注册键不匹配 {cell_id}")
             if not re.search(rf"""\bcells\.{key}\s*=|\bregisterSlides\(\s*['"]{key}['"]\s*,""", entry):
                 raise ValueError(f"页卡注册键不匹配 {cell_id}")
+        if config.get("idleEntry"):
+            assets.append(f"cells/{cell_id}/{config['idleEntry']}")
+        for files in config.get("preload", {}).values():
+            for asset in files:
+                assets.append(asset if asset.startswith("shared/") else f"cells/{cell_id}/{asset}")
         for dependency in config.get("dependencies", []):
             assets.append(f"cells/{cell_id}/{dependency}")
         for shared in config.get("sharedDependencies", []):

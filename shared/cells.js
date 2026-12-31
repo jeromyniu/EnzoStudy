@@ -23,6 +23,64 @@ function loadCellScript(src) {
   return pending;
 }
 
+// 空闲预取与点击共用请求。仅下载，不执行脚本或挂载页卡。
+const cellHints = new Map();
+function preloadCellAsset(href, as, idle) {
+  if (cellHints.has(href)) {
+    if (!idle) cellHints.get(href).fetchPriority = 'auto';
+    return;
+  }
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = as;
+  link.href = href;
+  if (idle) link.fetchPriority = 'low';
+  cellHints.set(href, link);
+  link.onload = () => link.remove();
+  link.onerror = () => {
+    cellHints.delete(href);
+    link.remove();
+  };
+  document.head.append(link);
+}
+
+function cellDependencies(config, directory) {
+  // 共享脚本统一使用 shared/ 规范路径，多个页卡引用同一文件只加载一次。
+  return [
+    ...(config.sharedDependencies ?? []).map(file => file.startsWith('shared/') ? file : 'shared/' + file),
+    ...(config.dependencies ?? []).map(file => directory + file)
+  ];
+}
+
+function preloadCell(id, idle = false) {
+  const config = CELL_CONFIG[id];
+  const directory = 'cells/' + id + '/';
+  if (config.preload && /^https?:$/.test(location.protocol)) {
+    const scripts = cellDependencies(config, directory);
+    if (!config.page && config.template !== false) scripts.push(directory + 'template.js');
+    scripts.push(directory + 'index.js');
+    for (const src of scripts) {
+      if (!cellScripts.has(src)) preloadCellAsset(src, 'script', idle);
+    }
+    for (const [as, files] of Object.entries(config.preload)) {
+      for (const file of files) preloadCellAsset(file.startsWith('shared/') ? file : directory + file, as, idle);
+    }
+  }
+}
+
+// 只加载模块的轻量注册入口，不提前运行游戏或题库。
+for (const [id, config] of Object.entries(CELL_CONFIG)) {
+  if (config.idleEntry) {
+    window.onPageIdle(() => loadCellScript('cells/' + id + '/' + config.idleEntry));
+  }
+}
+
+function canPreloadCell(id) {
+  const network = navigator.connection;
+  return /^https?:$/.test(location.protocol) && !cells[id] && !network?.saveData &&
+    !['slow-2g', '2g'].includes(network?.effectiveType);
+}
+
 async function loadCell(id) {
   if (cells[id]) return cells[id];
   const directory = 'cells/' + id + '/';
@@ -35,14 +93,11 @@ async function loadCell(id) {
       throw new Error('未注册页面类型 ' + config.page);
     }
   }
-  // 共享脚本统一使用 shared/ 规范路径，多个页卡引用同一文件只加载一次。
-  for (const file of config.sharedDependencies ?? []) {
-    await loadCellScript(file.startsWith('shared/') ? file : 'shared/' + file);
-  }
-  for (const file of config.dependencies ?? []) {
-    await loadCellScript(directory + file);
-  }
-  if (!config.page && config.template !== false) {
+  const dependencies = cellDependencies(config, directory);
+  const hasTemplate = !config.page && config.template !== false;
+  preloadCell(id);
+  for (const src of dependencies) await loadCellScript(src);
+  if (hasTemplate) {
     await loadCellScript(directory + 'template.js');
     if (!cellTemplates[id]) {
       cellScripts.delete(directory + 'template.js');

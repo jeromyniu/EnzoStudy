@@ -3,18 +3,18 @@ const eggGuardScene = (() => {
   const path = 'cells/eggGuard/assets/';
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const list = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
-  const sprite = name => `<image id="art-${name}" href="${path}${name}.png" width="1" height="1" preserveAspectRatio="none"/>`;
+  const sprite = name => `<image id="art-${name}" href="${path}${name}.webp" width="1" height="1" preserveAspectRatio="none"/>`;
 
   function mount(background, svg) {
     const page = svg.closest('.egg-page');
     const stage = svg.parentElement;
     background.setAttribute('preserveAspectRatio','none');
-    background.innerHTML = `<image href="${path}sunrise.png" width="1000" height="410" preserveAspectRatio="none"/>`;
+    background.innerHTML = `<image href="${path}sunrise.webp" width="1000" height="410" preserveAspectRatio="none"/>`;
     svg.innerHTML = `
       <defs>
         <!-- Joint masks use the 1254px source coordinates. Overlap at hips and tail root. -->
-        <image id="egRescueSheet" href="${path}rescue.png" width="1254" height="1254"/>
-        <image id="egPlumage" href="${path}runner.png" width="1254" height="1254"/>
+        <image id="egRescueSheet" href="${path}rescue.webp" width="1254" height="1254"/>
+        <image id="egPlumage" href="${path}runner.webp" width="1254" height="1254"/>
         <clipPath id="egTorso"><path d="M0 0H740V561L804 664 747 731 699 847 640 890 561 869 524 916 0 916Z"/></clipPath>
         <clipPath id="egShin"><path d="M286 913H451L471 855 552 873 545 984 550 1004H286Z"/></clipPath>
         <clipPath id="egFootMask"><rect x="286" y="1000" width="280" height="120"/></clipPath>

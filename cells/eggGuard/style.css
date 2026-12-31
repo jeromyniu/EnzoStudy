@@ -29,7 +29,7 @@
 .egg-hud {position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1cqw;padding:1cqh 1.35cqw;z-index:2}
 .egg-sign,#readyTitle {
   display:grid;place-items:center;width:29cqw;aspect-ratio:3.55;
-  background:url('assets/sign.png') center/100% 100% no-repeat;
+  background:url('assets/sign.webp') center/100% 100% no-repeat;
   color:var(--paper);text-shadow:0 .07em var(--wood),0 .11em var(--drop);
   font-size:3.14cqw;font-weight:1000;letter-spacing:.04em;
   padding-top:.15em;filter:drop-shadow(0 4px 3px var(--drop));
@@ -169,9 +169,9 @@
 .egg-card h2 {font-size:clamp(25px,3cqw,44px);font-weight:1000}
 .egg-actions {flex-wrap:wrap}
 .egg-page .egg-actions button {flex:1 0 auto;font-size:clamp(16px,1.55cqw,24px);padding:.7em}
-.egg-result-art,.egg-card--pause::before {content:'';display:block;margin:auto;background:url('assets/nest.png') center/contain no-repeat;width:160px;height:min(14cqh,125px)}
-.egg-result-art[data-won=false] {background-image:url('assets/carry.png')}
-.egg-card--pause::before {background-image:url('assets/guardian.png')}
+.egg-result-art,.egg-card--pause::before {content:'';display:block;margin:auto;background:url('assets/nest.webp') center/contain no-repeat;width:160px;height:min(14cqh,125px)}
+.egg-result-art[data-won=false] {background-image:url('assets/carry.webp')}
+.egg-card--pause::before {background-image:url('assets/guardian.webp')}
 .egg-stats {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .egg-stats div,.egg-record-box {border-radius:16px;background:var(--milk);padding:12px 5px}
 .egg-stats dd {font-size:1.45em;color:var(--sky)}
