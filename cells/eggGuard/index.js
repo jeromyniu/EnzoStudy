@@ -19,7 +19,7 @@ cells.eggGuard = {
       hintBar: get('hintBar'), hintPic: get('hintPic'), hintText: get('hintText'), keys: get('keys'),
       ready: get('ready'), modes: get('modes'), englishOptions: get('englishOptions'), chineseOptions: get('chineseOptions'),
       topic: get('topic'), startBtn: get('startBtn'), saveNote: get('saveNote'),
-      paused: get('paused'), resumeBtn: get('resumeBtn'), abortBtn: get('abortBtn'), abortNote: get('abortNote'),
+      paused: get('paused'), resumeBtn: get('resumeBtn'), abortBtn: get('abortBtn'),
       result: get('result'), resultArt: get('resultArt'), resultTitle: get('resultTitle'),
       statTime: get('statTime'), statDone: get('statDone'), statWave: get('statWave'), statStar: get('statStar'),
       againBtn: get('againBtn'), changeBtn: get('changeBtn'), recordBtn: get('recordBtn'),
@@ -51,36 +51,7 @@ cells.eggGuard = {
 
     /* ---------- 场景、语音、音效 ---------- */
     const scene = eggGuardScene.mount(el.scene, el.actors);
-    let audio = null;
-    function unlockAudio() {
-      try {
-        const Ctor = win.AudioContext || win.webkitAudioContext;
-        if (!Ctor) return;
-        if (!audio) audio = new Ctor();
-        if (audio.state === 'suspended') audio.resume();
-      } catch { audio = null; }
-    }
-    function beep(kind) {
-      if (!audio || audio.state !== 'running') return;
-      try {
-        const table = {
-          hit: [[620, 0, 0.07]], star: [[720, 0, 0.07], [960, 0.07, 0.10]],
-          shield: [[380, 0, 0.16]], rescue: [[540, 0, 0.09], [700, 0.06, 0.09]], error: [[190, 0, 0.10]]
-        };
-        for (const [freq, delay, len] of table[kind] || []) {
-          const osc = audio.createOscillator();
-          const gain = audio.createGain();
-          const t0 = audio.currentTime + delay;
-          osc.type = kind === 'error' ? 'square' : kind === 'star' ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, t0);
-          gain.gain.setValueAtTime(0.0001, t0);
-          gain.gain.exponentialRampToValueAtTime(kind === 'error' ? 0.05 : 0.12, t0 + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
-          osc.connect(gain); gain.connect(audio.destination);
-          osc.start(t0); osc.stop(t0 + len + 0.02);
-        }
-      } catch {}
-    }
+    const sound = createEggSound(win, root);
 
     // 每次播放带 token；会话切换、换题、暂停时递增 token，旧回调一律忽略。
     let session = null;
@@ -88,7 +59,6 @@ cells.eggGuard = {
     let tick = 0;
     let toastTimer = 0;
     let damageTimer = 0;
-    let abortTimer = 0;
     let shakeTimer = 0;
     let view = emptyView();
     let lastStatus = '';
@@ -164,7 +134,10 @@ cells.eggGuard = {
       if (!s || s.phase !== 'playing') return;
       pump([], null, true);
       if (session !== s || s.phase !== 'playing') return;
-      if (!s.boundaryPending && s.nextAt != null && s.battle.elapsedMs + 0.5 >= s.nextAt) {
+      // 保留选中的字直到组词读完。抢蛋期间下一题照常开放，卡住的播放器不能阻塞换题。
+      const readingExample = s.read?.kind === 'example' && s.battle.dangerMs === null &&
+        s.battle.elapsedMs < s.read.deadline;
+      if (!readingExample && !s.boundaryPending && s.nextAt != null && s.battle.elapsedMs + 0.5 >= s.nextAt) {
         s.nextAt = null;
         startQuestion();
         if (session !== s || s.phase !== 'playing') return;
@@ -181,7 +154,7 @@ cells.eggGuard = {
     }
 
     /* ---------- 表现效果 ---------- */
-    function toast(text, ms = 1600) {
+    function toast(text, ms = 3000) {
       if (win.clearTimeout) win.clearTimeout(toastTimer);
       el.toast.textContent = text;
       el.toast.dataset.show = 'true';
@@ -221,25 +194,29 @@ cells.eggGuard = {
         switch (effect.type) {
           case 'hit':
             // A second correct answer interrupts the entrance and targets the new wave.
-            if (s.fx.swap) toast('第 ' + s.battle.wave + ' 波来了！', 950);
+            if (s.fx.swap) toast('第 ' + s.battle.wave + ' 波来了！', 2600);
             s.fx.swap = false;
             s.fx.rescueMs = effect.danger ? s.fx.lastDangerMs ?? 0 : null;
             s.fx.hitAt = effect.at; s.fx.hitStar = Boolean(effect.star);
             s.fx.previousHp = effect.damage;
             s.fx.damage = effect.damage;
-            beep(effect.star ? 'star' : 'hit');
+            sound.play(effect.star ? 'star' : 'hit', effect.combo);
             break;
-          case 'shieldGain': toast('头盾亮起来了！'); beep('shield'); break;
+          case 'shieldGain': toast('头盾亮起来了！'); sound.play(effect.type); break;
           case 'shieldUsed':
-            s.fx.shieldFlashUntil = effect.at + 520; toast('头盾挡下了这一击！'); beep('shield');
+            s.fx.shieldFlashUntil = effect.at + 520; toast('头盾挡下了这一击！'); sound.play(effect.type);
             break;
-          case 'danger': announce('蛋被抱起来了，答对抢回来！'); beep('error'); break;
-          case 'rescue': toast('蛋抢回来了！'); beep('rescue'); break;
+          case 'danger':
+            // 抢蛋优先，立即结束订正后额外的阅读时间。
+            if (s.nextAt != null) s.nextAt = Math.min(s.nextAt, effect.at + 520);
+            announce('蛋被抱起来了，答对抢回来！'); sound.play('danger'); break;
+          case 'rescue': toast('蛋抢回来了！'); sound.play(effect.type); break;
           case 'waveDown':
             s.report.waveDowns += 1;
             s.fx.previousHp -= effect.overkill;
             s.fx.swap = true;
-            beep('shield');
+            s.fx.peekPlayed = false;
+            sound.play(effect.type);
             break;
           case 'win': ended = 'won'; break;
           case 'lose': ended = 'lost'; break;
@@ -251,6 +228,7 @@ cells.eggGuard = {
 
     /* ---------- 语音 ---------- */
     function onSpeechState(state) {
+      sound.speech(state === 'loading' || state === 'playing');
       const s = session;
       if (!s || !s.read) return;
       const meta = s.read;
@@ -266,9 +244,16 @@ cells.eggGuard = {
           pump([{type: 'readEnd', qid: meta.qid, playId: meta.token}]);
           offerSlow();
         }
-      } else if (meta.kind === 'replay') {
+      } else if (meta.kind === 'replay' || meta.kind === 'example') {
         if (state !== 'loading' && state !== 'playing') { s.read = null; updateVoiceButton(); }
       }
+    }
+    function readExample(s, card) {
+      if (card.kind !== 'chinese' || card.answer.length !== 1) return;
+      // 先结束上一条提示，避免它的 idle 回调清除新录音的状态。
+      speaker.stop();
+      s.read = {kind:'example', token:++s.readToken, qid:card.qid, deadline:s.battle.elapsedMs + 4500};
+      speaker.play({text:card.answer, lang:'zh-CN', clip:'chineseExample', rate:0.9});
     }
     function startFirstRead(card) {
       const s = session;
@@ -404,8 +389,9 @@ cells.eggGuard = {
     function startQuestion() {
       const s = session;
       if (!s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
+      const keepExample = s.read?.kind === 'example' && s.battle.dangerMs !== null;
       s.readToken += 1; s.read = null; s.readInterrupted = false;
-      try { speaker.stop(); } catch {}
+      if (!keepExample) speaker.stop();
       pump([{type: 'questionChange', qid: null}]);
       if (session !== s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
       const skill = s.schedule.next();
@@ -766,7 +752,7 @@ cells.eggGuard = {
       if (!accepting()) return;
       shake(button);
       shake(view.maskSlots[order]);
-      beep('error');
+      sound.play('error');
       a.helpCount += 1;
       if (a.helpCount >= 2) showExplain();
       else showHint();
@@ -786,8 +772,8 @@ cells.eggGuard = {
       view.maskSlots.forEach((slot, order) => { slot.textContent = card.answer[order]; slot.dataset.filled = 'true'; slot.removeAttribute('data-current'); });
       setKeysEnabled(false);
       if (a.first === 'independent') announce('拼写正确');
-      else announce('订正正确，' + card.explain);
-      scheduleNext(520);
+      else { sound.play('corrected'); announce('订正正确，' + card.explain); }
+      scheduleNext();
     }
     function submit(correct, choice, event) {
       const cur = current();
@@ -814,13 +800,14 @@ cells.eggGuard = {
         }
         setKeysEnabled(false);
         if (a.first === 'independent') announce('答对了');
-        else announce('订正正确，' + card.explain);
-        scheduleNext(520);
+        else { sound.play('corrected'); announce('订正正确，' + card.explain); }
+        scheduleNext();
+        readExample(s, card);
         return;
       }
       // 错答
       a.errors += 1;
-      beep('error');
+      sound.play('error');
       if (card.kind === 'math') {
         // 口算错答后清空错误输入，只抖动空框提示重新输入。
         a.text = '';
@@ -838,10 +825,11 @@ cells.eggGuard = {
       if (a.helpCount >= 2) showExplain();
       else showHint();
     }
-    function scheduleNext(delay) {
+    function scheduleNext() {
       if (!session) return;
       updateDangerHint();
-      session.nextAt = session.battle.elapsedMs + delay;
+      const review = el.hintBar.dataset.show === 'true' && session.battle.dangerMs === null;
+      session.nextAt = session.battle.elapsedMs + (review ? 1400 : 520);
     }
 
     /* ---------- 提示按钮 ---------- */
@@ -949,7 +937,10 @@ cells.eggGuard = {
         const ratio = Math.max(0, Math.min(1, view2.dangerMs / EggGuardBattle.DEFAULTS.dangerMs));
         el.dangerRing.style.strokeDashoffset = (RING_LEN * (1 - ratio)).toFixed(1);
         const secs = String(Math.max(0, Math.ceil(view2.dangerMs / 1000)));
-        if (el.dangerNum.textContent !== secs) el.dangerNum.textContent = secs;
+        if (el.dangerNum.textContent !== secs) {
+          el.dangerNum.textContent = secs;
+          if (+secs > 0 && +secs <= 3) sound.play('tick');
+        }
       } else {
         el.danger.hidden = true;
       }
@@ -972,10 +963,15 @@ cells.eggGuard = {
         popDamage(s.fx.damage);
         s.fx.damage = 0;
       }
+      // 以场景的实际探头帧为准，跳帧和减少动态效果时在新龙现身时补播一次。
+      if (s.phase === 'playing' && s.fx.swap && !s.fx.peekPlayed && (!transition || transition.peeking)) {
+        s.fx.peekPlayed = true;
+        sound.play('spawn');
+      }
       if (s.fx.swap && !transition) {
         s.fx.swap = false;
         s.fx.hitAt = null;
-        toast('第 ' + view2.wave + ' 波来了！', 1000);
+        toast('第 ' + view2.wave + ' 波来了！', 2600);
       }
       renderHud(view2, transition);
     }
@@ -989,7 +985,8 @@ cells.eggGuard = {
       el.shieldMark.hidden = true; el.danger.hidden = true; el.combo.hidden = true;
     }
     function startRun() {
-      unlockAudio();
+      sound.start(true);
+      sound.play('spawn');
       win.clearTimeout(toastTimer); win.clearTimeout(damageTimer);
       stopLoop();
       for (const node of [el.ready, el.paused, el.result, el.record]) node.hidden = true;
@@ -999,12 +996,12 @@ cells.eggGuard = {
       resetHud();
       el.dock.hidden = false; el.enemyHp.hidden = false; el.charge.hidden = false;
       el.pause.disabled = false;
-      disarmAbort();
       scene.reset();
       startQuestion();
       ensureLoop();
     }
     function toReady(focusStart) {
+      sound.stop();
       stopLoop();
       if (session) {
         session.readToken += 1; session.read = null;
@@ -1030,6 +1027,7 @@ cells.eggGuard = {
       if (session !== s || s.phase !== 'playing') return;
       const now = performance.now();
       s.phase = 'paused';
+      sound.stop();
       s.clock.pauseGameMs = Math.max(s.battle.elapsedMs, gameNow(now));
       s.clock.pausedAt = now;
       stopLoop();
@@ -1038,7 +1036,6 @@ cells.eggGuard = {
       try { speaker.stop(); } catch {}
       clearTransient();
       win.clearTimeout(shakeTimer);
-      disarmAbort();
       el.paused.hidden = false; el.pause.disabled = true;
       renderFrame();
       el.resumeBtn.focus({preventScroll: true});
@@ -1049,6 +1046,7 @@ cells.eggGuard = {
       const now = performance.now();
       s.clock.origin += now - (s.clock.pausedAt ?? now);
       s.clock.pausedAt = null;
+      sound.start();
       s.phase = 'playing';
       el.paused.hidden = true; el.pause.disabled = false;
       if (s.readInterrupted) {
@@ -1061,22 +1059,9 @@ cells.eggGuard = {
         ensureLoop();
       }
     }
-    function disarmAbort() {
-      win.clearTimeout(abortTimer); abortTimer = 0;
-      el.abortBtn.dataset.confirm = 'false';
-      el.abortNote.hidden = true;
-      el.abortBtn.textContent = '结束练习';
-    }
-    function onAbortClick() {
-      if (el.abortBtn.dataset.confirm === 'true') { disarmAbort(); abortRun(); return; }
-      el.abortBtn.dataset.confirm = 'true';
-      el.abortNote.hidden = false;
-      el.abortBtn.textContent = '确认结束';
-      abortTimer = win.setTimeout(disarmAbort, 5000);
-    }
     function abortRun() {
       const s = session;
-      if (!s) { toReady(true); return; }
+      if (!s || s.phase !== 'paused') return;
       closeQuestion(s);
       toReady(true);
     }
@@ -1098,6 +1083,8 @@ cells.eggGuard = {
       closeQuestion(s);
       const wonDuringSwap = kind === 'won' && s.fx.swap;
       s.phase = kind;
+      sound.stop();
+      if (!doc.hidden) sound.play(kind);
       s.nextAt = null;
       s.readToken += 1; s.read = null;
       try { speaker.stop(); } catch {}
@@ -1225,7 +1212,7 @@ cells.eggGuard = {
     el.startBtn.addEventListener('click', startRun);
     el.pause.addEventListener('click', pauseGame);
     el.resumeBtn.addEventListener('click', resumeGame);
-    el.abortBtn.addEventListener('click', onAbortClick);
+    el.abortBtn.addEventListener('click', abortRun);
     el.voice.addEventListener('click', onVoice);
     el.hintBtn.addEventListener('click', onHint);
     el.againBtn.addEventListener('click', startRun);
@@ -1244,6 +1231,7 @@ cells.eggGuard = {
     function onHide() {
       if (session && session.phase === 'playing') pauseGame();
       else { try { speaker.stop(); } catch {} }
+      sound.stop();
       if (session) { session.readToken += 1; session.read = null; }
     }
     function onShow() {
@@ -1251,7 +1239,7 @@ cells.eggGuard = {
       if (session && session.phase === 'playing') { renderFrame(); ensureLoop(); }
     }
     function onVisibility() {
-      if (doc.hidden && session && session.phase === 'playing') pauseGame();
+      if (doc.hidden) onHide();
     }
     root.host.addEventListener('study-cell-hide', onHide);
     root.host.addEventListener('study-cell-open', onShow);

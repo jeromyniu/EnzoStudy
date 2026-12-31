@@ -111,6 +111,8 @@ const VoiceAssets = (() => {
     if (!text) return null;
     if (Object.prototype.hasOwnProperty.call(qaClips, text)) return QA_DIR + qaClips[text] + '.mp3';
     const lang = request.lang || 'zh-CN';
+    if (lang === 'zh-CN' && request.clip === 'chineseExample' && /^[一-龥]$/.test(text))
+      return 'cells/starGuard/audio/examples/' + text.codePointAt(0).toString(16) + '.mp3';
     if (lang === 'en-US' && /^[a-z]+$/.test(text)) return EN_DIR + text + '.mp3';
     if (lang === 'zh-CN' && /^[\u4e00-\u9fa5]{1,2}$/.test(text))
       return ZH_DIR + Array.from(text, ch => ch.codePointAt(0).toString(16)).join('-') + '.mp3';

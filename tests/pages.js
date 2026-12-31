@@ -3325,8 +3325,24 @@ async function testPages() {
     check(!game.querySelector('.egg-practice-btn') && q('hintBar').dataset.show === 'false' && Boolean(readMath()), '讲解后练一题进入下一道口算');
     q('hintBtn').click();
     check(q('hintBar').dataset.show === 'true', '灯泡按钮随时给出提示');
+    tapNumber(answerMath(readMath()));
+    await delay(900);
+    check(q('hintBar').dataset.show === 'true' && slot().dataset.state === 'right','订正后保留提示和正确答案');
+    await delay(650);
+    check(q('hintBar').dataset.show === 'false' && slot().dataset.state === 'empty','换题清除旧提示');
     key('Escape');
     check(!q('paused').hidden && q('pause').disabled, 'Esc 暂停对局');
+    for (const key of ['music','effects']) {
+      const toggle = q(key + 'Toggle');
+      const other = q(key === 'music' ? 'effectsToggle' : 'musicToggle');
+      const before = other.getAttribute('aria-pressed');
+      toggle.click();
+      check(toggle.getAttribute('aria-pressed') === 'false' && other.getAttribute('aria-pressed') === before &&
+        localStorage.getItem('egg-guard-' + key) === 'off', '暂停页独立关闭并保存 ' + key);
+      toggle.click();
+      check(toggle.getAttribute('aria-pressed') === 'true' &&
+        localStorage.getItem('egg-guard-' + key) === 'on', '暂停页恢复 ' + key);
+    }
     const pausedClock = q('timer').textContent;
     await delay(1200);
     check(q('timer').textContent === pausedClock, '暂停期间局时不变');
@@ -3364,9 +3380,7 @@ async function testPages() {
     check(q('result').hidden && !q('dock').hidden && q('enemyHp').getAttribute('aria-valuenow') === '8', '再来一局重置体力与局时');
     key('Escape');
     q('abortBtn').click();
-    check(q('abortBtn').textContent === '确认结束' && !q('abortNote').hidden, '结束练习需要二次确认');
-    q('abortBtn').click();
-    check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '确认结束后回到准备页');
+    check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '单击结束练习直接回到准备页');
     // 从末格体力启动，冻结测试时钟以覆盖换波与提前接招。
     const originalInitial = EggGuardBattle.initial;
     try {
@@ -3385,7 +3399,6 @@ async function testPages() {
       check(hpLeft() >= 1 && hpLeft() <= 2 && q('egChange').getAttribute('display') === 'none',
         '提前答对直接命中新龙');
       key('Escape');
-      q('abortBtn').click();
       q('abortBtn').click();
     } finally {
       EggGuardBattle.initial = originalInitial;
@@ -3414,7 +3427,7 @@ async function testPages() {
         }
         if (offset<=0) {
           check(q('danger').hidden && hpLeft()>=1,'迟处理仍按原时刻解围 '+offset);
-          key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+          key('Escape'); q('abortBtn').click();
         } else {
           now += 900;
           await delay(120);
@@ -3452,7 +3465,7 @@ async function testPages() {
       check(!q('danger').hidden && q('dangerHint').textContent==='下一题抢回！','订正不解围');
       now += 500; await delay(100);
       check(q('dangerHint').textContent==='答对抢回来！','换题恢复解围提示');
-      key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+      key('Escape'); q('abortBtn').click();
     } finally {
       EggGuardBattle.initial = originalInitial;
       delete performance.now;
@@ -3482,7 +3495,7 @@ async function testPages() {
           key(String(count));
           check(q('status').textContent.startsWith('答对'), '数字按答案值作答 '+id);
         }
-        key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+        key('Escape'); q('abortBtn').click();
       }
     } finally { EggGuardDeck.create = originalCreate; }
     q('startBtn').click();
@@ -3500,10 +3513,25 @@ async function testPages() {
     }
     check(q('status').textContent.startsWith('答对') || q('status').textContent.startsWith('订正正确'), '问答选对即提交');
     key('Escape');
-    q('abortBtn').click(); q('abortBtn').click();
+    q('abortBtn').click();
     await delay(40);
     // 语文：看图选字两项；题面静音，提示按钮播放已有字词录音。
     game.querySelector('[data-mode="chinese"]').click();
+    // 固定月字题，验证独立答对和提示后订正，正确录音不得被常规换题截断。
+    try {
+      const bank = originalCreate({rng:()=>0.99});
+      EggGuardDeck.create = () => ({...bank,draw:()=>bank.draw({skill:'zh.all',level:-1,key:'zh/自然/月'},{})});
+      for (const help of [false,true]) {
+        q('startBtn').click();
+        if (help) q('hintBtn').click();
+        const before = voicePlays.length;
+        const moon = [...game.querySelectorAll('.egg-option')].find(b => b.textContent.trim() === '月');
+        moon.click();
+        check(voicePlays.length === before + 1 && voicePlays[before].endsWith('/cells/starGuard/audio/examples/6708.mp3'),
+          help ? '订正后朗读月、月亮' : '答对后朗读月、月亮');
+        key('Escape'); q('abortBtn').click();
+      }
+    } finally { EggGuardDeck.create = originalCreate; }
     const zhPlaysBefore = voicePlays.length;
     q('startBtn').click();
     await delay(40);
@@ -3515,7 +3543,7 @@ async function testPages() {
     check(voicePlays.slice(zhPlaysBefore).some(src => /\/shared\/audio\/tts\/zh-CN\/[0-9a-f-]+\.mp3$/.test(src)),
       '看图题提示使用已有字词录音');
     key('Escape');
-    q('abortBtn').click(); q('abortBtn').click();
+    q('abortBtn').click();
     await delay(40);
     // 拼写：图、读音提示、带空单词与字母键；按错字母只抖动并清空当前空。
     game.querySelector('[data-mode="english"]').click();
@@ -3533,7 +3561,7 @@ async function testPages() {
     const slot0 = game.querySelector('.egg-mask [data-order="0"]');
     check(slot0.dataset.filled === 'true' || q('hintBar').dataset.show === 'true', '拼写点字母判一格或给出提示');
     key('Escape');
-    q('abortBtn').click(); q('abortBtn').click();
+    q('abortBtn').click();
     check(!q('ready').hidden, '拼写中止回到准备页');
     await visit('sudoku');
     window.Audio = NativeAudio;

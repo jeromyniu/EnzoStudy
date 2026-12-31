@@ -111,7 +111,6 @@ cellTemplates.eggGuard = `
   <div class="egg-ready" id="ready">
     <div class="egg-card--ready" role="dialog" aria-modal="true" aria-labelledby="readyTitle">
       <h2 id="readyTitle">恐龙蛋保卫战</h2>
-      <p class="egg-kicker">答对发光波，守住 3 分钟！</p>
       <div class="egg-modes" id="modes" role="group" aria-label="选择练习内容">
         <button class="egg-mode" type="button" data-mode="math" aria-pressed="true"><span aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#eggIcoMath"/></svg></span><b>口算</b></button>
         <button class="egg-mode" type="button" data-mode="english" aria-pressed="false"><span aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#eggIcoAbc"/></svg></span><b>英语</b></button>
@@ -142,12 +141,14 @@ cellTemplates.eggGuard = `
   <div class="egg-overlay" id="paused" hidden>
     <div class="egg-card egg-card--pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
       <h2 id="pauseTitle">守护暂停</h2>
-      <p class="egg-kicker">时间和窃蛋龙都停下来了</p>
+      <div class="egg-actions">
+        <button class="egg-btn" id="musicToggle" type="button">音乐</button>
+        <button class="egg-btn" id="effectsToggle" type="button">音效</button>
+      </div>
       <div class="egg-actions">
         <button class="egg-start" id="resumeBtn" type="button">继续</button>
         <button class="egg-btn" id="abortBtn" type="button">结束练习</button>
       </div>
-      <p class="egg-note" id="abortNote" hidden>再点一次「结束练习」：保留已学结果，本局不计胜负。</p>
     </div>
   </div>
 

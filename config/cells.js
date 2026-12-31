@@ -19,7 +19,7 @@ const CELL_CONFIG = {
   "comprehensive": {"page": "exercise", "icon": "🎯", "title": "综合练习", "desc": "分与合 · 比大小 · 找规律 · 看图列式"},
   "findPattern": {"icon": "🧵", "title": "找规律", "desc": "拖一拖 · 找出「一组」", "dependencies": ["levels.js"]},
   "starGuard": {"icon": "🚀", "title": "星球保卫战", "desc": "答题开炮 · 守护基地", "sharedDependencies": ["prepositions.js"], "dependencies": ["english.js", "chinese.js", "qaAudio.js", "qa.js", "questions.js", "voice.js", "music.js", "impact.js", "review.js"]},
-  "eggGuard": {"icon": "🥚", "title": "恐龙蛋保卫战", "desc": "答题发光波 · 守护恐龙蛋", "sharedDependencies": ["prepositions.js", "practice-bank.js", "adaptive-practice.js", "voice-assets.js"], "dependencies": ["deck.js", "battle.js", "profile.js", "scene.js"]},
+  "eggGuard": {"icon": "🥚", "title": "恐龙蛋保卫战", "desc": "答题发光波 · 守护恐龙蛋", "sharedDependencies": ["prepositions.js", "practice-bank.js", "adaptive-practice.js", "voice-assets.js"], "dependencies": ["deck.js", "battle.js", "profile.js", "sound.js", "scene.js"]},
   "soundMemory": {"icon": "🎵", "title": "听声排队", "desc": "听声音 · 记顺序", "dependencies": ["digit-audio.js"]},
   "sudoku": {"icon": "🧩", "title": "快乐数独", "desc": "小朋友版数字推理", "dependencies": ["puzzles.js", "rules.js"]}
 };

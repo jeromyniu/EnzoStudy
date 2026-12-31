@@ -667,6 +667,11 @@ for (const delta of [-1,0,1]) {
   }
   for (const entry of PracticeBank.chinesePool) {
     const file = VoiceAssets.path({text: entry.answer, lang: 'zh-CN'});
+    if (entry.answer.length === 1) {
+      const example = VoiceAssets.path({text:entry.answer, lang:'zh-CN', clip:'chineseExample'});
+      ok(example === 'cells/starGuard/audio/examples/' + entry.answer.codePointAt(0).toString(16) + '.mp3' &&
+        exists(example), 'V 选对单字后朗读组词 ' + entry.answer);
+    }
     ok(file && file.startsWith('shared/audio/tts/zh-CN/') && exists(file), 'V 语文录音存在 ' + entry.answer);
   }
   const manifestCtx = {};

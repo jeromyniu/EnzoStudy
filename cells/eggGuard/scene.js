@@ -328,7 +328,7 @@ const eggGuardScene = (() => {
       const t=time-fx.hitAt;
       if(reduced.matches) return t<400 ? {hp:0,opacity:1} : null;
       if(t>=swapEnd) return null;
-      return {hp:t<180?fx.previousHp:0,opacity:1-ease(t,400,690)};
+      return {peeking:t>=peekStart,hp:t<180?fx.previousHp:0,opacity:1-ease(t,400,690)};
     }
     function reset(){view=state=hitStamp=null;lastP=hitP=0;resize();}
     new ResizeObserver(resize).observe(stage);

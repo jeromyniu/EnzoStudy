@@ -75,7 +75,7 @@
 .egg-damage[data-show=true] {display:block;top:var(--dmg-y);left:var(--dmg-x);transform:translate(-80%,-20%) rotate(-10deg);font:italic 1000 clamp(28px,3.9cqw,72px)/1 Arial;color:var(--milk);-webkit-text-stroke:.13em var(--alert);paint-order:stroke fill;text-shadow:0 .09em var(--drop)}
 
 /* Carved action deck */
-.egg-dock,.egg-ready,.egg-card {
+.egg-dock,.egg-card {
   background:linear-gradient(170deg,var(--paper),var(--cream));
   border-top:5px solid var(--milk);border-radius:clamp(20px,3cqw,54px) clamp(20px,3cqw,54px) 0 0;
   box-shadow:0 -4px 16px var(--drop),inset 0 2px var(--gloss);position:relative
@@ -140,13 +140,14 @@
 .egg-posbox .ball[data-where="under"] { bottom: -0.7em; }
 .egg-posbox {margin-block:.5em}
 .egg-page:has(.egg-ready:not([hidden])) .egg-hud {display:none}
-.egg-ready {height:36cqh;min-height:200px;flex:none;text-align:center}
-.egg-card--ready {display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:12px 3cqw;padding:2.2cqh 5cqw;justify-content:center;height:100%}
-#readyTitle {position:absolute;top:calc(-100cqh + max(36cqh,200px) + 2cqh);width:min(50cqw,65cqh);left:50%;translate:-50% 0;font-size:min(5.3cqw,6.8cqh)}
-.egg-kicker {font-size:clamp(16px,1.8cqw,28px);color:var(--wood)}
-.egg-card--ready .egg-kicker {grid-column:1/-1}
+.egg-ready {
+  --ready-height:max(36cqh,200px);
+  position:relative;flex:none;height:var(--ready-height);background:var(--cream);text-align:center
+}
+.egg-card--ready {display:grid;grid-template-columns:2fr 1fr;align-items:center;align-content:start;gap:12px 3cqw;padding:14px 5cqw;justify-content:center;height:100%}
+#readyTitle {position:absolute;top:calc(-100cqh + var(--ready-height) + 2cqh);width:min(50cqw,65cqh);left:50%;translate:-50% 0;font-size:min(5.3cqw,6.8cqh)}
 .egg-modes,.egg-suboptions,.egg-actions {display:flex;justify-content:center;align-items:center;gap:clamp(8px,1.15cqw,22px)}
-.egg-suboptions {grid-column:1/-1;grid-row:3}
+.egg-suboptions {grid-column:1/-1;grid-row:2}
 .egg-page button.egg-mode,.egg-page button.egg-btn,.egg-page button.egg-chip {
   flex:1;--hi:var(--milk);--mid:var(--paper);--lo:var(--cream);--edge:var(--egg-ui-sign-bg-2);
   font-size:clamp(17px,2cqw,32px);padding:.35em .2em;border-radius:18px
@@ -158,7 +159,7 @@
 .egg-page button.egg-start,.egg-page button.egg-practice-btn {font-size:clamp(22px,2.6cqw,44px);padding:.6em .65em;border-radius:50px;text-shadow:0 2px 2px var(--green);color:var(--ink)}
 .egg-page button.egg-chip,.egg-select {font-size:clamp(16px,1.5cqw,24px);max-width:9em}
 .egg-select {padding:4px 12px;background:var(--milk);border:2px solid var(--wood);border-radius:12px}
-.egg-card--ready .egg-start {grid-row:2;grid-column:2}
+.egg-card--ready .egg-start {grid-row:1;grid-column:2}
 .egg-legend {grid-column:1/-1;background:none;color:var(--wood);border:0;box-shadow:none;gap:2cqw;font-size:clamp(12px,1.18cqw,19px)}
 .egg-legend span {display:flex;align-items:center;gap:.3em}
 .egg-legend svg {height:1.32em;width:1.32em}
@@ -166,7 +167,6 @@
 .egg-overlay {position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:var(--egg-ui-hp-shadow-3);backdrop-filter:blur(6px)}
 .egg-card {width:min(660px,100%);max-height:100%;overflow:auto;display:grid;gap:clamp(12px,2cqh,24px);padding:clamp(18px,3cqw,40px);border:5px solid var(--milk);border-radius:32px;text-align:center;box-shadow:0 7px var(--rim),0 18px 42px var(--drop)}
 .egg-card h2 {font-size:clamp(25px,3cqw,44px);font-weight:1000}
-.egg-card .egg-kicker {font-size:clamp(15px,1.7cqw,22px)}
 .egg-actions {flex-wrap:wrap}
 .egg-page .egg-actions button {flex:1 0 auto;font-size:clamp(16px,1.55cqw,24px);padding:.7em}
 .egg-result-art,.egg-card--pause::before {content:'';display:block;margin:auto;background:url('assets/nest.png') center/contain no-repeat;width:160px;height:min(14cqh,125px)}
@@ -189,10 +189,10 @@
   .egg-prompt {font-size:clamp(26px,5.4cqw,62px)}
 }
 @container game (max-aspect-ratio:1/1) or (width < 600px) {
-  .egg-ready {height:48cqh;min-height:290px}
-  .egg-card--ready {grid-template-columns:1fr;grid-template-rows:auto auto auto auto auto;gap:10px;padding:12px;align-content:center}
-  .egg-card--ready .egg-start {grid-row:4;grid-column:1;width:80%;justify-self:center}
-  #readyTitle {top:calc(-100cqh + max(48cqh,290px) + 3cqh);width:80cqw;font-size:8.7cqw}
+  .egg-ready {--ready-height:max(40cqh,290px)}
+  .egg-card--ready {grid-template-columns:1fr;gap:10px;padding:12px}
+  .egg-card--ready .egg-start {grid-row:3;grid-column:1;width:80%;justify-self:center}
+  #readyTitle {top:calc(-100cqh + var(--ready-height) + 3cqh);width:80cqw;font-size:8.7cqw}
   .egg-legend {flex-wrap:wrap}
   .egg-page button.egg-mode {flex-direction:column}
   .egg-dock {height:50cqh;min-height:264px;grid-template-columns:100%;grid-template-rows:40% 60%;gap:0;padding:4px 12px 20px}
