@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏声音自测</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+body{font:18px/1.55 system-ui;color:var(--text-body);background:var(--surface-canvas);max-width:42rem;margin:auto;padding:20px}
+h1{font-size:1.45em}button,textarea{font:inherit;background:var(--surface-card);color:inherit;border:1px solid var(--border-control);border-radius:12px;padding:10px}
+button{min-height:48px;margin:4px 0}button:disabled{opacity:.55}button:focus-visible{outline:3px solid var(--text-strong)}
+section{padding:16px;border-radius:16px;background:var(--surface-panel)}#listen{width:100%;font-weight:bold}
+#choices{display:flex;flex-wrap:wrap;gap:10px}#choices button{flex:1;white-space:nowrap}
+textarea{box-sizing:border-box;width:100%;font:14px/1.5 monospace}small{color:var(--text-muted)}
+</style>
+<main>
+<h1>游戏声音自测</h1>
+<p>保持当前音量。每次试听约 3 秒，请留意背景音乐和短促的打击声。请按实际听到的声音选择。</p>
+<section>
+<strong id="step"></strong>
+<button id="listen">开始试听</button>
+<p id="status" role="status">请在出现问题的浏览器中测试。</p>
+<div id="choices"></div>
+</section>
+<p><button id="copy" disabled>复制报告</button> <span id="note" role="status"></span></p>
+<textarea id="report" aria-label="自测报告" rows="7" readonly></textarea>
+<small>只读取浏览器信息、游戏声音开关和播放状态。不使用麦克风，不自动上传。请将报告复制到对话中。</small>
+</main>
+<script src="audio-check.js"></script>
+</html>

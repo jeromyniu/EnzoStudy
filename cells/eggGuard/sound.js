@@ -23,6 +23,8 @@ function createEggSound(win, root) {
   }
 
   let ctx, fx, music, running = false, talking = false;
+  const session = createGameAudioSession(win, root, () => ctx);
+  const padEffect = createPadEffect(win, root);
   const voices = new Set();
   function mix() {
     const level = talking ? .085 : .38;
@@ -33,11 +35,11 @@ function createEggSound(win, root) {
   }
   // vivo 的媒体元素可能报告 playing 却无声。网络版直接解码，见 docs/audio-playback.md。
   let buffer, source, pending, startedAt, offset = 0;
-  function nativePlay() {
+  function nativePlay(fallback, seek = true) {
     try {
-      track.currentTime = offset;
-      track.play()?.catch(() => {}); // 下一次开始或继续时重新尝试
-    } catch {}
+      if (seek && track.currentTime !== offset) track.currentTime = offset;
+      track.play()?.catch(() => fallback?.());
+    } catch { fallback?.(); }
   }
   async function loadBuffer(signal) {
     if (buffer) return buffer;
@@ -48,13 +50,14 @@ function createEggSound(win, root) {
       ctx.decodeAudioData(bytes, resolve, reject)?.then(resolve, reject);
     });
   }
-  async function startLoop(ready) {
+  let playbackId = 0;
+  async function startLoop(ready, allowNative = true) {
     const request = new AbortController();
     pending = request;
     const timer = win.setTimeout(() => {
       request.abort();
       pending = null;
-      nativePlay();
+      if (allowNative) nativePlay();
     }, 5000);
     request.signal.addEventListener('abort', () => win.clearTimeout(timer), {once:true});
     try {
@@ -72,7 +75,7 @@ function createEggSound(win, root) {
     } catch {
       if (request.signal.aborted) return;
       request.abort();
-      nativePlay();
+      if (allowNative) nativePlay();
     } finally {
       win.clearTimeout(timer);
       if (pending === request) pending = null;
@@ -81,6 +84,7 @@ function createEggSound(win, root) {
   function start(restart = false) {
     stop();
     running = true;
+    if (enabled.music || enabled.effects) session.activate();
     if (restart) offset = 0;
     let ready;
     try {
@@ -96,14 +100,24 @@ function createEggSound(win, root) {
       if (ctx && ctx.state !== 'running') ready = ctx.resume();
     } catch (error) { ready = Promise.reject(error); }
     mix();
-    if (enabled.music && music && win.fetch && win.location.protocol !== 'file:') {
+    if (enabled.music && usePadMedia(win)) {
+      const id = playbackId;
+      ready?.catch(() => {});
+      nativePlay(() => {
+        if (id !== playbackId || !running || !music || !win.fetch || win.location.protocol === 'file:') return;
+        startLoop(ready, false);
+      }, restart);
+    } else if (enabled.music && music && win.fetch && win.location.protocol !== 'file:') {
       startLoop(ready);
     } else {
       ready?.catch(() => {});
       if (enabled.music) nativePlay();
     }
   }
-  function stop() {
+  function stop(ending = false) {
+    playbackId++;
+    padEffect?.stop();
+    if (!ending || !enabled.effects || !fx || ctx.state !== 'running') session.release();
     running = talking = false;
     pending?.abort();
     pending = null;
@@ -130,12 +144,24 @@ function createEggSound(win, root) {
     env.gain.exponentialRampToValueAtTime(.0001,t + length);
     source.connect(env).connect(fx);
     voices.add(source);
-    source.onended = () => voices.delete(source);
+    source.onended = () => {
+      if (voices.delete(source) && !running && !voices.size) session.release();
+    };
     source.start(t);
     source.stop(t + length);
   }
   function play(kind, combo = 1) {
-    if (!enabled.effects || !ctx || !fx || (!running && kind !== 'won' && kind !== 'lost')) return;
+    if (!enabled.effects || (!running && kind !== 'won' && kind !== 'lost')) return;
+    if (padEffect && ['hit','star','spawn'].includes(kind)) {
+      const tier = Math.min(3, Math.max(kind === 'star' ? 2 : 1, combo));
+      const clip = kind === 'spawn' ? 'spawn' : 'hit' + tier;
+      padEffect.play('cells/eggGuard/assets/' + clip + '.wav', () => synth(kind, combo));
+      return;
+    }
+    synth(kind, combo);
+  }
+  function synth(kind, combo) {
+    if (!ctx || !fx) return;
     switch (kind) {
       case 'hit':
       case 'star':

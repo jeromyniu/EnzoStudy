@@ -20,10 +20,16 @@ cells.starGuard = {
     const review = createGuardReview(win, root);
     const scene = mountDefenseScene(get('space'));
     const combo = mountComboBadge(get('combo'));
-    const music = createGuardMusic(win, get('bgm'), get('music'), audioContext);
+    const session = createGameAudioSession(win, root, () => audio);
+    const music = createGuardMusic(win, get('bgm'), get('music'), () => {
+      session.activate();
+      return audioContext();
+    });
     const voiceOptions = {context:audioContext};
     function syncMusic() {
-      music.sync(!paused && running());
+      const playing = !paused && running();
+      music.sync(playing);
+      if (!playing) session.release();
     }
     let qaTurn;
     function syncVoice() {
@@ -115,8 +121,10 @@ cells.starGuard = {
     let hp, hits, wave, streak, best, lane, wrong, offset, length;
     const running = () => phase === 'fall' || phase === 'hit' || phase === 'crash';
 
+    const padEffect = createPadEffect(win, root);
     let impactBuffer, impactSource, impactPending = false;
     function stopImpact() {
+      padEffect?.stop();
       if (!impactSource) return;
       impactSource.stop();
       impactSource.disconnect();
@@ -469,7 +477,11 @@ cells.starGuard = {
         const repair = streak && streak % 3 === 0 && hp < maxHp;
         if (repair) hp++;
         feedback(repair ? '回血 +1！' : streak > 1 ? streak + ' 连击！' : '击中！');
-        if (!card.qa) tone(1100,140);
+        if (impactPending && padEffect) {
+          // 音效文件包含发射和延迟命中两部分，在答题手势内一起启动。
+          impactPending = false;
+          padEffect.play('cells/starGuard/impact.wav', playImpact);
+        } else if (!card.qa) tone(1100,140);
       } else {
         pace = Math.min(slowest, pace + (bothMissed ? 4000 : 2000));
         hp = Math.max(0, hp - (bothMissed ? 2 : 1));
@@ -520,8 +532,8 @@ cells.starGuard = {
       panel('已暂停', '剩余 ' + formatTime(Math.ceil(remaining / 1000)) + ' · 已击落 ' + hits + ' 艘', '▶ 继续游戏');
     }
     function start() {
-      if (sound) audioContext();
       if (phase !== 'menu' && phase !== 'end' && !paused) return;
+      if (sound) { session.activate(); audioContext(); }
       battleLayout(true);
       get('panel').hidden = true;
       get('pause').disabled = false;
@@ -604,7 +616,10 @@ cells.starGuard = {
       sound = !sound;
       get('sound').textContent = sound ? '🔊 音效' : '🔇 音效';
       get('sound').setAttribute('aria-pressed',sound);
-      if (sound) audioContext();
+      if (sound && running() && !paused) {
+        session.activate();
+        audioContext();
+      }
       if (qaTurn) {
         if (!sound) qaTurn.mute();
         syncVoice();

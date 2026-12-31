@@ -44,8 +44,24 @@ function createGuardMusic(win, media, button, context) {
     retry = true;
     label();
   }
+  function nativePlay() {
+    native = true;
+    media.volume = volume;
+    if (media.error) media.load();
+    return media.play();
+  }
   async function play(id) {
     const ctx = context();
+    const pad = usePadMedia(win);
+    if (pad) {
+      try {
+        await nativePlay();
+        return;
+      } catch {
+        if (generation !== id) return;
+        native = false;
+      }
+    }
     if (ctx && win.location.protocol !== 'file:' && win.fetch) {
       try {
         if (!buffer) {
@@ -55,7 +71,12 @@ function createGuardMusic(win, media, button, context) {
           buffer = decoded;
         }
         if (generation !== id) return;
-        if (ctx.state !== 'running') throw new Error('音频通道未启动');
+        // iPad 上继续时可能已有解码缓存，但音频上下文仍在异步恢复。
+        if (ctx.state !== 'running') {
+          await ctx.resume();
+          if (generation !== id) return;
+          if (ctx.state !== 'running') throw new Error('音频通道未启动');
+        }
         if (!gain) {
           gain = ctx.createGain();
           gain.connect(ctx.destination);
@@ -71,14 +92,12 @@ function createGuardMusic(win, media, button, context) {
         return;
       } catch (error) {
         if (generation !== id) return;
-        win.console.warn('星球保卫战：切换到原生音乐播放',error);
+        win.console.warn('星球保卫战：Web Audio 音乐播放失败',error);
       }
     }
+    if (pad) return failed(id);
     try {
-      native = true;
-      media.volume = volume;
-      if (media.error) media.load();
-      await media.play();
+      await nativePlay();
     } catch (error) {
       if (generation === id) {
         win.console.warn('星球保卫战：音乐播放失败',error);

@@ -3254,6 +3254,59 @@ async function testPages() {
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
     const game = await visit('eggGuard');
+    // iPad 媒体会话只在游戏中持有，系统中断后让下一次交互恢复音频。
+    {
+      const root = new EventTarget();
+      root.host = new EventTarget();
+      const audioSession = {type:'auto'};
+      const ctx = {state:'interrupted', resume() { this.state = 'running'; return Promise.resolve(); }};
+      const session = createGameAudioSession({navigator:{audioSession}},root,() => ctx);
+      check(audioSession.type === 'auto', '注册时不抢占媒体会话');
+      session.activate();
+      session.activate();
+      root.dispatchEvent(new Event('click'));
+      check(audioSession.type === 'playback' && ctx.state === 'running', '点击恢复中断的游戏音频');
+      root.host.dispatchEvent(new Event('study-cell-hide'));
+      ctx.state = 'suspended';
+      root.dispatchEvent(new Event('click'));
+      check(audioSession.type === 'auto' && ctx.state === 'suspended', '切页归还会话且不再恢复声音');
+      audioSession.type = 'play-and-record';
+      session.activate();
+      session.release();
+      check(audioSession.type === 'play-and-record', '不覆盖其他用途的音频会话');
+    }
+    // iPad 桌面模式即使没有可用的 Web Audio，也能直接播放音乐和命中声。
+    {
+      const tracks = [];
+      const root = {ownerDocument:{createElement() {
+        const track = new EventTarget();
+        Object.assign(track,{paused:true, currentTime:0, getAttribute:() => track.src,
+          play(){ this.paused = false; return Promise.resolve(); }, pause(){ this.paused = true; }});
+        tracks.push(track);
+        return track;
+      }}, getElementById:() => document.createElement('button')};
+      const env = {navigator:{platform:'MacIntel',maxTouchPoints:5},location:{protocol:'https:'}};
+      check(usePadMedia({navigator:{userAgent:'iPad'}}) && !usePadMedia({navigator:{platform:'MacIntel',maxTouchPoints:0}}), '识别 iPad 和普通桌面 Mac');
+      const sound = createEggSound(env,root);
+      sound.start(true);
+      sound.play('hit',2);
+      const [music,fx] = tracks;
+      check(!music.paused && music.src.endsWith('valley.mp3') && !fx.paused && fx.src.endsWith('hit2.wav'), 'iPad 原生播放音乐和命中声');
+      music.currentTime = 7;
+      sound.stop();
+      check(music.paused && fx.paused, 'iPad 暂停两路声音');
+      sound.start();
+      check(music.currentTime === 7 && !music.paused, '继续保留位置');
+      sound.stop();
+      sound.start(true);
+      check(!music.currentTime, '新局从头播放');
+      sound.stop();
+      const bgm = createGuardMusic(env,music,document.createElement('button'),()=>null);
+      bgm.sync(true);
+      check(!music.paused, '星球保卫战手势内启动原生音乐');
+      bgm.sync(false);
+      check(music.paused, '星球保卫战暂停原生音乐');
+    }
     // vivo 可以让 play() 成功但静音，必须验证实际走了循环缓冲源。
     {
       const starts = [], levels = [];
@@ -3797,6 +3850,23 @@ async function testPages() {
       check(starts === 2 && stops === 1 && offset === 2 && gain.gain.value === .22, '循环播放暂停后从原位置继续');
       button.click();
       check(stops === 2 && !native && button.textContent === '音乐关', '关闭音乐停止播放');
+      let resume;
+      ctx.state = 'interrupted';
+      ctx.resume = () => new Promise(resolve => { resume = resolve; });
+      button.click();
+      check(!native && starts === 2, '缓存命中也等待中断恢复');
+      bgm.sync(false);
+      ctx.state = 'running';
+      resume();
+      await delay(0);
+      check(!native && starts === 2, '中断恢复前已暂停，不迟到播放');
+      ctx.state = 'suspended';
+      bgm.sync(true);
+      ctx.state = 'running';
+      resume();
+      await delay(0);
+      check(!native && starts === 3, '异步恢复后只续播一次');
+      bgm.sync(false);
     }
     el('sound').click();
     const answer = text => {

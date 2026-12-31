@@ -1085,7 +1085,7 @@ cells.eggGuard = {
       closeQuestion(s);
       const wonDuringSwap = kind === 'won' && s.fx.swap;
       s.phase = kind;
-      sound.stop();
+      sound.stop(!doc.hidden);
       if (!doc.hidden) sound.play(kind);
       s.nextAt = null;
       s.readToken += 1; s.read = null;

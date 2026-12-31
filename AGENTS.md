@@ -97,7 +97,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 共享组件接入细节
 
-新增或修改游戏音乐、音效、自动朗读前，先读[音频播放与 vivo 兼容规则](docs/audio-playback.md)。网络版短循环背景音乐优先直接解码播放。媒体元素报告播放成功仍可能无声。
+新增或修改游戏音乐、音效、自动朗读前，先读[音频播放与 vivo 兼容规则](docs/audio-playback.md)。iPad 音乐和主要打击音效优先使用原生播放器，其他网络版短循环背景音乐优先直接解码播放。媒体元素报告播放成功仍可能无声。
 
 - 语音在挂载时创建 `const speaker = createSpeechPlayer(win, {onState})`。调用 `speaker.play({text:'山', lang:'zh-CN', rate:1})` 或传入英文和 `lang:'en-US'`。预录语音额外传 `clip:{context,buffer,time}`，使用已解锁的 Web Audio 上下文和绝对播放时间。暂停、切页时调用 `speaker.stop()`。等待朗读的页卡在 `done`、`empty`、`error`、`unsupported` 恢复作答，主动停止的 `idle` 不触发恢复。
 - 全站更换朗读引擎只需在 `shared/speech-engines.js` 的 `createSpeechEngine` 替换文本分支。单页可用 `createSpeechPlayer(win, {engine, onState})` 注入。引擎签名为 `engine({text,lang,rate,clip}, {signal,started,done,fail,unsupported})`，播放开始和结束时分别调用 `started()` 和 `done()`。失败调用 `fail()` 或抛出异常，不支持时调用 `unsupported()`。用 `signal` 取消请求、停止音频，异步加载后检查 `signal.aborted` 再播放。播放器负责加载及播放超时和过期回调过滤。
