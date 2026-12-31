@@ -3493,8 +3493,40 @@ async function testPages() {
     key('Escape');
     q('abortBtn').click();
     check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '单击结束练习直接回到准备页');
-    // 从末格体力启动，冻结测试时钟以覆盖换波与提前接招。
     const originalInitial = EggGuardBattle.initial;
+    // 距巢 100ms，持盾抵达后检查中间帧及恢复行走。
+    try {
+      let now = nativeNow();
+      performance.now = () => now;
+      EggGuardBattle.initial = options => {
+        const s = originalInitial(options);
+        return {...s, shield:true, distance:s.params.totalUnits * (1-100/s.params.travelMs)};
+      };
+      q('startBtn').click();
+      const x = () => q('art-hit').transform.baseVal.getItem(0).matrix.e;
+      const before = x();
+      now += 190;
+      await delay(180);
+      const early = x();
+      now += 220;
+      await delay(120);
+      const mid = x();
+      now += 360;
+      await delay(120);
+      const landed = x();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        check(before < early && early < mid && mid < landed, '头盾分帧击退，避免瞬移');
+      }
+      now += 800;
+      await delay(120);
+      check(x() < landed && q('barrier').getAttribute('display') === 'none', '击退后恢复前进');
+      key('Escape');
+      q('abortBtn').click();
+    } finally {
+      EggGuardBattle.initial = originalInitial;
+      delete performance.now;
+    }
+    // 从末格体力启动，冻结测试时钟以覆盖换波与提前接招。
     try {
       let now = nativeNow();
       performance.now = () => now;

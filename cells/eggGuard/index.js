@@ -177,7 +177,7 @@ cells.eggGuard = {
       el.toast.dataset.show = 'false';
       el.damage.dataset.show = 'false';
       if (session && session.phase !== 'paused') {
-        session.fx.hitAt = null; session.fx.swap = false; session.fx.shieldFlashUntil = 0;
+        session.fx.hitAt = null; session.fx.swap = false; session.fx.shieldAt = null;
       }
     }
     function shake(node) {
@@ -204,7 +204,7 @@ cells.eggGuard = {
             break;
           case 'shieldGain': toast('头盾亮起来了！'); sound.play(effect.type); break;
           case 'shieldUsed':
-            s.fx.shieldFlashUntil = effect.at + 520; toast('头盾挡下了这一击！'); sound.play(effect.type);
+            s.fx.shieldAt = effect.at; toast('头盾挡下了这一击！'); sound.play(effect.type);
             break;
           case 'danger':
             // 抢蛋优先，立即结束订正后额外的阅读时间。
@@ -366,7 +366,7 @@ cells.eggGuard = {
         schedule: createSchedule({...profile.settings}),
         current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
         read: null, readToken: 0, readInterrupted: false,
-        fx: {swap: false, hitAt: null, hitStar: false, shieldFlashUntil: 0},
+        fx: {swap: false, hitAt: null, hitStar: false, shieldAt: null},
         report: {rows: {}, independent: 0, starWins: 0, waveDowns: 0}
       };
       return s;
@@ -1095,7 +1095,7 @@ cells.eggGuard = {
       win.clearTimeout(shakeTimer);
       const view2 = EggGuardBattle.view(s.battle);
       renderHud(view2, null);
-      const finalFx = {wonDuringSwap, hitAt:null, shieldFlashUntil:0, escape:0};
+      const finalFx = {wonDuringSwap, hitAt:null, shieldAt:null, escape:0};
       scene.update(view2, view2.elapsedMs, finalFx);
       if (wonDuringSwap) el.enemyHp.hidden = true;
       el.pause.disabled = true;

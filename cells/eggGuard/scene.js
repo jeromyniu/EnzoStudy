@@ -288,14 +288,20 @@ const eggGuardScene = (() => {
       const swapping=!!state?.swap && !reduced.matches && t<swapEnd;
       const outgoing=state?.swap && (reduced.matches ? t<400 : t<retreatEnd);
       const firing=t>=0 && t<600 && !(state?.swap && reduced.matches);
-      const struck=(firing || outgoing) && t>=180;
+      // 头盾只改变画面。用对局时钟从巢边退到实时位置，落地后直接接回步态。
+      const shieldAge=state?.shieldAt==null?Infinity:now-state.shieldAt;
+      const pushed=!reduced.matches && shieldAge>=0 && shieldAge<620;
+      const u=pushed ? shieldAge/620 : 1;
+      const struck=pushed || ((firing || outgoing) && t>=180);
       // Freeze the previous wave or pre-knockback target while the shot lands.
-      const p=(firing||outgoing)?hitP:(view?.p||0);
+      const target=(firing||outgoing)?hitP:(view?.p||0);
+      const p=target+(7-target)*(1-u)**2;
       const enemy=start+(end-start)*p/7;
       const walking=!ready && !struck && !reduced.matches;
       const tx=Math.max(W*.005,X-T*.89)+(firing ? .014*T:0);
       const ty=foot-T*.596;
-      const ex=enemy-O*.5, ey=foot-O*(struck ? .953:.88);
+      const lift=pushed ? .11*4*u*(1-u) : struck ? .073 : 0;
+      const ex=enemy-O*.5, ey=foot-O*(.88+lift);
       move(tri,tx,ty,T,T*2/3);
       move(run,ex,ey,O);move(hit,ex,ey,O);
       visible(walk,walking);
@@ -316,7 +322,7 @@ const eggGuardScene = (() => {
         actor.removeAttribute('transform');
         attr(shadow,'opacity',1);
       }
-      visible(barrier,state?.shieldFlashUntil>now);
+      visible(barrier,shieldAge>=0 && shieldAge<520);
       move(barrier,X+N*.4,foot-T*.22,T/220);
       visible(power,firing);
       if(firing) shoot(tx+T*.956,ty+T*.163,ex+O*.27,ey+O*.527,t,view.combo || 1,state.hitStar,enemy);
