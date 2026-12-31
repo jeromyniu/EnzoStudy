@@ -3,7 +3,8 @@ function createEggSound(win, root) {
   const track = root.ownerDocument.createElement('audio');
   track.loop = true;
   track.preload = 'none';
-  track.src = 'cells/eggGuard/assets/valley.mp3';
+  const path = 'cells/eggGuard/assets/valley.mp3';
+  track.src = path;
   const enabled = {music:true, effects:true};
   for (const [key,label] of [['music','音乐'],['effects','音效']]) {
     const button = root.getElementById(key + 'Toggle');
@@ -27,35 +28,92 @@ function createEggSound(win, root) {
     const level = talking ? .085 : .38;
     const ramp = talking ? .018 : .18;
     if (music) music.gain.setTargetAtTime(level, ctx.currentTime, ramp);
-    else track.volume = level;
+    track.volume = level;
     if (fx) fx.gain.setTargetAtTime(talking ? .27 : 1, ctx.currentTime, ramp);
+  }
+  // vivo 的媒体元素可能报告 playing 却无声。网络版直接解码，见 docs/audio-playback.md。
+  let buffer, source, pending, startedAt, offset = 0;
+  function nativePlay() {
+    try {
+      track.currentTime = offset;
+      track.play()?.catch(() => {}); // 下一次开始或继续时重新尝试
+    } catch {}
+  }
+  async function loadBuffer(signal) {
+    if (buffer) return buffer;
+    const response = await win.fetch(path, {signal});
+    if (!response.ok || signal.aborted) throw new Error('音乐加载中断');
+    const bytes = await response.arrayBuffer();
+    return new Promise((resolve, reject) => {
+      ctx.decodeAudioData(bytes, resolve, reject)?.then(resolve, reject);
+    });
+  }
+  async function startLoop(ready) {
+    const request = new AbortController();
+    pending = request;
+    const timer = win.setTimeout(() => {
+      request.abort();
+      pending = null;
+      nativePlay();
+    }, 5000);
+    request.signal.addEventListener('abort', () => win.clearTimeout(timer), {once:true});
+    try {
+      const [decoded] = await Promise.all([loadBuffer(request.signal), ready]);
+      if (request.signal.aborted) return;
+      if (ctx.state !== 'running') throw new Error('音频未启动');
+      buffer = decoded;
+      const loop = ctx.createBufferSource();
+      loop.buffer = buffer;
+      loop.loop = true;
+      loop.connect(music);
+      startedAt = ctx.currentTime;
+      loop.start(startedAt, offset % buffer.duration);
+      source = loop;
+    } catch {
+      if (request.signal.aborted) return;
+      request.abort();
+      nativePlay();
+    } finally {
+      win.clearTimeout(timer);
+      if (pending === request) pending = null;
+    }
   }
   function start(restart = false) {
     stop();
     running = true;
+    if (restart) offset = 0;
+    let ready;
     try {
       const Context = win.AudioContext || win.webkitAudioContext;
       if (!ctx && Context) {
         ctx = new Context();
         fx = ctx.createGain();
         fx.connect(ctx.destination);
-        // file:// 下媒体源可能因跨域策略静音，直接使用原生播放器。
-        if (win.location.protocol !== 'file:') {
-          const bus = ctx.createGain();
-          bus.gain.value = 0;
-          bus.connect(ctx.destination);
-          ctx.createMediaElementSource(track).connect(bus);
-          music = bus;
-        }
+        music = ctx.createGain();
+        music.gain.value = 0;
+        music.connect(ctx.destination);
       }
-      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-    } catch {}
+      if (ctx && ctx.state !== 'running') ready = ctx.resume();
+    } catch (error) { ready = Promise.reject(error); }
     mix();
-    if (restart) track.currentTime = 0;
-    if (enabled.music) track.play().catch(() => {});
+    if (enabled.music && music && win.fetch && win.location.protocol !== 'file:') {
+      startLoop(ready);
+    } else {
+      ready?.catch(() => {});
+      if (enabled.music) nativePlay();
+    }
   }
   function stop() {
     running = talking = false;
+    pending?.abort();
+    pending = null;
+    if (source) {
+      offset = (offset + ctx.currentTime - startedAt) % buffer.duration;
+      source.stop();
+      source.disconnect();
+      source = null;
+    }
+    if (!track.paused) offset = track.currentTime;
     track.pause();
     for (const voice of voices) voice.stop();
     voices.clear();

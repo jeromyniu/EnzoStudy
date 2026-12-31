@@ -3254,6 +3254,65 @@ async function testPages() {
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
     const game = await visit('eggGuard');
+    // vivo 可以让 play() 成功但静音，必须验证实际走了循环缓冲源。
+    {
+      const starts = [], levels = [];
+      let decode, stopped = 0, native = 0, timeout, loads = 0;
+      const track = {paused:true, play() { native++; return Promise.resolve(); }, pause() {}};
+      const context = {
+        state:'suspended', currentTime:1,
+        resume() { this.state = 'running'; return Promise.resolve(); },
+        createGain() { return {connect(){}, gain:{setTargetAtTime(v) { levels.push(v); }}}; },
+        decodeAudioData(bytes, done) { decode = done; },
+        createBufferSource() {
+          return {connect(){}, disconnect(){}, stop(){ stopped++; },
+            start(t, offset) { starts.push([this.loop, offset]); }};
+        }
+      };
+      const env = {
+        navigator:{userAgent:'Android VivoBrowser/19'}, location:{protocol:'https:'},
+        AudioContext:function(){ return context; },
+        setTimeout(fn) { timeout = fn; }, clearTimeout(){},
+        async fetch(path) {
+          loads++;
+          return {ok:path === 'cells/eggGuard/assets/valley.mp3', arrayBuffer:async () => new ArrayBuffer(2)};
+        }
+      };
+      const sound = createEggSound(env, {ownerDocument:{createElement:()=>track},
+        getElementById:()=>document.createElement('button')});
+      sound.start(true);
+      check(context.state === 'running', '开始手势内解锁音频');
+      await delay(0);
+      sound.stop();
+      decode({duration:40});
+      await delay(0);
+      check(!starts.length && !native, '暂停后迟到的音乐解码不会出声');
+      sound.start();
+      await delay(0);
+      timeout();
+      decode({duration:40});
+      await delay(0);
+      check(native === 1 && !starts.length, '音乐超时仅回退一次，无双播');
+      sound.start(true);
+      await delay(0);
+      decode({duration:40});
+      await delay(0);
+      sound.speech(true);
+      check(levels.at(-2) === .085, '朗读时降低背景音乐音量');
+      context.currentTime += 43;
+      sound.stop();
+      sound.start();
+      await delay(0);
+      sound.start(true);
+      await delay(0);
+      sound.stop();
+      check(native === 1 && loads === 3 && stopped === 3 &&
+        JSON.stringify(starts) === '[[true,0],[true,3],[true,0]]', 'vivo 直接循环播放、缓存续播、新局归零');
+      env.location.protocol = 'file:';
+      sound.start(true);
+      sound.stop();
+      check(native === 2 && loads === 3, '本地直开音乐不依赖 fetch');
+    }
     // 记录语音元素：蛋保卫战只播放已有录音，不调用系统朗读。
     const NativeAudio = window.Audio;
     const voicePlays = [];
