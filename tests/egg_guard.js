@@ -551,7 +551,7 @@ for (const skill of ['math.add','math.sub']) {
     } else if (id.startsWith('pos')) {
       ok(v.type === 'position' && v.where === picture, id + ' 球和盒子');
     } else {
-      const expected = picture.split(' ').map(k => PracticeBank.wordMap.get(k)[1]).join('').repeat(count);
+      const expected = picture.startsWith('@') ? picture.slice(1).repeat(count) : picture.split(' ').map(k => PracticeBank.wordMap.get(k)[1]).join('').repeat(count);
       ok(v.type === 'icons' && v.icons.join('') === expected, id + ' 图片数量及排列');
       if (id.startsWith('num')) ok(v.icons.length === Number(correct), id + ' 图示数量等于正确答案');
     }
@@ -570,7 +570,7 @@ for (const skill of ['math.add','math.sub']) {
       ok(card.options.every(option => option.picture === undefined), id + ' 选项只显示文字，不重复题干色块或题图');
     }
   }
-  ok(seen.size === 106, '守蛋局当前开放 94 道基础题及 12 道进阶题');
+  ok(seen.size === 178, '守蛋局当前开放 166 道基础题及 12 道进阶题');
   for (const [word] of PracticeBank.words) for (const level of [0,1]) {
     const card = deck.draw(task('en.meaning',level,{key:'en.meaning/'+word}),profile);
     ok(card.prompt === word && ['label','value','picture'].every(key =>

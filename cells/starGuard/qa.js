@@ -141,7 +141,79 @@ const guardQaRows = [
   ["prepThrough01", "gateIn", 1, "Does the bird fly through the gate?", "Yes", "No", "Yes, it flies through the gate."],
   ["prepThrough02", "gateOver", 1, "Does the bird fly through the gate?", "No", "Yes", "No, it flies over the gate."],
   ["prepAcross01", "along", 1, "Does the duck swim across the river?", "No", "Yes", "No, it swims along the river."],
-  ["prepAcross02", "across", 1, "Does the duck swim across the river?", "Yes", "No", "Yes, it swims across the river."]
+  ["prepAcross02", "across", 1, "Does the duck swim across the river?", "Yes", "No", "Yes, it swims across the river."],
+  ["noun01", "cat", 2, "Which word fits after two?", "cats", "cat", "One cat, two cats."],
+  ["noun02", "cat", 1, "Which word fits after one?", "cat", "cats", "One cat, two cats."],
+  ["noun03", "dog", 3, "Which word fits after three?", "dogs", "dog", "One dog, three dogs."],
+  ["noun04", "apple", 2, "Which word fits after two?", "apples", "apple", "One apple, two apples."],
+  ["noun05", "book", 3, "Which word fits after three?", "books", "book", "One book, three books."],
+  ["noun06", "key", 2, "Which word fits after two?", "keys", "key", "One key, two keys."],
+  ["noun07", "toy", 3, "Which word fits after three?", "toys", "toy", "One toy, three toys."],
+  ["noun08", "toy", 1, "Which word fits after one?", "toy", "toys", "One toy, three toys."],
+  ["noun09", "bus", 2, "Which word fits after two?", "buses", "bus", "One bus, two buses."],
+  ["noun10", "bus", 1, "Which word fits after one?", "bus", "buses", "One bus, two buses."],
+  ["noun11", "fox", 3, "Which word fits after three?", "foxes", "foxs", "One fox, three foxes."],
+  ["noun12", "box", 2, "Which word fits after two?", "boxes", "boxs", "One box, two boxes."],
+  ["noun13", "box", 1, "Which word fits after one?", "box", "boxes", "One box, two boxes."],
+  ["noun14", "peach", 3, "Which word fits after three?", "peaches", "peachs", "One peach, three peaches."],
+  ["noun15", "dress", 2, "Which word fits after two?", "dresses", "dress", "One dress, two dresses."],
+  ["noun16", "watch", 3, "Which word fits after three?", "watches", "watchs", "One watch, three watches."],
+  ["noun17", "sheep", 2, "Which word fits after two?", "sheep", "sheeps", "One sheep, two sheep."],
+  ["noun18", "deer", 3, "Which word fits after three?", "deer", "deers", "One deer, three deer."],
+  ["noun19", "baby", 2, "Which word fits after two?", "babies", "babys", "One baby, two babies."],
+  ["noun20", "baby", 1, "Which word fits after one?", "baby", "babies", "One baby, two babies."],
+  ["noun21", "butterfly", 3, "Which word fits after three?", "butterflies", "butterflys", "One butterfly, three butterflies."],
+  ["noun22", "leaf", 2, "Which word fits after two?", "leaves", "leaf", "One leaf, two leaves."],
+  ["noun23", "leaf", 1, "Which word fits after one?", "leaf", "leaves", "One leaf, two leaves."],
+  ["noun24", "wolf", 3, "Which word fits after three?", "wolves", "wolfs", "One wolf, three wolves."],
+  ["noun25", "knife", 2, "Which word fits after two?", "knives", "knife", "One knife, two knives."],
+  ["noun26", "mouse", 3, "Which word fits after three?", "mice", "mouse", "One mouse, three mice."],
+  ["noun27", "mouse", 1, "Which word fits after one?", "mouse", "mice", "One mouse, three mice."],
+  ["noun28", "goose", 2, "Which word fits after two?", "geese", "gooses", "One goose, two geese."],
+  ["noun29", "foot", 3, "Which word fits after three?", "feet", "foots", "One foot, three feet."],
+  ["noun30", "foot", 1, "Which word fits after one?", "foot", "feet", "One foot, three feet."],
+  ["noun31", "tooth", 2, "Which word fits after two?", "teeth", "tooths", "One tooth, two teeth."],
+  ["noun32", "tomato", 3, "Which word fits after three?", "tomatoes", "tomatos", "One tomato, three tomatoes."],
+  ["form01", "@🧒", 2, "One child. What about two?", "children", "child", "One child, two children."],
+  ["form02", "@👤", 2, "One person. What about two?", "people", "person", "One person, two people."],
+  ["form03", "@👨", 2, "One man. What about two?", "men", "man", "One man, two men."],
+  ["form04", "@👩", 2, "One woman. What about two?", "women", "woman", "One woman, two women."],
+  ["form05", "@🐂", 2, "One ox. What about two?", "oxen", "ox", "One ox, two oxen."],
+  ["form06", "@🔍", 2, "One louse. What about two?", "lice", "louse", "One louse, two lice."],
+  ["form07", "@🎲", 2, "One die. What about two?", "dice", "die", "One die, two dice."],
+  ["form08", "@🪙", 1, "Two British pennies. How much in total?", "pence", "penny", "Two pence."],
+  ["form09", "@👕", 1, "My clothes. Is or are?", "are", "is", "My clothes are clean."],
+  ["form10", "@👖", 1, "My trousers. Is or are?", "are", "is", "My trousers are long."],
+  ["form11", "@👖", 1, "This pair of trousers. Is or are?", "is", "are", "This pair of trousers is long."],
+  ["form12", "@🩳", 1, "My shorts. Is or are?", "are", "is", "My shorts are red."],
+  ["form13", "@🩳", 1, "This pair of shorts. Is or are?", "is", "are", "This pair of shorts is red."],
+  ["form14", "@👖", 1, "My jeans. Is or are?", "are", "is", "My jeans are blue."],
+  ["form15", "@👖", 1, "This pair of jeans. Is or are?", "is", "are", "This pair of jeans is blue."],
+  ["form16", "@👓", 1, "My glasses. Is or are?", "are", "is", "My glasses are here."],
+  ["form17", "@👓", 1, "This pair of glasses. Is or are?", "is", "are", "This pair of glasses is here."],
+  ["form18", "@✂️", 1, "My scissors. Is or are?", "are", "is", "My scissors are small."],
+  ["form19", "@✂️", 1, "This pair of scissors. Is or are?", "is", "are", "This pair of scissors is small."],
+  ["form20", "@🌙", 1, "My pyjamas. Is or are?", "are", "is", "My pyjamas are soft."],
+  ["form21", "@🎧", 1, "My headphones. Is or are?", "are", "is", "My headphones are new."],
+  ["form22", "@🎧", 1, "This pair of headphones. Is or are?", "is", "are", "This pair of headphones is new."],
+  ["form23", "@🎒", 1, "My belongings. Is or are?", "are", "is", "My belongings are in my bag."],
+  ["form24", "@🌳", 1, "My surroundings. Is or are?", "are", "is", "My surroundings are quiet."],
+  ["form25", "@🐷", 1, "My savings. Is or are?", "are", "is", "My savings are in my piggy bank."],
+  ["form26", "@💌", 1, "My thanks. Is or are?", "are", "is", "My thanks are heartfelt."],
+  ["same01", "@🐟", 1, "One fish. Is or are?", "is", "are", "One fish is swimming."],
+  ["same02", "@🐟", 2, "Two fish. Is or are?", "are", "is", "Two fish are swimming."],
+  ["same03", "@🐠", 2, "Two goldfish. Is or are?", "are", "is", "Two goldfish are in the pond."],
+  ["same04", "@✈️", 1, "One aircraft. Is or are?", "is", "are", "One aircraft is landing."],
+  ["same05", "@🚀", 2, "Two spacecraft. Is or are?", "are", "is", "Two spacecraft are in orbit."],
+  ["same06", "@🚲", 1, "One means of travel. Is or are?", "is", "are", "One means of travel is cycling."],
+  ["same07", "@📚", 2, "Two book series. Is or are?", "are", "is", "Two book series are on the shelf."],
+  ["same08", "@🦉", 1, "One species of owl. Is or are?", "is", "are", "One species of owl is rare."],
+  ["same09", "@🚦", 2, "Two crossroads. Is or are?", "are", "is", "Two crossroads are nearby."],
+  ["same10", "@🏢", 2, "Two headquarters. Is or are?", "are", "is", "Two headquarters are in London."],
+  ["same11", "@🐣", 1, "One offspring. Is or are?", "is", "are", "One offspring is in the nest."],
+  ["same12", "@🇨🇳", 1, "People from China are called what?", "Chinese", "Chineses", "They are Chinese."],
+  ["same13", "@🇯🇵", 1, "People from Japan are called what?", "Japanese", "Japaneses", "They are Japanese."],
+  ["same14", "@🪙", 2, "In China, one yuan. What about two?", "yuan", "yen", "One yuan, two yuan."]
 ];
 
 // 方位图和纯色圆形固定绘制，避免系统表情更换配色或物体位置。
@@ -171,8 +243,6 @@ function drawQaPicture(svg, picture) {
 
 function guardQaDeck(words, review = []) {
   const icons = new Map(words.map(([name,pic]) => [name,pic]));
-  const labels = {'1':'1 One','2':'2 Two','3':'3 Three', Yes:'✓ Yes', No:'✕ No'};
-  const describe = key => labels[key] || icons.get(key) + ' ' + key;
   const positions = {inside:'球在盒内',on:'球在盒上',under:'球在盒下'};
   // 两组旧错题都使用“听问答”前缀。显示名称改变时保留原存档键。
   const pool = new Map(guardQaRows.map(row => {
@@ -196,11 +266,16 @@ function guardQaDeck(words, review = []) {
     const picture = id.startsWith('pos') || id.startsWith('col') ? word : null;
     const prep = id.startsWith('prep') ? word : null;
     if (prep && !Object.hasOwn(guardPrepScenes,prep)) throw new Error('未知介词场景 ' + prep);
-    const icon = prep ? guardPrepScenes[prep] : positions[word] || word.split(' ').map(key => icons.get(key)).join('').repeat(count);
+    // @ 后是独立的主题图标，不加入词义、拼写题库。
+    const form = id.startsWith('form') || id.startsWith('same');
+    const icon = word.startsWith('@') ? word.slice(1).repeat(count)
+      : prep ? guardPrepScenes[prep] : positions[word] || word.split(' ').map(key => icons.get(key)).join('').repeat(count);
     return [{qa:true, picture, prep, id, kind:'问答', prompt, icon,
       reportPrompt:icon + ' · ' + speech,
-      speech, solution, correctKey, symbols, labels:symbols.map(describe), describe,
-      instruction:'听问题，选答案', hint:'看看正确答案',
+      speech, solution, correctKey, symbols,
+      // 图示只出现在题干，避免按图配对猜中答案。
+      labels:symbols.slice(), describe:String,
+      instruction:form ? (speech.endsWith('Is or are?') ? '选 is 或 are' : '听问题，选词形') : id.startsWith('noun') ? '看数量，选词形' : '听问题，选答案', hint:'看看正确答案',
       judge:key => key === correctKey ? 'hit' : 'retry'}];
   };
 }

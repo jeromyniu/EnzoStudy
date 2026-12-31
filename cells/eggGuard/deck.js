@@ -6,6 +6,7 @@ const EggGuardDeck = (() => {
   const COLOR_WORDS = {red: '🔴', blue: '🔵', green: '🟢'};
 
   function qaVisual([id, picture, count]) {
+    if (picture.startsWith('@')) return {type: 'icons', icons: Array(count).fill(picture.slice(1))};
     if (id.startsWith('prep')) {
       if (!Object.hasOwn(guardPrepScenes, picture)) throw new Error('未知介词场景 ' + picture);
       return {type: 'scene', key: picture};
@@ -265,20 +266,43 @@ const EggGuardDeck = (() => {
       }
       const correct = row[4];
       const wrong = row[5];
+      const noun = row[0].startsWith('noun');
+      const form = row[0].startsWith('form') || row[0].startsWith('same');
+      const agreement = form && row[3].endsWith('Is or are?');
       // 选项只给英文短答文本：不附带色块、题图或动物图标，避免直接照抄题干图景。
       const options = Bank.shuffle([correct, wrong], rng).map(value => ({value, label: value}));
       return base(task, {
         kind: 'qa', key: Bank.qaKey(row[0]),
         prompt: row[3], speech: {text: row[3], lang: 'en-US', rate: 0.85},
         visual: qaVisual(row), options, answer: correct,
-        instruction: '听问题，选答案',
+        instruction: agreement ? '选 is 或 are' : form ? '听问题，选词形' : noun ? '看数量，选词形' : '听问题，选答案',
         hint: {
-          text: `再听一遍问题，注意关键词「${keyWord(row[3])}」`,
+          text: form ? formHint(row) : noun ? nounHint(row) : `再听一遍问题，注意关键词「${keyWord(row[3])}」`,
           speech: row[3], lang: 'en-US', highlight: true, picture: '🔎'
         },
         solution: row[6],
         explain: row[6] + ' 答案：' + correct
       });
+    }
+    function formHint([id,,, question, answer]) {
+      if (id.startsWith('same')) {
+        if (answer === 'yuan') return '人民币的单位，数量变了，写法不变';
+        if (question.startsWith('People')) return '表示这些国家的人，词尾不用加 s';
+        return '名词写法不变，看开头是 one 还是 two';
+      }
+      if (question.startsWith('This pair of')) return '看 this pair，说的是一对或一件';
+      if (question.endsWith('Is or are?')) return '这里的名词按复数用';
+      if (answer === 'pence') return '问的是总金额，想想便士的复数';
+      return '现在有两个，想想这个词特殊的复数形式';
+    }
+    function nounHint([, word, count,, answer]) {
+      if (count === 1) return '只有一个，选单数形式';
+      if (word === answer) return '这种动物有好几只，名字也不变';
+      if (answer === word + 's') return '有好几个，给单词加 s';
+      if (answer === word + 'es') return '有好几个，给单词加 es';
+      if (answer.endsWith('ies')) return '把末尾的 y 换成 ies';
+      if (answer.endsWith('ves')) return '把末尾的 f 或 fe 换成 ves';
+      return '这个词的复数要换掉中间的字母';
     }
     function keyWord(question) {
       const stop = new Set(['what', 'is', 'it', 'the', 'a', 'an', 'do', 'you', 'see', 'are', 'there', 'who', 'which', 'does', 'can', 'have', 'has', 'how', 'many', 'in', 'on', 'at', 'of', 'to', 'be', 'no', 'not', 'with', 'and', 'or', 'this', 'that', 'these', 'those', 'for']);

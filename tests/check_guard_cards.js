@@ -25,7 +25,7 @@ const sentences = new Set();
 const ids = new Set(), prompts = new Set();
 const focus = 'qa';
 const drawQa = decks[1].create({focus});
-const allQa = Array.from({length:142},() => drawQa()[0]);
+const allQa = Array.from({length:214},() => drawQa()[0]);
 for (const card of allQa) {
   assert.equal(card.kind,'问答');
   assert.ok(!ids.has(card.id) && !prompts.has(card.prompt),card.id);
@@ -34,13 +34,60 @@ for (const card of allQa) {
   assert.equal(new Set(card.symbols).size,2);
   assert.equal(card.symbols.filter(key => card.judge(key)==='hit').length,1);
   assert.equal(card.judge(card.correctKey),'hit');
-  assert.ok(card.icon && card.labels.every(label=>!label.includes('undefined')),card.id);
+  assert.ok(card.icon,card.id);
+  assert.deepEqual(card.labels,card.symbols,card.id + ' 问答选项仅显示答案文本');
+  for (const key of card.symbols) assert.equal(card.describe(key),key,card.id);
   if (card.id.startsWith('num')) assert.equal(Array.from(card.icon).length,+card.correctKey);
   sentences.add(card.speech);
   sentences.add(card.solution);
 }
 assert.notEqual(drawQa()[0].prompt,allQa.at(-1).prompt);
 assert.equal(allQa.filter(card=>card.id.startsWith('adv')).length,48);
+const nouns = allQa.filter(card => card.id.startsWith('noun'));
+assert.equal(nouns.length,32);
+const forms = new Map([
+  ['cat','cats'],['dog','dogs'],['apple','apples'],['book','books'],['key','keys'],['toy','toys'],
+  ['bus','buses'],['fox','foxes'],['box','boxes'],['peach','peaches'],['dress','dresses'],
+  ['watch','watches'],['sheep','sheep'],['deer','deer'],['baby','babies'],['butterfly','butterflies'],
+  ['leaf','leaves'],['wolf','wolves'],['knife','knives'],['mouse','mice'],['goose','geese'],
+  ['foot','feet'],['tooth','teeth'],['tomato','tomatoes']
+]);
+const pluralWords = new Set();
+const nounRows = vm.runInContext('guardQaRows',ctx).filter(row => row[0].startsWith('noun'));
+for (const card of nouns) {
+  const [,word,n] = nounRows.find(row => row[0] === card.id);
+  const number = ['', 'one', 'two', 'three'][n];
+  assert.equal(card.speech,'Which word fits after ' + number + '?');
+  assert.equal(card.correctKey,n === 1 ? word : forms.get(word));
+  const count = nounRows.find(row => row[1] === word && row[2] > 1)[2];
+  assert.equal(card.solution,'One ' + word + ', ' + (count === 2 ? 'two' : 'three') + ' ' + forms.get(word) + '.');
+  assert.equal(Array.from(card.icon).length,n);
+  if (n > 1) pluralWords.add(word);
+}
+assert.deepEqual(pluralWords,new Set(forms.keys()));
+assert.equal(decks[1].create({focus,review:[nouns[0].prompt]})()[0].id,nouns[0].id);
+const special = allQa.filter(card => card.id.startsWith('form'));
+assert.equal(special.length,26);
+const agreement = special.filter(card => card.speech.endsWith('Is or are?'));
+assert.equal(agreement.length,18);
+for (const card of special) {
+  if (agreement.includes(card)) {
+    const verb = card.speech.startsWith('This pair of') ? 'is' : 'are';
+    assert.equal(card.correctKey,verb);
+    assert.ok(card.solution.startsWith(card.speech.split('.')[0] + ' ' + verb + ' '));
+  }
+}
+assert.deepEqual(new Set(special.filter(card => !agreement.includes(card)).map(card => card.correctKey)),
+  new Set(['children','people','men','women','oxen','lice','dice','pence']));
+const same = allQa.filter(card => card.id.startsWith('same'));
+assert.equal(same.length,14);
+for (const card of same) {
+  const expected = card.speech.endsWith('Is or are?')
+    ? (card.speech.startsWith('One ') ? 'is' : 'are')
+    : {same12:'Chinese',same13:'Japanese',same14:'yuan'}[card.id];
+  assert.equal(card.correctKey,expected);
+  assert.ok(card.solution.split(/[ .,]+/).includes(expected));
+}
 const prep = allQa.filter(card=>card.prep);
 assert.equal(prep.length,34);
 assert.equal(new Set(prep.map(c=>c.prep)).size,24);
@@ -76,7 +123,7 @@ const combined = decks[1].create({focus:'all',review:oldKeys,
 const counts = {'单词含义':0,'拼写':0,'问答':0};
 const kinds = [];
 const seenQa = new Set();
-for (let i=0; i<426; i++) {
+for (let i=0; i<642; i++) {
   const batch = combined();
   assert.equal(batch.length,1);
   const [card] = batch;
@@ -88,9 +135,9 @@ for (let i=0; i<426; i++) {
   if (card.qa) seenQa.add(card.id);
   if (card.holes) card.complete(true,card.holes.map(j=>card.solution[j]).join(''));
 }
-assert.equal(seenQa.size,142);
+assert.equal(seenQa.size,214);
 assert.equal(kinds[0],kinds[1]);
-assert.equal(group,71);
+assert.equal(group,107);
 ctx.shuffleExerciseItems = originalShuffle;
 console.log('English mix',counts);
 for (const focus of ['meaning','spelling','zh']) {

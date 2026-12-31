@@ -4230,6 +4230,8 @@ async function testPages() {
       const row = guardQaRows.find(r => r[0] === task.id);
       check(qaOptions().length === 2 && !el('keys').inert && el('voice').disabled &&
         clips[0].playbackRate === 1 && clips[0].src.includes('/audio/qa/'), '整句首读原速、允许抢答');
+      check(qaOptions().every(b=>b.textContent===b.dataset.symbol && b.getAttribute('aria-label')===b.dataset.symbol),
+        '问答按钮及朗读标签只显示答案文字');
       qaOptions().find(b=>b.dataset.symbol===row[5]).click();
       check(el('feedback').hasAttribute('data-wrong') && !el('keys').inert, '问答错键可重试');
       qaOptions().find(b=>b.dataset.symbol===row[4]).click();
@@ -4256,7 +4258,7 @@ async function testPages() {
     });
     check(!game.querySelector('[data-focus="challenge"]') &&
       game.querySelector('[data-focus="qa"]').textContent === '问答' &&
-      el('intro').textContent.includes('142'), '问答统一入口');
+      el('intro').textContent.includes('214'), '问答统一入口');
     el('start').click();
     check(game.querySelector('.qa') && !el('keys').inert, '问答统一开局');
     const hud = game.querySelector('.hud');

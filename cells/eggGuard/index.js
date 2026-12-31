@@ -1136,7 +1136,7 @@ cells.eggGuard = {
 
     /* ---------- 记录表 ---------- */
     function skillLabel(skill) {
-      const qaNames = {obj: '认物', yn: '是非', num: '数量', col: '颜色', animal: '动物', use: '用途', weather: '天气与心情', pos: '位置', prep: '介词'};
+      const qaNames = {obj: '认物', yn: '是非', num: '数量', col: '颜色', animal: '动物', use: '用途', weather: '天气与心情', pos: '位置', prep: '介词', noun: '名词单复数', form: '特殊复数与主谓搭配', same: '单复数同形'};
       if (skill === 'math.add') return '口算 · 加法';
       if (skill === 'math.sub') return '口算 · 减法';
       if (skill === 'en.meaning') return '英语 · 词义';
