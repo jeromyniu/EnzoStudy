@@ -13,11 +13,14 @@
 <div class="app" id="app">
   <aside class="sidebar">
     <div class="side-top">
-      <button class="btn side-toggle" id="btnToggle" aria-controls="nav" aria-expanded="true" title="收起 / 展开目录">
-        <span class="tg-ico">◀</span><span class="tg-txt">收起目录</span>
+      <div class="brand"><h1>学习中心</h1></div>
+      <button class="btn side-toggle" id="btnToggle" type="button" aria-controls="nav" aria-expanded="true" aria-label="收起目录">
+        <svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="1.5" y="3" width="17" height="14" rx="2"/>
+          <path d="M7 3v14"/><path class="toggle-arrow" d="M14 7l-3 3 3 3"/>
+        </svg>
       </button>
     </div>
-    <div class="brand"><h1>学习中心</h1></div>
     <nav class="study-nav overflow-y-auto" id="nav"></nav>
   </aside>
   <section class="stage">
@@ -53,6 +56,7 @@
 <script src="shared/solid-geometry.js"></script>
 <script src="shared/solid-view.js"></script>
 <script src="shared/shape-animations.js"></script>
+<script src="shared/nav-icons.js"></script>
 <script src="shared/app.js"></script>
 </body>
 </html>

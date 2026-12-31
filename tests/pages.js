@@ -164,6 +164,13 @@ async function testPages() {
     const [lecture, practice, games] = nav.querySelectorAll('.group-title');
     const listFor = title => document.getElementById(title.getAttribute('aria-controls'));
     const active = nav.querySelector('.active');
+    const menuItems = [...nav.querySelectorAll('.item')];
+    check(menuItems.every(btn => btn.querySelector('.ico svg[aria-hidden="true"]') &&
+      btn.getAttribute('aria-label') === btn.querySelector('b').textContent), '目录图标和收起后的名称');
+    check([...nav.querySelectorAll('.group-title')].every(title =>
+      Number(title.querySelector('.group-count').textContent) === listFor(title).childElementCount),
+      '栏目数量只统计可见入口');
+    check(navIcons.item('unknown', '☆').textContent === '☆', '新页卡未注册图标时回退到配置文本');
     lecture.click();
     games.click();
     check(!listFor(lecture).offsetHeight && !listFor(games).offsetHeight && listFor(practice).offsetHeight &&

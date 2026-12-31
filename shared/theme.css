@@ -135,7 +135,8 @@
   --canvas-glow-3: rgba(21, 130, 193, .08);
 }
 
-:root[data-section="lectures"] {
+:root[data-section="lectures"],
+.sidebar .group[data-section="lectures"] {
   --section-surface: var(--green-50);
   --section-soft: var(--green-100);
   --section-text: var(--green-700);
@@ -148,7 +149,8 @@
   --section-action-active-text: var(--green-900);
 }
 
-:root[data-section="practice"] {
+:root[data-section="practice"],
+.sidebar .group[data-section="practice"] {
   --section-surface: #FCF9F5;
   --section-soft: #FBF2E8;
   --section-text: #8A624B;
@@ -164,7 +166,8 @@
 }
 
 /* 游戏页样式尚未迁移到令牌，先定义栏位；外壳切换与样式迁移一起打开 */
-:root[data-section="games"] {
+:root[data-section="games"],
+.sidebar .group[data-section="games"] {
   --section-surface: var(--blue-50);
   --section-soft: var(--blue-100);
   --section-text: var(--blue-700);

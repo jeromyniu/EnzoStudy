@@ -14,6 +14,8 @@ function esc(s){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+document.querySelector('.sidebar .brand').prepend(navIcons.logo());
+
 const foldedGroups = new Set();
 try {
   const savedGroups = JSON.parse(localStorage.getItem('study-center-folded-groups'));
@@ -29,10 +31,15 @@ function renderNav(){
     const key = group.id ?? group.title;
     const g = document.createElement('div');
     g.className = 'group';
+    g.dataset.section = group.id || '';
     const title = document.createElement('button');
     title.type = 'button';
     title.className = 'group-title';
-    title.textContent = group.title;
+    const count = document.createElement('span');
+    count.className = 'group-count';
+    count.textContent = items.length;
+    count.setAttribute('aria-hidden', 'true');
+    title.append(navIcons.group(group.id), group.title, count);
     const list = document.createElement('div');
     list.className = 'list-group';
     list.id = 'nav-group-' + index;
@@ -52,8 +59,10 @@ function renderNav(){
       btn.type = 'button'; btn.dataset.id = item.id;
       if (item.id === currentId) btn.setAttribute('aria-current', 'page');
       btn.title = item.title + (item.desc ? ' · ' + item.desc : '');
-      btn.innerHTML = '<span class="ico">' + (item.icon || '📄') + '</span>' +
+      btn.setAttribute('aria-label', item.title);
+      btn.innerHTML = '<span class="ico" aria-hidden="true"></span>' +
         '<span class="txt"><b>' + esc(item.title) + '</b><small>' + esc(item.desc || '') + '</small></span>';
+      btn.firstElementChild.append(navIcons.item(item.id, item.icon));
       btn.addEventListener('click', () => openItem(item));
       list.appendChild(btn);
     });
@@ -152,12 +161,9 @@ window.addEventListener('keydown', event => {
 
 function setCollapsed(collapsed){
   app.classList.toggle('collapsed', collapsed);
-  const ico = btnToggle.querySelector('.tg-ico');
-  const txt = btnToggle.querySelector('.tg-txt');
-  if(ico) ico.textContent = collapsed ? '▶' : '◀';
-  if(txt) txt.textContent = collapsed ? '展开目录' : '收起目录';
   btnToggle.setAttribute('aria-expanded', String(!collapsed));
   btnToggle.title = collapsed ? '展开目录' : '收起目录';
+  btnToggle.setAttribute('aria-label', btnToggle.title);
   try{ localStorage.setItem('study-center-collapsed', collapsed ? '1' : '0'); }catch(e){}
 }
 btnToggle.addEventListener('click', () => setCollapsed(!app.classList.contains('collapsed')));
