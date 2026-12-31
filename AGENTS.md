@@ -93,7 +93,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 页卡注册与依赖
 
-1. 在 `config/cells.js` 声明页卡名称、图标、描述。独有依赖写入 `dependencies`，路径相对 `cells/<id>/`，按数组顺序执行。多个页卡共用、但不必在 `main.html` 预载的脚本写入 `sharedDependencies`（相对 `shared/` 的 `.js` 路径），加载器在页卡依赖之前按序载入且同一文件只加载一次，打包脚本同步校验路径。
+1. 在 `config/cells.js` 声明页卡名称、图标、描述。暂不展示的页卡可加 `"hidden": true`，目录中隐藏且不从上次打开记录恢复；注册配置、页卡代码和回归覆盖保留。独有依赖写入 `dependencies`，路径相对 `cells/<id>/`，按数组顺序执行。多个页卡共用、但不必在 `main.html` 预载的脚本写入 `sharedDependencies`（相对 `shared/` 的 `.js` 路径），加载器在页卡依赖之前按序载入且同一文件只加载一次，打包脚本同步校验路径。
    首次打开时需并行下载多个脚本的页卡可加 `"preload": {"style": ["style.css"], "image": ["assets/sign.webp"]}`（参考 eggGuard）。HTTP(S) 下点击时预取脚本和列出的页内资源，仍按原顺序执行。点击复用低优先级预取资源，不提前执行业务脚本或挂载。省流量或 2G 跳过游戏预取。双击本地入口沿用逐个加载。恐龙蛋保卫战的 PNG 原图保存在 `docs/assets/egg-guard-source/`，运行时使用同尺寸 WebP。
 2. 在 `config/sections.js` 的一个分组中将 ID 加入 `cellIds`。调整顺序或移动分组只改这里。两份配置的常量值用严格 JSON，供打包脚本读取。
 3. 未指定 `page` 的自定义页卡由 `shared/cells.js` 在依赖之后加载 `template.js` 和 `index.js`。目录名、配置 ID、`cellTemplates.<id>` 和 `cells.<id>` 的注册名保持一致。用 `registerSlides` 生成模板时，在页卡配置中设 `"template": false`，可省略 `template.js`。

@@ -137,7 +137,7 @@ async function testPages() {
   }
 
   async function visit(id) {
-    await openItem(findItem(id));
+    await openItem(findItem(id) || getCellItem(id));
     check(currentId === id && pageError.hidden, '打开 ' + id);
     check(document.querySelectorAll('.page-host:not([hidden])').length === 1, '唯一活动页卡');
     const host = document.querySelector('[data-page="' + id + '"]');
@@ -3357,6 +3357,11 @@ async function testPages() {
     player.play({text:'moon',lang:'en-US'});
     media.onerror();
     check(states.at(-1) === 'error' && !synthesized, '录音异常不隐式切换到系统朗读');
+  }
+  {
+    const navIds = [...document.querySelectorAll('#nav .item')].map(item => item.dataset.id);
+    check(navIds.includes('addsub') && !navIds.includes('makeTenPractice') && !navIds.includes('commutativePractice'),
+      '隐藏页卡不出现在目录');
   }
   {
     const game = await visit('eggGuard');

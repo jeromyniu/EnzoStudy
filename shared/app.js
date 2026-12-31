@@ -26,7 +26,7 @@ function renderNav(){
   const scrollTop = nav.scrollTop;
   nav.innerHTML = '';
   SECTIONS.forEach((group, index) => {
-    const items = group.cellIds.map(getCellItem).filter(Boolean);
+    const items = group.cellIds.map(getCellItem).filter(item => item && !item.hidden);
     if (!items.length) return;
     const key = group.id ?? group.title;
     const g = document.createElement('div');
@@ -76,7 +76,8 @@ function getCellItem(id){
 }
 
 function findItem(id){
-  return SECTIONS.some(section => section.cellIds.includes(id)) ? getCellItem(id) : null;
+  const item = getCellItem(id);
+  return item && !item.hidden && SECTIONS.some(section => section.cellIds.includes(id)) ? item : null;
 }
 
 function loadPageStyle(root, href) {
@@ -188,7 +189,7 @@ try{
   savedCollapsed = localStorage.getItem('study-center-collapsed') === '1';
 }catch(e){}
 setCollapsed(savedCollapsed);
-const first = findItem(saved) || findItem('addsub') || SECTIONS.flatMap(section => section.cellIds).map(getCellItem).find(Boolean);
+const first = findItem(saved) || findItem('addsub') || SECTIONS.flatMap(section => section.cellIds).map(getCellItem).find(item => item && !item.hidden);
 if(first) openItem(first).then(pageIdle.start);
 
 // 长按文字或图片、桌面右键都不弹出系统菜单（复制、打开图片等）；Shadow DOM 内的菜单事件也会冒泡到这里。
