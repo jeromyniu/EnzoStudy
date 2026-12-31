@@ -110,7 +110,7 @@
 
 1. 在 `guardQaRows` 追加七列数组，按上方示例检查图示、两键和答句。仅用已有词和已有句子时，无需新增录音。普通图示要按空格拆开，逐个核对词库键、顺序和最终数量。拼错其中一个键时，拼接可能静默漏图，剩余图标仍能通过非空检查。若缺图示词，先评估加词对词义和拼写的影响。专用 SVG 另查支持的键。现有 `advChange03/04` 和 `advLogic03/04` 仍使用系统彩色表情，需在目标设备核对配色。
 2. 问答独立维护整句录音。按问句和答句的精确文本去重，当前 140 个问句、189 个答句，共 329 条。新增文本在 [qaAudio.js](../cells/starGuard/qaAudio.js) 登记唯一 `qa数字` 编号、`text`、`ms`、`sha256`、`voice`、`rate`，并放入 `cells/starGuard/audio/qa/<编号>.mp3`。题号和录音编号相互独立。修改旧句时先查其他题是否仍在复用。
-3. 沿用 `en-US-AriaNeural`、合成速率 `-12%`、播放倍率 1，24 kHz 单声道 48 kbps MP3。按实际文件计算摘要和时长。两个 JS 数据数组都保持严格 JSON 格式，保留声明形式。[构建校验](../scripts/build_release.py) 的 `validate_qa_audio` 会核对文本和文件集合、清单音色与速率、MP3 帧格式、清单时长与帧数是否一致（每帧 24 ms），以及 SHA-256 是否匹配。单词生成流程不生成问答录音。
+3. 沿用 `en-US-AriaNeural`、合成速率 `-12%`、播放倍率 1，24 kHz 单声道 48 kbps MP3。按实际文件计算摘要和时长。两个 JS 数据数组都保持严格 JSON 格式，保留声明形式。[构建校验](../scripts/build_release.py) 的 `validate_guard_audio` 会核对文本和文件集合、清单音色与速率、MP3 帧格式、清单时长与帧数是否一致（每帧 24 ms），以及 SHA-256 是否匹配。单词生成流程不生成问答录音。
 
 > **试听检查**：校验通过仍可能有截断。新增或替换录音时，先对比相近句子的时长，再从头听到尾，逐字核对首尾和完整句意。当前 `advCompare04` 的问句 “Which carries more people?” 对应 `qa106.mp3`，仅 600 ms（25 帧），疑似截断，待核听。
 
@@ -123,7 +123,9 @@
 node tests/check_guard_cards.js
 python3 -B tests/test_star_guard_audio.py
 python3 -B tests/test_pages.py
-python3 -B scripts/build_release.py
+python3 -B scripts/build_release.py --check
 ```
+
+最后一步直接检查源文件，不生成版本目录。页面测试会自行打包到临时目录。需要交付版本时，按[发布说明](../AGENTS.md#发布)显式指定输出目录。
 
 - 实际试听新增词句，核对图、音、答案和报告。分别试专项、英语综合、跨科混合及旧存档。检查 320 px 竖屏和横屏的全文显示、选项可辨性、静音、暂停恢复、重听与切页。验证本地直开和打包子目录运行。

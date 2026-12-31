@@ -226,6 +226,15 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 发布
 
-- 公共节点发布时运行 `python3 scripts/build_release.py`。命令将两份入口和 `config/`、`cells/`、`shared/` 打包到 `dist/enzostudy-<内容哈希>/`。上传整个版本目录并保持目录名，分享命令打印的 `index.html` 对应的公开地址。任一 Cell 内容或资源变化都会生成新目录，入口、脚本和动态样式随之获得新 URL。
+在工程根目录运行 [build_release.py](scripts/build_release.py)。脚本只在本地工作，不上传文件。
+
+| 用途 | 命令 | 成功时的输出 |
+| --- | --- | --- |
+| 日常校验 | `python3 -B scripts/build_release.py`（可加 `--check`） | 打印「体检通过」，直接检查入口、页卡配置、资源引用和语音，不复制站点或生成快照 |
+| 生成版本目录 | `python3 -B scripts/build_release.py --output dist` | 打印版本目录下 `index.html` 的绝对路径，内容相同时复用已有版本 |
+
+`--check` 和 `--output` 不能同时使用。旧命令若依赖输出路径，须加 `--output 目录` 并移除已取消的 `--keep N`。校验失败时停止后续操作。页面回归测试自行使用临时目录，无需预先生成 dist。
+
+- 公共节点发布时用上表的版本目录命令，将两份入口和 `config/`、`cells/`、`shared/` 打包到 `dist/enzostudy-<内容哈希>/`，已有快照不会自动清理。上传整个版本目录并保持目录名，分享命令打印的 `index.html` 对应的公开地址。任一 Cell 内容或资源变化都会生成新目录，入口、脚本和动态样式随之获得新 URL。
 - 公共节点的所有 JS 和 CSS（包括版本目录、Bootstrap 和 Shadow DOM 内动态加载的页卡样式）统一返回 `Cache-Control: public, max-age=10`。若 CDN 单独配置 Edge TTL，将其设为 10 秒或设为遵守源站响应头，并移除覆盖该期限的旧规则（如更长的 `s-maxage`）。发布后通过公开 URL 抽查入口脚本和动态页卡样式的响应头。
 - 已上传的版本目录保持原样。若需要固定入口，托管端将该入口配置为可重新验证的 `Cache-Control: no-cache`，并在新版上传完成后更新它的跳转目标。直接发布版本目录时，以新版 URL 访问；旧版本链接仍对应旧快照。

@@ -173,13 +173,13 @@ python3 -B tests/preview_speech.py --full --site "$HOME/Desktop/EnzoStudy-local-
 
 ### 上传前必须验证实际发布目录
 
-打包阶段只使用标准库检查文件结构、帧头和摘要。每次发布都要在虚拟环境中对刚生成的版本逐条解码，把日志保存在站点目录之外。以下命令任一步失败都应停止发布。核对日志中的版本路径和通过条数，保留该版本的日志。
+日常运行 `python3 -B scripts/build_release.py --check` 即可检查文件结构、帧头和摘要。发布前必须加 `--output dist` 并去掉 `--check`，才能从标准输出取得入口路径。每次发布都要在虚拟环境中对刚生成的版本逐条解码，把日志保存在站点目录之外。以下命令任一步失败都应停止发布。核对日志中的版本路径和通过条数，保留该版本的日志。
 
 ```sh
 (
   set -e
   python3 -B tests/test_pages.py
-  entry=$(python3 -B scripts/build_release.py)
+  entry=$(python3 -B scripts/build_release.py --output dist)
   site=$(dirname "$entry")
   log=$(mktemp "${TMPDIR:-/tmp}/$(basename "$site").verify.XXXXXX")
   echo "$log"

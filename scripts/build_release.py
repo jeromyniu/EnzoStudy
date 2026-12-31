@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a static site under a URL that changes with its contents."""
+"""Validate the site or write a versioned copy with --output."""
 
 import argparse
 import errno
@@ -180,6 +180,16 @@ def stage_site(staged):
     validate_guard_audio(staged)
 
 
+def check_site():
+    """Check source files in place without staging or writing a snapshot."""
+    for name in ("index.html", "main.html"):
+        if not (ROOT / name).is_file():
+            raise ValueError(f"缺少入口 {name}")
+    validate_site(ROOT)
+    validate_guard_audio(ROOT)
+    validate_speech(ROOT, ROOT)
+
+
 def build_release(output):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".enzostudy-", dir=output) as temp:
@@ -200,7 +210,14 @@ def build_release(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist",
-                        help="directory in which to create the release folder")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true",
+                      help="validate source files without creating a snapshot (default)")
+    mode.add_argument("--output", type=Path,
+                      help="build a versioned snapshot in this directory")
     args = parser.parse_args()
-    print(build_release(args.output.resolve()))
+    if args.output is None:
+        check_site()
+        print("体检通过")
+    else:
+        print(build_release(args.output.resolve()))
