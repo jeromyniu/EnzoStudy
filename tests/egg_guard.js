@@ -33,7 +33,7 @@ function effectAt(effects, type, nth = 0) {
 }
 
 // 固定节奏回放：首题在 t=0 出现，第 k 次完成发生在 k×T。
-function replay({T = Infinity, corrected = () => false, until = 185000, options, start, extra = []} = {}) {
+function replay({T = Infinity, corrected = () => false, until = Battle.DEFAULTS.durationMs / S, options, start, extra = []} = {}) {
   let state = start || Battle.initial(options);
   const events = [...toMs(extra)];
   if (Number.isFinite(T)) {
@@ -46,14 +46,14 @@ function replay({T = Infinity, corrected = () => false, until = 185000, options,
 
 // B01 不操作；全部订正；首读保护用尽。
 {
-  const idle = replay({until: 180000});
+  const idle = replay();
   near(effectAt(idle.effects, 'danger'), 55, 'B01 不操作 55 秒入险');
   near(effectAt(idle.effects, 'lose'), 63, 'B01 不操作 63 秒败');
-  const corrected = replay({T: 9, corrected: () => true, until: 180000});
+  const corrected = replay({T: 9, corrected: () => true});
   near(effectAt(corrected.effects, 'danger'), 55, 'B01 只订正仍 55 秒入险');
   near(effectAt(corrected.effects, 'lose'), 63, 'B01 只订正不延长危险区');
   // 20 秒首读保护集中在途中，之后无动作：75 秒入险，83 秒败。
-  const reading = replay({until: 180000, extra: [
+  const reading = replay({extra: [
     {at: 1, type: 'readStart', qid: 'a', playId: 'p1'},
     {at: 21, type: 'readEnd', qid: 'a', playId: 'p1'}
   ]});
@@ -91,18 +91,18 @@ function replay({T = Infinity, corrected = () => false, until = 185000, options,
   near(effectAt(run.effects, 'shieldUsed'), 65, 'B04 65 秒用盾');
   near(effectAt(run.effects, 'danger'), 92.5714, 'B04 约 92.571 秒入险', 0.01);
   near(effectAt(run.effects, 'waveDown'), 96, 'B04 96 秒换波');
-  near(effectAt(run.effects, 'win'), 180, 'B04 180 秒守满');
+  near(effectAt(run.effects, 'win'), 120, 'B04 120 秒守满');
 }
 
 // B05 T=12 每四题订正一道
 {
-  const expected = [null, 69, 125.8571, 180, 98.5714];
+  const expected = [null, 69, 120, 120, 98.5714];
   for (let position = 1; position <= 4; position += 1) {
-    const run = replay({T: 12, corrected: k => (k - 1) % 4 === position - 1, until: 180000});
+    const run = replay({T: 12, corrected: k => (k - 1) % 4 === position - 1});
     const terminal = run.state.phase === 'won' ? effectAt(run.effects, 'win') : effectAt(run.effects, 'lose');
-    if (position === 3) {
-      ok(run.state.phase === 'won', 'B05 第 3 题订正守满');
-      near(terminal, 180, 'B05 第 3 题订正 180 秒胜');
+    if (position === 2 || position === 3) {
+      ok(run.state.phase === 'won', `B05 第 ${position} 题订正守满`);
+      near(terminal, 120, `B05 第 ${position} 题订正 120 秒胜`);
     } else {
       ok(run.state.phase === 'lost', `B05 第 ${position} 题订正失败`);
       near(terminal, expected[position], `B05 第 ${position} 题订正失败时刻`, 0.01);
@@ -165,18 +165,18 @@ for (const delta of [-1,0,1]) {
 // B08 抢蛋余量与局时同刻
 {
   const base = Battle.initial();
-  const tie = {...base, elapsedMs: 179000, distance: base.params.totalUnits, dangerMs: 1000};
-  const finalHit = at({...tie,hp:1},180,[{type:'answer',at:180,independent:true}]);
+  const tie = {...base, elapsedMs: 119000, distance: base.params.totalUnits, dangerMs: 1000};
+  const finalHit = at({...tie,hp:1},120,[{type:'answer',at:120,independent:true}]);
   ok(finalHit.state.phase === 'won' && finalHit.effects.map(e=>e.type).slice(-2).join(',') === 'waveDown,win',
     'B08 最后一击与局时同刻，记击退并直接判胜');
-  const drawn = at(tie, 180000);
+  const drawn = at(tie, 120);
   ok(drawn.state.phase === 'won', 'B08 抢蛋与局时同刻判胜');
   ok(drawn.effects.filter(effect => effect.type === 'win').length === 1 && !drawn.effects.some(effect => effect.type === 'lose'),
     'B08 只结算一次');
-  const early = {...base, elapsedMs: 179000, distance: base.params.totalUnits, dangerMs: 999};
-  const lost = at(early, 180000);
+  const early = {...base, elapsedMs: 119000, distance: base.params.totalUnits, dangerMs: 999};
+  const lost = at(early, 120);
   ok(lost.state.phase === 'lost', 'B08 抢蛋先到期 1 ms 判败');
-  near(effectAt(lost.effects, 'lose'), 179.999, 'B08 失败时刻 179.999 秒', 0.01);
+  near(effectAt(lost.effects, 'lose'), 119.999, 'B08 失败时刻 119.999 秒', 0.01);
 }
 
 // B09 星标首读中抢答不启动半速；下一题无首读才启动，8 秒只走 3 秒的路；第 5 次无半速
@@ -313,14 +313,14 @@ for (const delta of [-1,0,1]) {
   function frameReplay(config, frame) {
     let state = Battle.initial();
     const events = [];
-    for (let k = 1; k * config.T <= 185000; k += 1) {
-      events.push({at: k * config.T, type: 'answer', qid: 'q' + k, independent: true, star: false});
+    for (let k = 1; k * config.T * S <= Battle.DEFAULTS.durationMs; k += 1) {
+      events.push({at: k * config.T * S, type: 'answer', qid: 'q' + k, independent: true, star: false});
     }
     const effects = [];
     let t = 0;
     let index = 0;
-    while (t < 185000 && state.phase === 'playing') {
-      const next = Math.min(185000, t + (typeof frame === 'function' ? frame() : frame));
+    while (t < Battle.DEFAULTS.durationMs && state.phase === 'playing') {
+      const next = Math.min(Battle.DEFAULTS.durationMs, t + (typeof frame === 'function' ? frame() : frame));
       const due = events.filter(event => event.at > t && event.at <= next);
       const out = Battle.advance(state, next, due);
       state = out.state;
@@ -331,7 +331,7 @@ for (const delta of [-1,0,1]) {
     return effects;
   }
   for (const config of [{T: 12}, {T: 16}]) {
-    const single = frameReplay(config, 185000).filter(effect => ['danger', 'shieldUsed', 'waveDown', 'win', 'lose'].includes(effect.type)).map(effect => [effect.type, effect.at]);
+    const single = frameReplay(config, Battle.DEFAULTS.durationMs).filter(effect => ['danger', 'shieldUsed', 'waveDown', 'win', 'lose'].includes(effect.type)).map(effect => [effect.type, effect.at]);
     for (const frame of [16, () => 1 + Math.floor(Math.random() * 47)]) {
       const framed = frameReplay(config, frame).filter(effect => ['danger', 'shieldUsed', 'waveDown', 'win', 'lose'].includes(effect.type)).map(effect => [effect.type, effect.at]);
       ok(framed.length === single.length && single.every(([type, at], i) => framed[i][0] === type && Math.abs(framed[i][1] - at) <= 1),

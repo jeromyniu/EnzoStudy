@@ -61,6 +61,7 @@
   background:var(--egg-ui-hp-bg-1);border:2px solid var(--paper);
   border-radius:50px;box-shadow:0 3px 5px var(--drop)
 }
+.egg-hp {max-width:26cqw}
 .egg-hp i,.egg-charge i {width:clamp(11px,1.8cqw,32px);height:clamp(10px,1.55cqw,27px);border-radius:28%;background:linear-gradient(var(--egg-ui-hp-bg-2),var(--alert) 60%,var(--egg-ui-hp-bg-4));box-shadow:inset 0 2px var(--gloss)}
 .egg-charge {top:var(--charge-y);left:var(--charge-x);border-color:var(--blue);padding:3px 5px}
 .egg-charge i {width:clamp(10px,1.18cqw,18px);height:clamp(8px,1cqw,14px);transform:skewX(-9deg);background:linear-gradient(var(--blue),var(--egg-art-beam-lo))}
@@ -74,13 +75,17 @@
 .egg-toast[data-show=true] {display:block;left:50%;top:27%;translate:-50% 0;font-size:clamp(15px,1.8cqw,28px)}
 .egg-damage[data-show=true] {display:block;top:var(--dmg-y);left:var(--dmg-x);transform:translate(-80%,-20%) rotate(-10deg);font:italic 1000 clamp(28px,3.9cqw,72px)/1 Arial;color:var(--milk);-webkit-text-stroke:.13em var(--alert);paint-order:stroke fill;text-shadow:0 .09em var(--drop)}
 
-/* Carved action deck */
-.egg-dock,.egg-card {
+.egg-card {
   background:linear-gradient(170deg,var(--paper),var(--cream));
   border-top:5px solid var(--milk);border-radius:clamp(20px,3cqw,54px) clamp(20px,3cqw,54px) 0 0;
   box-shadow:0 -4px 16px var(--drop),inset 0 2px var(--gloss);position:relative
 }
-.egg-dock {flex:none;height:max(150px,33.6cqh);padding:1.65cqh 1.55cqw 3.2cqh;display:grid;grid-template-columns:39fr 61fr;gap:1.25cqw}
+/* 各题型共用浅橙色直角底板，按键和弹窗保留各自的样式。 */
+.egg-dock {
+  position:relative;background:var(--cream);border:0;border-radius:0;box-shadow:none;
+  flex:none;height:max(150px,33.6cqh);padding:1.65cqh 1.55cqw 3.2cqh;
+  display:grid;grid-template-columns:39fr 61fr;gap:1.25cqw
+}
 .egg-ask,.egg-keys {min-width:0;min-height:0;display:grid;align-items:center}
 .egg-ask__row {display:flex;align-items:center;gap:1cqw;min-width:0}
 .egg-keys {container:keys / inline-size;grid-template-columns:minmax(0,1fr);grid-template-rows:100%}
@@ -122,7 +127,7 @@
 .egg-option[data-state=wrong] {outline:3px dashed var(--alert);opacity:.64}
 .egg-option[data-state=dim] {opacity:.55}
 .egg-prompt--stack,.egg-prompt--qa {flex-direction:column;text-align:center;font-size:clamp(20px,min(3.6cqw,6cqh),65px)}
-.egg-zh-cue,.egg-instruction,.qtext {font-size:clamp(14px,min(1.7cqw,3cqh),30px);line-height:1.2}
+.egg-zh-cue,.qtext {font-size:clamp(14px,min(1.7cqw,3cqh),30px);line-height:1.2}
 .egg-word {max-width:100%;overflow-wrap:anywhere}
 .egg-mask {display:flex;gap:3px}
 .egg-mask span {min-width:.84em}
@@ -234,7 +239,6 @@
 @container game (max-aspect-ratio:1/1) or (width < 600px) {
   .egg-eq[data-long=true] {font-size:7.25cqw}
   .egg-legend {row-gap:6px}
-  .egg-stage .egg-hp {top:max(67px,var(--hp-y))}
   .egg-page .egg-card--ready button.egg-start {padding:12px}
   .egg-hintbar[data-show=true] {bottom:calc(100% + 3px)}
 }
@@ -307,14 +311,14 @@
   .egg-card--result .egg-actions button {font-size:16px;padding:6px}
 }
 
-/* 看图选字、选词共用纯色底板。题图按游戏尺寸，选项按键区宽度缩放。 */
-.egg-dock:has(.egg-bigicon) {
-  background:var(--cream);
-  border:0;
-  border-radius:0;
-  box-shadow:none;
+/* 题图按可用空间缩放，选项按键区宽度缩放。 */
+.egg-ask__row:has(.egg-bigicon) {align-self:stretch}
+.egg-prompt:has(.egg-bigicon) {
+  container-type:size;
+  align-self:stretch;
+  font-size:clamp(48px,min(14cqw,12cqh),156px);
 }
-.egg-bigicon {font-size:clamp(48px,min(14cqw,12cqh),156px);line-height:1.1}
+.egg-bigicon {font-size:min(1em,84cqw,84cqh);line-height:1.1}
 .egg-page .egg-options--zh button.egg-option {
   font-size:clamp(32px,min(14cqw,12cqh),96px);
   white-space:nowrap;

@@ -1,6 +1,7 @@
 // 自适应游戏统一调参入口。时间用毫秒，倍率越大压力越高，题数按同一能力独立统计。
 // 调整步骤与验收见 docs/adaptive-learning-games.md。配置只读，不写入用户存档。
 const GameDifficulty = (() => {
+  const durationMs = 120000; // 两款保卫战共用单局上限，暂停不计时。
   const math = Object.freeze({
     firstStreak: 2,          // 10 以内连续独立答对几题后尝试进退位
     window: 5,               // 最近常规题数
@@ -17,12 +18,12 @@ const GameDifficulty = (() => {
     readBudgetMs: 20000                         // 全局首读保护
   });
   const eggGuard = Object.freeze({
-    durationMs: 180000, travelMs: 55000, stopMs: 2000, dangerMs: 8000,
+    durationMs, travelMs: 55000, stopMs: 2000, dangerMs: 8000,
     hpMax: 8, chargeMax: 4
   });
 
   const starGuard = Object.freeze({
-    durationMs: 180000, hpMax: 4, repairEvery: 3,
+    durationMs, hpMax: 4, repairEvery: 3,
     slowest: 15000, fastest: 6000, speedUpEvery: 5, speedUpMs: 1000, missReliefMs: 2000
   });
   if (starGuard.fastest > starGuard.slowest) throw new RangeError('飞碟最短下落时间不能超过起步时间');

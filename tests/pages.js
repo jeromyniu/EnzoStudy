@@ -3402,7 +3402,7 @@ async function testPages() {
     check(!q('dock').hidden && q('prompt').classList.contains('egg-eq') && eggKeys().length === 11 &&
       eggKeys().map(button => button.textContent).join('') === '12345⌫67890' &&
       !game.querySelector('.egg-key--ok'), '开始后出数学题与十一键且无确认键');
-    check(/^0[23]:\d\d$/.test(q('timer').textContent), '开局显示三分钟局时');
+    check(q('timer').textContent === '02:00', '开局显示两分钟局时');
     const readMath = () => {
       const m = q('prompt').textContent.match(/^(\d+)\s*([+−-])\s*(\d+)=/);
       return m ? {a: Number(m[1]), op: m[2], b: Number(m[3]), text: q('prompt').textContent} : null;
@@ -3476,7 +3476,7 @@ async function testPages() {
       performance.now = () => beforeTheft + 57000 + toFinalTwo;
       await delay(120);
       check(q('eg-turn').getAttribute('display')==='inline','最后三秒转身准备跑');
-      performance.now = () => nativeNow() + 181000;
+      performance.now = () => nativeNow() + 121000;
       await delay(1200);
     } finally {
       delete performance.now;
@@ -3489,7 +3489,7 @@ async function testPages() {
     q('recordBack').click();
     check(q('result').hidden === false && q('record').hidden, '从记录返回结算');
     q('againBtn').click();
-    check(q('result').hidden && !q('dock').hidden && q('enemyHp').getAttribute('aria-valuenow') === '8', '再来一局重置体力与局时');
+    check(q('result').hidden && !q('dock').hidden && q('timer').textContent === '02:00' && q('enemyHp').getAttribute('aria-valuenow') === '8', '再来一局重置体力与局时');
     key('Escape');
     q('abortBtn').click();
     check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '单击结束练习直接回到准备页');
@@ -3504,7 +3504,8 @@ async function testPages() {
       };
       q('startBtn').click();
       const x = () => q('art-hit').transform.baseVal.getItem(0).matrix.e;
-      const before = x();
+      const hpX = () => q('enemyHp').getBoundingClientRect().left;
+      const before = x(), beforeHp = hpX();
       now += 190;
       await delay(180);
       const early = x();
@@ -3514,6 +3515,7 @@ async function testPages() {
       now += 360;
       await delay(120);
       const landed = x();
+      check(hpX() > beforeHp + 10, '头盾击退时血条跟随窃蛋龙向右移动');
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         check(before < early && early < mid && mid < landed, '头盾分帧击退，避免瞬移');
       }
@@ -3667,6 +3669,9 @@ async function testPages() {
       EggGuardDeck.create = () => ({...bank,draw:()=>bank.draw({skill:'zh.all',level:-1,key:'zh/自然/月'},{})});
       for (const help of [false,true]) {
         q('startBtn').click();
+        const icon = q('prompt').querySelector('.egg-bigicon');
+        check(icon && q('prompt').textContent === '🌙' && icon.getAttribute('aria-label').includes('看图选字'),
+          '语文题面只显示图，读屏保留操作说明');
         if (help) q('hintBtn').click();
         const before = voicePlays.length;
         const moon = [...game.querySelectorAll('.egg-option')].find(b => b.textContent.trim() === '月');
@@ -4025,7 +4030,7 @@ async function testPages() {
       check(rect('mathInput').right <= rect('keys').left && rect('erase').left >= rect('keys').right,
         '横屏输入在键盘左边，退格在右边');
     }
-    check(el('gameTime').textContent === '3:00','整局时限三分钟');
+    check(el('gameTime').textContent === '2:00','整局时限两分钟');
     const firstIncoming = el('prompt').textContent;
     check(!firstIncoming.includes('，'), '双题先出现一艘');
     await delay(1100);
@@ -4413,25 +4418,25 @@ async function testPages() {
     el('start').click();
     press(answer(el('prompt').textContent));
     await delay(1150);
-    check(el('gameTime').textContent === '2:59','命中换题不重置整局时钟');
+    check(el('gameTime').textContent === '1:59','命中换题不重置整局时钟');
     el('pause').click();
     await delay(1100);
     el('start').click();
-    check(el('gameTime').textContent === '2:59','暂停不计入时限');
+    check(el('gameTime').textContent === '1:59','暂停不计入时限');
     const lastWrong = answer(el('prompt').textContent) === 9 ? '8' : '9';
     press(lastWrong);
     // 快进到截止点，等待整局时钟自动结算，无需再答一道题。
     const now = performance.now.bind(performance);
     try {
-      performance.now = () => now() + 179000;
+      performance.now = () => now() + 119000;
       await delay(1050);
     } finally {
       delete performance.now;
     }
-    check(el('headline').textContent === '3 分钟到！' && el('detail').textContent.includes('击落 1 艘') &&
+    check(el('headline').textContent === '2 分钟到！' && el('detail').textContent.includes('击落 1 艘') &&
       reportAtBottom() && el('reportRows').textContent.includes(lastWrong), '时间到保留本局成绩和末题错误');
     el('start').click();
-    check(el('gameTime').textContent === '3:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
+    check(el('gameTime').textContent === '2:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
     leaveBattle();
   }
   await visit('soundMemory');

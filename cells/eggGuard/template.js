@@ -63,7 +63,7 @@ cellTemplates.eggGuard = `
     <header class="egg-hud">
       <div class="egg-sign" aria-hidden="true"><i class="egg-sign__nail egg-sign__nail--l"></i><b>恐龙蛋保卫战</b><i class="egg-sign__nail egg-sign__nail--r"></i></div>
       <div class="egg-combo" id="combo" hidden><svg class="egg-combo__ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#eggIcoSnow"/></svg><b id="comboText">2 连击</b><svg class="egg-combo__ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#eggIcoSnow"/></svg></div>
-      <div class="egg-timer" id="timer" role="timer" aria-label="剩余时间">03:00</div>
+      <div class="egg-timer" id="timer" role="timer" aria-label="剩余时间"></div>
       <button class="egg-pause" id="pause" type="button" aria-label="暂停" disabled><i></i><i></i></button>
     </header>
     <div class="egg-hp" id="enemyHp" role="meter" aria-label="窃蛋龙体力" aria-valuemin="0" aria-valuemax="${GameDifficulty.eggGuard.hpMax}" aria-valuenow="${GameDifficulty.eggGuard.hpMax}" hidden>
@@ -157,7 +157,7 @@ cellTemplates.eggGuard = `
       <div class="egg-result-art" id="resultArt" aria-hidden="true"></div>
       <h2 id="resultTitle">蛋守住啦！</h2>
       <dl class="egg-stats">
-        <div><dt>守护时长</dt><dd id="statTime">03:00</dd></div>
+        <div><dt>守护时长</dt><dd id="statTime"></dd></div>
         <div><dt>独立完成</dt><dd id="statDone">0</dd></div>
         <div><dt>击退波数</dt><dd id="statWave">0</dd></div>
         <div><dt>星标成功</dt><dd id="statStar">0</dd></div>

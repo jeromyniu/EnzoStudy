@@ -61,7 +61,7 @@ const EggGuardBattle = (() => {
         effects.push({type: 'danger', at});
       }
     }
-    // 2. 180 秒到达判胜；3. 抢蛋倒计时耗尽判败（两者同刻算胜）。
+    // 2. 达到单局时限判胜；3. 抢蛋倒计时耗尽判败（两者同刻算胜）。
     if (state.phase === 'playing' && state.elapsedMs >= params.durationMs - EPS) {
       state.phase = 'won';
       effects.push({type: 'win', at});

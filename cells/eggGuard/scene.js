@@ -313,7 +313,8 @@ const eggGuardScene = (() => {
       shade('ovi',enemy-O*.087,foot,O*.76);
       shade('nest',X,Y,N*.93);
       const occupied=paintEgg(t);
-      head={x:enemy-O*.12,y:ey+O*(struck ? .025:.135)};
+      head=occupied ? {x:end+O*.036,y:foot-O*.89}
+        : {x:enemy-O*.12,y:ey+O*(struck ? .025:.135)};
       visible(actor,!occupied && !state?.wonDuringSwap);
       visible(shadow,!state?.wonDuringSwap && state?.escape!==1);
       visible(change,swapping);

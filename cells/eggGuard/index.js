@@ -497,8 +497,12 @@ cells.eggGuard = {
           replayDiagram();
         }
       } else if (card.kind === 'chinese') {
-        el.prompt.classList.add('egg-prompt--stack');
-        el.prompt.innerHTML = '<span class="egg-bigicon">' + esc(card.prompt.icon) + '</span><span class="egg-instruction">' + esc(card.prompt.instruction) + '</span>';
+        const icon = doc.createElement('span');
+        icon.className = 'egg-bigicon';
+        icon.setAttribute('role', 'img');
+        icon.setAttribute('aria-label', describeCard(card));
+        icon.textContent = card.prompt.icon;
+        el.prompt.replaceChildren(icon);
       }
     }
     function renderKeys(card) {
@@ -877,32 +881,14 @@ cells.eggGuard = {
       el.enemyHp.setAttribute('aria-valuemax', String(view2.hpMax));
       el.enemyHp.setAttribute('aria-valuenow', String(hp));
       const a = scene.anchors();
-      const stageRect = el.stage.getBoundingClientRect();
       const clampX = (x, half) => Math.max(half + 10, Math.min(a.W - half - 10, x));
-      const relRect = node => {
-        if (!node || node.hidden) return null;
-        const r = node.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1) return null;
-        return {left: r.left - stageRect.left, right: r.right - stageRect.left, top: r.top - stageRect.top, bottom: r.bottom - stageRect.top};
-      };
-      // 体力条跟随头顶；与顶栏、连击或抢蛋环冲突时移入预留槽。
-      const barW = el.enemyHp.offsetWidth || 150;
-      const barH = el.enemyHp.offsetHeight || 22;
-      let hpX = clampX(a.enemyHead.x, barW / 2);
-      let hpY = Math.max(8, a.enemyHead.y - barH - 12);
-      const reserved = [el.timer, el.pause, el.combo, a.compact ? null : el.sign].map(relRect).filter(Boolean);
-      let pinned = Boolean(a.portrait) || view2.dangerMs !== null;
-      if (!pinned) {
-        const cand = {left: hpX - barW / 2, right: hpX + barW / 2, top: hpY, bottom: hpY + barH};
-        if (hpY < 8 || reserved.some(o => cand.left < o.right + 8 && cand.right > o.left - 8 && cand.top < o.bottom + 6 && cand.bottom > o.top - 6)) pinned = true;
-      }
-      if (pinned) {
-        hpX = clampX(a.W - barW / 2 - 10, barW / 2);
-        hpY = Math.max(66, ...reserved.map(o => o.bottom + 7));
-      }
+      // 横竖屏都跟随场景的头部坐标，顶栏只限制高度，不能锁住横向移动。
+      const barW = el.enemyHp.offsetWidth;
+      const barH = el.enemyHp.offsetHeight;
+      const hpX = clampX(a.enemyHead.x, barW / 2);
+      const hpY = Math.max(el.timer.parentElement.offsetHeight + 4, a.enemyHead.y - barH - 12);
       el.enemyHp.style.setProperty('--hp-x', hpX.toFixed(1) + 'px');
       el.enemyHp.style.setProperty('--hp-y', hpY.toFixed(1) + 'px');
-      el.enemyHp.dataset.pinned = pinned ? 'true' : 'false';
       el.enemyHp.dataset.urgent = hp <= 2 ? 'true' : 'false';
       // 四格盾能量贴近巢下且不压住角色脚掌；竖向空间不足时上移。
       const chargeW = el.charge.offsetWidth || 88;
@@ -931,8 +917,9 @@ cells.eggGuard = {
         s.fx.lastDangerMs = view2.dangerMs;
         el.danger.hidden = false;
         const ringW = el.danger.offsetWidth;
-        const dx = clampX(a.egg.x + a.enemySize * (view2.dangerMs>3000 ? .88 : .55)
-          + (a.compact ? 16 : 0), Math.max(54,ringW/2));
+        // 抢蛋环留在血条右侧，抱蛋转身时不盖住血量。
+        const ringX = a.egg.x + a.enemySize * (view2.dangerMs>3000 ? .88 : .55) + (a.compact ? 16 : 0);
+        const dx = clampX(Math.max(ringX, hpX + (barW + ringW) / 2 + 6), Math.max(54,ringW/2));
         const dy = Math.min(a.H-36,Math.max(ringW+56, a.egg.y-a.enemySize*.13));
         el.danger.style.setProperty('--egg-nest-x', dx.toFixed(1) + 'px');
         el.danger.style.setProperty('--egg-nest-y', dy.toFixed(1) + 'px');
@@ -986,7 +973,7 @@ cells.eggGuard = {
       el.timer.textContent = fmtTime(DURATION); el.timer.dataset.low = 'false';
       hpCells.forEach(cell => cell.removeAttribute('data-empty'));
       chargeCells.forEach(cell => cell.removeAttribute('data-on'));
-      el.enemyHp.dataset.pinned = 'false'; el.enemyHp.dataset.urgent = 'false';
+      el.enemyHp.dataset.urgent = 'false';
       el.shieldMark.hidden = true; el.danger.hidden = true; el.combo.hidden = true;
     }
     function startRun() {
