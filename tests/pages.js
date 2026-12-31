@@ -160,6 +160,21 @@ async function testPages() {
   }
 
   const add = await visit('addsub');
+  {
+    const [lecture, practice, games] = nav.querySelectorAll('.group-title');
+    const listFor = title => document.getElementById(title.getAttribute('aria-controls'));
+    const active = nav.querySelector('.active');
+    lecture.click();
+    games.click();
+    check(!listFor(lecture).offsetHeight && !listFor(games).offsetHeight && listFor(practice).offsetHeight &&
+      nav.querySelector('.active') === active, '独立收起目录分组保留当前页');
+    renderNav();
+    const titles = nav.querySelectorAll('.group-title');
+    check(titles[0].getAttribute('aria-expanded') === 'false' && !listFor(titles[2]).offsetHeight, '重绘目录保留折叠');
+    titles[0].click();
+    titles[2].click();
+    check(listFor(titles[0]).offsetHeight && listFor(titles[2]).offsetHeight, '重新展开目录分组');
+  }
   check(typeof soundMemoryDigitAudio === 'undefined', '首屏不加载音频');
   const first = add.querySelector('.ans-input');
   check(getComputedStyle(document.body).userSelect === 'none' &&

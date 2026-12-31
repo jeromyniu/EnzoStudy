@@ -14,15 +14,38 @@ function esc(s){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+const foldedGroups = new Set();
+try {
+  const savedGroups = JSON.parse(localStorage.getItem('study-center-folded-groups'));
+  if (Array.isArray(savedGroups)) savedGroups.forEach(key => foldedGroups.add(key));
+} catch {}
+
 function renderNav(){
   const scrollTop = nav.scrollTop;
   nav.innerHTML = '';
-  SECTIONS.forEach(group => {
+  SECTIONS.forEach((group, index) => {
     const items = group.cellIds.map(getCellItem).filter(Boolean);
     if (!items.length) return;
-    const g = document.createElement('div'); g.className = 'group list-group';
-    const gt = document.createElement('div'); gt.className = 'group-title';
-    gt.textContent = group.title; g.appendChild(gt);
+    const key = group.id ?? group.title;
+    const g = document.createElement('div');
+    g.className = 'group';
+    const title = document.createElement('button');
+    title.type = 'button';
+    title.className = 'group-title';
+    title.textContent = group.title;
+    const list = document.createElement('div');
+    list.className = 'list-group';
+    list.id = 'nav-group-' + index;
+    title.setAttribute('aria-controls', list.id);
+    title.setAttribute('aria-expanded', String(!foldedGroups.has(key)));
+    title.addEventListener('click', () => {
+      const expand = foldedGroups.has(key);
+      if (expand) foldedGroups.delete(key);
+      else foldedGroups.add(key);
+      title.setAttribute('aria-expanded', String(expand));
+      try { localStorage.setItem('study-center-folded-groups', JSON.stringify([...foldedGroups])); } catch {}
+    });
+    g.append(title, list);
     items.forEach(item => {
       const btn = document.createElement('button');
       btn.className = 'item list-group-item list-group-item-action' + (item.id === currentId ? ' active' : '');
@@ -32,7 +55,7 @@ function renderNav(){
       btn.innerHTML = '<span class="ico">' + (item.icon || '📄') + '</span>' +
         '<span class="txt"><b>' + esc(item.title) + '</b><small>' + esc(item.desc || '') + '</small></span>';
       btn.addEventListener('click', () => openItem(item));
-      g.appendChild(btn);
+      list.appendChild(btn);
     });
     nav.appendChild(g);
   });
@@ -122,6 +145,7 @@ async function openItem(item) {
 window.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
   const target = event.composedPath()[0];
+  if (target.matches?.('.group-title') && (event.key === 'Enter' || event.key === ' ')) return;
   if (target.isContentEditable || target.matches?.('input:not([readonly]), textarea, select')) return;
   mounted.get(currentId)?.onKeyDown?.(event);
 });
