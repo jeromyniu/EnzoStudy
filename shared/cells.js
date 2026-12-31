@@ -35,6 +35,10 @@ async function loadCell(id) {
       throw new Error('未注册页面类型 ' + config.page);
     }
   }
+  // 共享脚本统一使用 shared/ 规范路径，多个页卡引用同一文件只加载一次。
+  for (const file of config.sharedDependencies ?? []) {
+    await loadCellScript(file.startsWith('shared/') ? file : 'shared/' + file);
+  }
   for (const file of config.dependencies ?? []) {
     await loadCellScript(directory + file);
   }

@@ -1,0 +1,174 @@
+// 恐龙蛋保卫战语音：只播放已有录音素材，无录音时静默，不回退浏览器朗读。
+const VoiceAssets = (() => {
+  'use strict';
+  const EN_DIR = 'shared/audio/tts/en-US/';
+  const ZH_DIR = 'shared/audio/tts/zh-CN/';
+  const QA_DIR = 'cells/starGuard/audio/qa/';
+
+  // 与 cells/starGuard/qaAudio.js 的文本和编号一致；只收录本站问答行会用到的题面。
+  const qaClips = {
+    "Add one star. How many stars now?":"qa96",
+    "Are the stars around the moon?":"qa198",
+    "Are there fewer dogs than cats?":"qa90",
+    "Are there more dogs than cats?":"qa92",
+    "Can it fly?":"qa45",
+    "Can it jump?":"qa50",
+    "Can it swim?":"qa47",
+    "Can you draw with it?":"qa53",
+    "Can you eat soup with it?":"qa57",
+    "Cat beats Dog. Dog beats Fox. Who is last?":"qa149",
+    "Cat beats Dog. Dog beats Fox. Who wins?":"qa147",
+    "Does it have legs?":"qa51",
+    "Does the ball roll away from the box?":"qa210",
+    "Does the ball roll into the box?":"qa201",
+    "Does the ball roll out of the box?":"qa204",
+    "Does the ball roll towards the box?":"qa207",
+    "Does the bird fly over the gate?":"qa213",
+    "Does the bird fly through the gate?":"qa216",
+    "Does the duck swim across the river?":"qa219",
+    "Does this face look happy?":"qa69",
+    "Does this face look sad?":"qa66",
+    "First a bike, then a bus. What came first?":"qa133",
+    "First a bike, then a bus. What came last?":"qa131",
+    "How many apples do you see?":"qa08",
+    "How many are not apples?":"qa88",
+    "How many balloons are there?":"qa33",
+    "How many cars do you see?":"qa30",
+    "How many cars, not buses?":"qa98",
+    "How many ducks do you see?":"qa27",
+    "How many fish do you see?":"qa05",
+    "How many stars do you see?":"qa24",
+    "I ate my apple. Which fruit is left?":"qa161",
+    "I ate my pear. Which fruit is left?":"qa159",
+    "I can fly but I'm not a bird. Who am I?":"qa115",
+    "I can take one toy, but no books. Which?":"qa167",
+    "I can't take toys. What can I read?":"qa169",
+    "I chose a pear but got an apple. What did I get?":"qa135",
+    "I chose a pear but got an apple. What did I pick?":"qa137",
+    "I drink after I eat. What comes first?":"qa127",
+    "I eat after I drink. What comes first?":"qa129",
+    "I have eight legs, not six. Who am I?":"qa119",
+    "I read before I play. What comes first?":"qa123",
+    "I read before I play. What comes last?":"qa125",
+    "I swim and breathe air. Who am I?":"qa117",
+    "I swim but can't fly. Who am I?":"qa112",
+    "I'm a bird but I can't fly. Who am I?":"qa114",
+    "I'm a striped cat. Who am I?":"qa121",
+    "Is it a bird?":"qa49",
+    "Is it a bus?":"qa18",
+    "Is it a cat?":"qa11",
+    "Is it a rabbit?":"qa16",
+    "Is it an apple?":"qa14",
+    "Is it for brushing teeth?":"qa55",
+    "Is it for cutting paper?":"qa58",
+    "Is it for telling time?":"qa60",
+    "Is it snowing?":"qa65",
+    "Is it sunny?":"qa63",
+    "Is the ball in the box?":"qa71",
+    "Is the ball on the box?":"qa74",
+    "Is the ball under the box?":"qa73",
+    "Is the circle blue?":"qa43",
+    "Is the circle green?":"qa40",
+    "Is the circle red?":"qa42",
+    "Mia has a cat. Ben has a dog. Which is Ben's?":"qa143",
+    "Mia has a cat. Ben has a dog. Which is Mia's?":"qa145",
+    "Not green or blue. Which color is left?":"qa153",
+    "Not red or blue. Which color is left?":"qa151",
+    "One duck leaves. How many animals now?":"qa163",
+    "One duck leaves. How many ducks now?":"qa165",
+    "One fish swims away. How many fish are left?":"qa94",
+    "Sam has one pet. It isn't a cat. What is it?":"qa157",
+    "Sam has one pet. It isn't a dog. What is it?":"qa155",
+    "Stop on red. Go on blue. I go. Which color?":"qa141",
+    "Stop on red. Go on blue. I stop. Which color?":"qa139",
+    "What color is it?":"qa36",
+    "What comes just after the bus?":"qa82",
+    "What comes just before the car?":"qa84",
+    "What is it?":"qa00",
+    "What's right of the moon?":"qa86",
+    "Which animal is among the flowers?":"qa195",
+    "Which animal is behind the tree?":"qa180",
+    "Which animal is beside the chair?":"qa183",
+    "Which animal is between the boxes?":"qa192",
+    "Which animal is in the basket?":"qa171",
+    "Which animal is on the table?":"qa174",
+    "Which animal is under the table?":"qa177",
+    "Which carries more people?":"qa106",
+    "Which has a longer neck?":"qa104",
+    "Which makes honey from nectar?":"qa108",
+    "Which one is colder?":"qa110",
+    "Which shape is above the line?":"qa186",
+    "Which shape is below the line?":"qa189",
+    "Which usually runs faster?":"qa100",
+    "Which weighs less?":"qa102",
+    "Who is between the cat and the fox?":"qa76",
+    "Who is just left of the dog?":"qa78",
+    "Who is second from the right?":"qa80"
+  };
+
+  function path(request) {
+    const text = String(request && request.text != null ? request.text : '').trim().normalize('NFC');
+    if (!text) return null;
+    if (Object.prototype.hasOwnProperty.call(qaClips, text)) return QA_DIR + qaClips[text] + '.mp3';
+    const lang = request.lang || 'zh-CN';
+    if (lang === 'en-US' && /^[a-z]+$/.test(text)) return EN_DIR + text + '.mp3';
+    if (lang === 'zh-CN' && /^[\u4e00-\u9fa5]{1,2}$/.test(text))
+      return ZH_DIR + Array.from(text, ch => ch.codePointAt(0).toString(16)).join('-') + '.mp3';
+    return null;
+  }
+
+  // 一个页卡复用一个媒体元素，首题在点击手势内启动，后续自动换题沿用已解锁的元素。
+  function createEngine(win, options = {}) {
+    let audio = null;
+    return (request, events) => {
+      const src = (options.path && options.path(request)) || path(request);
+      const {signal} = events;
+      if (signal.aborted) return;
+      if (!win.Audio) return events.unsupported();
+      if (!src) return events.unsupported();
+      if (!audio) {
+        try { audio = new win.Audio(); } catch { return events.fail(); }
+        audio.preload = 'auto';
+      }
+      let stage = 'waiting', timer;
+      function detach() {
+        win.clearTimeout(timer);
+        if (!audio) return;
+        audio.onplaying = audio.onended = audio.onerror = null;
+        try { audio.pause(); } catch {}
+      }
+      function settle(result) {
+        if (stage === 'settled' || stage === 'cancelled') return;
+        stage = 'settled';
+        signal.removeEventListener('abort', cancel);
+        detach();
+        events[result]();
+      }
+      function cancel() { stage = 'cancelled'; detach(); }
+      function unavailable() {
+        if (stage !== 'waiting' || signal.aborted) return;
+        settle('fail');
+      }
+      signal.addEventListener('abort', cancel, {once:true});
+      audio.onplaying = () => {
+        if (stage !== 'waiting') return;
+        stage = 'playing';
+        win.clearTimeout(timer);
+        events.started();
+      };
+      audio.onended = () => { if (stage === 'playing') settle('done'); };
+      audio.onerror = () => { if (stage === 'playing') settle('fail'); else unavailable(); };
+      timer = win.setTimeout(unavailable, options.startTimeout || 2000);
+      try {
+        // 每次重新赋 src 从头播放；同一元素保留音量与解调设置。
+        audio.src = src;
+        audio.playbackRate = request.rate || 1;
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+        else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+        Promise.resolve(audio.play()).catch(unavailable);
+      } catch { unavailable(); }
+    };
+  }
+
+  return {path, createEngine, qaClips};
+})();

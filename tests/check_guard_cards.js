@@ -1,6 +1,6 @@
 // Run the actual exercise factories without a browser or saved progress.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const source = name => fs.readFileSync(__dirname + '/../cells/starGuard/' + name + '.js','utf8');
+const source = name => fs.readFileSync(__dirname + (name === 'prepositions' ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
 for (const name of ['voice','english','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);

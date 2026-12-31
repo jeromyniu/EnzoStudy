@@ -1,0 +1,287 @@
+// 自适应练习调度：按能力独立维护常规档、星标样本、待办与错题。无界面、无战斗依赖，可在 Node 中回放。
+const AdaptivePractice = (() => {
+  'use strict';
+
+  const WINDOW = 5;
+  const STAR_WINDOW = 3;
+  const MAX_WEIGHT = 9;
+  const PRIORITY = {support: 0, verify: 1, upgrade: 2, review: 3, star: 4, regular: 5};
+
+  function emptySkill() {
+    return {
+      level: 0, regular: [], stars: [], gap: null, upgraded: false, upCount: 0,
+      reviewCount: 0, reviewSlot: 0, trial: null, pending: [], wrong: {}, seq: 0
+    };
+  }
+
+  // 全主题语文从 −1 档起步，其余能力从 0 档起步。
+  function initialLevel(skill) { return skill === 'zh.all' ? -1 : 0; }
+  function skillState(profile, skill) {
+    if (!profile.skills) profile.skills = {};
+    if (!profile.skills[skill]) {
+      const state = emptySkill();
+      state.level = initialLevel(skill);
+      profile.skills[skill] = state;
+    }
+    return profile.skills[skill];
+  }
+
+  // 最高档与可升档范围：数学 0~4，语文 -1~3，词义 0~1，问答基础组最多 1 档，拼写不按能力升档。
+  const MAX_LEVEL = {'math.add': 4, 'math.sub': 4, 'en.meaning': 1, 'en.spelling': 0};
+  function maxLevel(skill) {
+    if (skill in MAX_LEVEL) return MAX_LEVEL[skill];
+    if (skill.startsWith('zh.')) return 3;
+    if (skill.startsWith('en.qa.')) return Bank().qaStarAvailable(skill) ? 1 : 0;
+    return 0;
+  }
+  function Bank() { return typeof PracticeBank !== 'undefined' ? PracticeBank : null; }
+  function hasNextLevel(skill, level) { return level < maxLevel(skill); }
+
+  function nextSeq(state) { return ++state.seq; }
+
+  function recordWrong(state, key) {
+    if (!key) return;
+    const current = state.wrong[key] || {weight: 0, seq: nextSeq(state)};
+    current.weight = Math.min(MAX_WEIGHT, current.weight + 1);
+    state.wrong[key] = current;
+  }
+  function clearWrong(state, key) {
+    if (key && state.wrong[key]) delete state.wrong[key];
+  }
+
+  function resetWindows(state) {
+    state.regular = [];
+    state.stars = [];
+    state.gap = null;
+    state.upgraded = false;
+    state.upCount = 0;
+  }
+  function clearPending(state, kinds) {
+    state.pending = state.pending.filter(item => !kinds.includes(item.kind) && !item.active);
+  }
+
+  function enqueue(state, task) {
+    state.pending.push({...task, active: false, id: nextSeq(state)});
+  }
+
+  // Infer the minimum level from the actual pools, including old saves
+  // whose wrong entries only contain weight and sequence.
+  const reviewPools = new Map();
+  function reviewLevel(skill, level, key) {
+    if (skill === 'en.spelling') return null;
+    const bank = Bank();
+    if (!reviewPools.has(skill)) {
+      const levels = new Map();
+      const add = (key, n) => { if (!levels.has(key)) levels.set(key, n); };
+      if (skill.startsWith('zh.')) {
+        for (const item of bank.chinesePoolFor(skill === 'zh.all' ? '' : skill.slice(3)))
+          add(bank.chineseKey(item.topic, item.answer), item.stage);
+      } else if (skill === 'en.meaning') {
+        for (const [name] of bank.words) add('en.meaning/' + name, 0);
+      } else {
+        for (let n = 0; n <= maxLevel(skill); n++) {
+          if (skill.startsWith('en.qa.')) {
+            for (const row of bank.qaRowsFor(skill, n)) add(bank.qaKey(row[0]), n);
+          } else if (skill === 'math.add' || skill === 'math.sub') {
+            for (const [a,b] of bank.mathPool(n, skill === 'math.add')) add(bank.mathKey(a,b), n);
+          }
+        }
+      }
+      reviewPools.set(skill, levels);
+    }
+    const min = reviewPools.get(skill).get(key);
+    if (min == null || min > level) return null;
+    return skill === 'en.meaning' ? level : min;
+  }
+
+  // 外层的候选校验由调用方注入：canDraw(task) 返回 false 时该待办被跳过。
+  function plan(profile, skill, rng, options = {}) {
+    const state = skillState(profile, skill);
+    const canDraw = options.canDraw || (() => true);
+
+    // 先看显式待办。低优先级任务顺延，高优先级先出。
+    const order = state.pending.slice().sort((a, b) => (PRIORITY[a.kind] - PRIORITY[b.kind]) || (a.id - b.id));
+    for (const entry of order) {
+      if (entry.active) continue;
+      if (entry.kind === 'review' && (reviewLevel(skill, state.level, entry.key) == null ||
+          options.avoidKeys?.includes(entry.key))) continue;
+      const task = toTask(entry, state);
+      if (!task) continue;
+      if (entry.kind === 'review') task.level = reviewLevel(skill, state.level, entry.key);
+      if (!canDraw(task)) {
+        // 无可用题的复习位保留，其余无效待办移除后回常规。
+        if (entry.kind !== 'review') state.pending = state.pending.filter(item => item !== entry);
+        continue;
+      }
+      entry.active = true;
+      return {...task, skill, entryId: entry.id};
+    }
+
+    // 复习位：每完成 3 道常规开放一次，同能力、权重高者优先。
+    if (skill !== 'en.spelling' && state.reviewSlot > 0) {
+      const candidates = Object.entries(state.wrong)
+        .filter(([key]) => !options.avoidKeys?.includes(key))
+        .map(([key, rank]) => ({key, rank, level: reviewLevel(skill, state.level, key)}))
+        .filter(item => item.level != null)
+        .sort((a,b) => b.rank.weight - a.rank.weight || a.rank.seq - b.rank.seq);
+      for (const {key, level} of candidates) {
+        const candidate = {purpose: 'support', reason: 'review', level, key};
+        if (!canDraw(candidate)) continue;
+        state.reviewSlot -= 1;
+        return {...candidate, skill, entryId: 'review', reservedReview: true};
+      }
+    }
+
+    // 普通星标机会。
+    const independent = state.regular.filter(Boolean).length;
+    if (state.regular.length >= WINDOW && independent >= WINDOW - 1 &&
+        hasNextLevel(skill, state.level) && (state.gap === null || state.gap >= 2)) {
+      const candidate = {purpose: 'challenge', reason: 'star', level: state.level + 1};
+      if (canDraw(candidate)) return {...candidate, skill, entryId: 'star', reservedStar: true};
+    }
+
+    const regular = {purpose: 'regular', reason: 'normal', level: state.level};
+    return {...regular, skill, entryId: 'regular'};
+  }
+
+  function toTask(entry, state) {
+    if (entry.kind === 'support') return {purpose: 'support', reason: entry.reason || 'repair', level: entry.level ?? state.level, key: entry.key, trial: entry.trial};
+    if (entry.kind === 'verify') return {purpose: 'challenge', reason: 'verify', level: state.level + 1, trial: 'verify'};
+    if (entry.kind === 'upgrade') return {purpose: 'support', reason: 'upgrade', level: entry.level ?? state.level};
+    if (entry.kind === 'review') return {purpose: 'support', reason: 'review', level: state.level, key: entry.key};
+    return null;
+  }
+
+  function release(profile, skill, task) {
+    // 预订后尚未产生首次结果就中止或换题：把待办放回队列，已扣的复习位恢复。
+    const state = skillState(profile, skill);
+    if (!task) return;
+    if (task.reservedReview) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
+    state.pending.forEach(entry => { if (entry.id === task.entryId) entry.active = false; });
+  }
+
+  function finishEntry(state, task) {
+    if (task.entryId === 'regular' || task.entryId === 'star' || task.entryId === 'review') return;
+    state.pending = state.pending.filter(entry => entry.id !== task.entryId);
+  }
+
+  function applyFirst(profile, skill, task, first, key) {
+    const state = skillState(profile, skill);
+    const independent = first === 'independent';
+    if (first === 'difficult' && skill !== 'en.spelling') recordWrong(state, key);
+    if (independent) clearWrong(state, key);
+
+    if (task.purpose === 'challenge') {
+      state.stars.push(independent);
+      if (state.stars.length > STAR_WINDOW) state.stars.shift();
+      state.gap = 0;
+      if (independent) {
+        // 星标或验证独立成功：最近 3 次样本已满且至少 2 次独立即升档。
+        if (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2 &&
+            hasNextLevel(skill, state.level)) {
+          state.level += 1;
+          resetWindows(state);
+          state.upgraded = true;
+          clearPending(state, ['support', 'verify', 'upgrade']);
+          state.trial = null;
+        }
+      } else if (task.reason === 'verify') {
+        // 验证失败：不循环补救，清空两个窗口和试探状态，重新积累 5 道常规。
+        state.trial = null;
+        resetWindows(state);
+        clearPending(state, ['support', 'verify', 'upgrade']);
+      } else {
+        // 普通星标失败：排 2 道同能力巩固，两题都独立后才换新题验证一次。
+        state.trial = {left: 2};
+        clearPending(state, ['support', 'verify', 'upgrade']);
+        enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
+        enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
+        enqueue(state, {kind: 'verify', level: state.level + 1, trial: 'star-repair'});
+      }
+      return;
+    }
+
+    if (task.purpose === 'support') {
+      if (task.reason === 'upgrade') return;
+      if (task.trial === 'star-repair' && state.trial) {
+        if (!independent) {
+          // 补救题未独立：结束试探，清空两个窗口，重新积累 5 道常规。
+          state.trial = null;
+          resetWindows(state);
+          clearPending(state, ['support', 'verify', 'upgrade']);
+        } else {
+          state.trial.left = Math.max(0, state.trial.left - 1);
+        }
+      }
+      return;
+    }
+
+    // 常规题：进入窗口；满 5 道且至少 3 道困难则降档。
+    state.regular.push(independent);
+    if (state.regular.length > WINDOW) state.regular.shift();
+    if (state.regular.length >= WINDOW && state.regular.filter(item => !item).length >= 3) {
+      state.level = Math.max(initialLevel(skill), state.level - 1);
+      resetWindows(state);
+      clearPending(state, ['support', 'verify', 'upgrade', 'star']);
+      state.trial = null;
+    }
+  }
+
+  function applyEnd(profile, skill, task, end) {
+    const state = skillState(profile, skill);
+    if (!end || end === 'unfinished') return;
+    if (task.purpose === 'regular') {
+      if (state.gap !== null) state.gap += 1;
+      if (state.upgraded) {
+        state.upCount += 1;
+        // 升档后仅在本档累计完成第 2、4 道常规时各排 1 道巩固。
+        if (state.upCount === 2 || state.upCount === 4) {
+          enqueue(state, {kind: 'upgrade', level: state.level});
+        }
+      }
+      if (skill === 'en.spelling') return;
+      state.reviewCount += 1;
+      if (state.reviewCount % 3 === 0) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
+    }
+  }
+
+  // 记录事件：{type:'first', first, key} 或 {type:'end', end}。用 task.first/task.end 保证幂等。
+  function record(profile, skill, task, event) {
+    const state = skillState(profile, skill);
+    if (!task) return {changed: false};
+    if (!task.first && !task.end) {
+      task.first = null;
+      task.end = null;
+    }
+    if (event.type === 'first') {
+      if (task.first) return {changed: false};
+      task.first = event.first;
+      applyFirst(profile, skill, task, event.first, event.key);
+      finishEntry(state, task);
+      return {changed: true, level: state.level};
+    }
+    if (event.type === 'end') {
+      if (task.end) return {changed: false};
+      task.end = event.end;
+      applyEnd(profile, skill, task, event.end);
+      return {changed: true, level: state.level};
+    }
+    return {changed: false};
+  }
+
+  // 开局清理：上次未结算的预订任务放回队列，未消费的复习位不丢失。
+  function beginRun(profile) {
+    if (!profile.skills) return;
+    for (const state of Object.values(profile.skills)) {
+      state.pending.forEach(entry => { entry.active = false; });
+    }
+  }
+
+  // 讲解后点「练一题」：把关联巩固排到当前能力的队首优先级。
+  function enqueuePractice(profile, skill, level) {
+    const state = skillState(profile, skill);
+    enqueue(state, {kind: 'support', reason: 'practice', level});
+  }
+
+  return {emptySkill, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
+})();

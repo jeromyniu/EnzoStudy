@@ -36,8 +36,10 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 整页模板 | [批量练习](shared/pages/exercise.js)、[十格框讲解](shared/pages/ten-frame.js) | 按下节的 `page` 选择，模板负责装配组件和样式 |
 | 出题、打乱与判分 | [exercise-batch.js](shared/exercise-batch.js) 的 `makeCrossTenProblems`、`makeCalculationBatch`、`exerciseRandomInt`、`shuffleExerciseItems`、`gradeExerciseFields` | 加减法、综合练习、交换律。打乱会修改原数组，需保留题库顺序时先复制 |
 | 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。 |
+| 英语空间题图 | [prepositions.js](shared/prepositions.js) 的 drawGuardPrep(svg, key) 绘制 280 × 116 场景。动作题返回按 0～1 进度更新的函数，终点保留方向线。两款守护游戏共用。 |
+| 只读题库与自适应调度 | [practice-bank.js](shared/practice-bank.js)、[adaptive-practice.js](shared/adaptive-practice.js) | 恐龙蛋保卫战使用。`PracticeBank` 提供词表、语文主题与冲突、问答行、口算池和只读生成器；`AdaptivePractice` 以 `plan / record / release / beginRun / recordWrong / clearWrong / enqueuePractice` 维护各能力的档位窗口、待办和错题，无 DOM 与计时依赖，可在 Node 中单测 |
 | 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
-| 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js) | 星球保卫战中英文朗读、听声排队预录数字。每页创建独立播放器，统一停止、超时和状态通知 |
+| 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js)、[已有录音播放](shared/voice-assets.js) | 星球保卫战中英文朗读、听声排队预录数字。恐龙蛋保卫战经 `VoiceAssets.createEngine` 只播放已有 MP3 录音，无录音的题面与提示静默，不回退系统朗读。每页创建独立播放器，统一停止、超时和状态通知 |
 | 倒计时 | [mountCountdown](shared/countdown.js) | 计时口算切页暂停，听声排队切页取消。到期处理由各页提供 |
 | 拖放与回退 | [mountDragMove](shared/drag-move.js)、[拖放样式](shared/drag-move.css) | 参考 `findPattern` 和 `hundredMath`，拖放、点选和键盘激活共用放置规则；可选 `cancelOnResize: true` 在视口变化时取消当前手势；可选 `hitTest(target, x, y)` 接管命中（如按 SVG 本地坐标做轮廓命中，高亮与提交共用），`onDrop` 可同步返回 `false` 让拖影回原位，省略时沿用矩形命中与目标中心落位 |
 | 公共讲解浮层 | [mountStudyDialog](shared/study-dialog.js)、[样式](shared/study-dialog.css) | `mountStudyDialog(root, {title, content, onClose})` 负责模态显示、焦点和切页清理，详见[接入示例](docs/study-dialog.md) |
@@ -75,7 +77,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 页卡注册与依赖
 
-1. 在 `config/cells.js` 声明页卡名称、图标、描述。独有依赖写入 `dependencies`，路径相对 `cells/<id>/`，按数组顺序执行。
+1. 在 `config/cells.js` 声明页卡名称、图标、描述。独有依赖写入 `dependencies`，路径相对 `cells/<id>/`，按数组顺序执行。多个页卡共用、但不必在 `main.html` 预载的脚本写入 `sharedDependencies`（相对 `shared/` 的 `.js` 路径），加载器在页卡依赖之前按序载入且同一文件只加载一次，打包脚本同步校验路径。
 2. 在 `config/sections.js` 的一个分组中将 ID 加入 `cellIds`。调整顺序或移动分组只改这里。两份配置的常量值用严格 JSON，供打包脚本读取。
 3. 未指定 `page` 的自定义页卡由 `shared/cells.js` 在依赖之后加载 `template.js` 和 `index.js`。目录名、配置 ID、`cellTemplates.<id>` 和 `cells.<id>` 的注册名保持一致。用 `registerSlides` 生成模板时，在页卡配置中设 `"template": false`，可省略 `template.js`。
 4. `styles` 中的 CSS 路径相对 `main.html`。页卡只引用自身目录和 `shared/` 的资源。需要跨页复用的逻辑或样式提取到 `shared/`，不要跨页卡引用私有文件。普通脚本共享全局作用域，页卡内部状态放在 `mount` 闭包里，独立题库与规则脚本的顶层名称要能区分页卡。

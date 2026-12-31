@@ -3253,6 +3253,294 @@ async function testPages() {
 
   for (const id of Object.keys(CELL_CONFIG)) await visit(id);
   {
+    const game = await visit('eggGuard');
+    // 记录语音元素：蛋保卫战只播放已有录音，不调用系统朗读。
+    const NativeAudio = window.Audio;
+    const voicePlays = [];
+    window.Audio = class extends NativeAudio {
+      play() { voicePlays.push(String(this.src)); return super.play(); }
+    };
+    const synth = window.speechSynthesis;
+    const nativeSpeak = synth && synth.speak;
+    let synthSpoken = 0;
+    if (synth) synth.speak = () => { synthSpoken += 1; };
+    const starKeys = () => JSON.stringify(Object.keys(localStorage).filter(name => name.startsWith('star-guard-')).sort());
+    const starBefore = starKeys();
+    const q = id => game.getElementById(id);
+    const slot = () => game.querySelector('.egg-slot');
+    const eggKeys = () => [...game.querySelectorAll('.egg-pad .egg-key')];
+    const tapDigit = digit => eggKeys().find(button => button.dataset.digit === digit).click();
+    const hpLeft = () => [...q('enemyHp').children].filter(cell => cell.dataset.empty === 'true').length;
+    const charged = () => [...q('charge').children].filter(cell => cell.dataset.on === 'true').length;
+    check(game.querySelectorAll('.egg-mode').length === 4 &&
+      game.querySelector('.egg-mode[aria-pressed="true"]').dataset.mode === 'math' &&
+      !q('ready').hidden && q('dock').hidden, '恐龙蛋保卫战准备页默认口算');
+    game.querySelector('[data-mode="english"]').click();
+    check(!q('englishOptions').hidden && q('chineseOptions').hidden && game.querySelectorAll('.egg-chip').length === 4,
+      '英语显示题型第二层');
+    game.querySelector('.egg-chip[data-focus="spelling"]').click();
+    game.querySelector('[data-mode="chinese"]').click();
+    check(!q('chineseOptions').hidden && q('englishOptions').hidden &&
+      q('topic').options.length === 13 && q('topic').options[0].value === '', '语文默认全主题并列出主题');
+    const savedEgg = JSON.parse(localStorage.getItem('egg-guard-progress-v1'));
+    check(savedEgg.settings.mode === 'chinese' && savedEgg.settings.englishFocus === 'spelling', '记住上次选择');
+    game.querySelector('[data-mode="math"]').click();
+    check(savedEgg.version === 1 && starKeys() === starBefore, '恐龙蛋存档独立保存且不触碰星球保卫战');
+    q('startBtn').click();
+    check(!q('dock').hidden && q('prompt').classList.contains('egg-eq') && eggKeys().length === 11 &&
+      eggKeys().map(button => button.textContent).join('') === '12345⌫67890' &&
+      !game.querySelector('.egg-key--ok'), '开始后出数学题与十一键且无确认键');
+    check(/^0[23]:\d\d$/.test(q('timer').textContent), '开局显示三分钟局时');
+    const readMath = () => {
+      const m = q('prompt').textContent.match(/^(\d+)\s*([+−-])\s*(\d+)=/);
+      return m ? {a: Number(m[1]), op: m[2], b: Number(m[3]), text: q('prompt').textContent} : null;
+    };
+    const firstMath = readMath();
+    check(Boolean(firstMath), '口算题面显示算式');
+    const answerMath = card => card.op === '+' ? card.a + card.b : card.a - card.b;
+    const tapNumber = value => { for (const digit of String(value)) tapDigit(digit); };
+    const firstAnswer = String(answerMath(firstMath));
+    if (firstAnswer.length === 2) {
+      tapDigit(firstAnswer[0]);
+      check(slot().dataset.state === 'filled' && slot().textContent === firstAnswer[0], '两位数答案输一位时等待下一位');
+    }
+    tapDigit(firstAnswer[firstAnswer.length - 1]);
+    check(slot().dataset.state === 'right' && slot().textContent === firstAnswer &&
+      q('status').textContent === '答对了', '输满答案位数即自动判对');
+    check(hpLeft() === 1 && charged() === 1 && slot().textContent === String(answerMath(firstMath)), '答对扣一格体力并充一格盾能');
+    check([...game.querySelectorAll('.egg-pad .egg-key')].every(button => button.disabled), '结算后键区锁定');
+    await delay(700);
+    const secondMath = readMath();
+    check(secondMath && secondMath.text !== firstMath.text && slot().dataset.state === 'empty', '答对后换下一题');
+    const secondAnswer = String(answerMath(secondMath));
+    const wrongValue = secondAnswer.length === 1 ? (secondAnswer === '9' ? '8' : '9') : (secondAnswer === '10' ? '11' : '10');
+    tapNumber(wrongValue);
+    check(q('hintBar').dataset.show === 'true' && q('hintText').textContent.length > 0, '首次错答显示提示条');
+    check(slot().dataset.state === 'empty' && hpLeft() === 1, '口算错答自动判定后清空输入且不扣体力');
+    tapNumber(wrongValue);
+    check(Boolean(game.querySelector('.egg-practice-btn')) && slot().dataset.state === 'right' &&
+      slot().textContent === String(answerMath(secondMath)) && hpLeft() === 1, '再次错答显示解法并保留体力');
+    key('Enter');
+    await delay(60);
+    check(!game.querySelector('.egg-practice-btn') && q('hintBar').dataset.show === 'false' && Boolean(readMath()), '讲解后练一题进入下一道口算');
+    q('hintBtn').click();
+    check(q('hintBar').dataset.show === 'true', '灯泡按钮随时给出提示');
+    key('Escape');
+    check(!q('paused').hidden && q('pause').disabled, 'Esc 暂停对局');
+    const pausedClock = q('timer').textContent;
+    await delay(1200);
+    check(q('timer').textContent === pausedClock, '暂停期间局时不变');
+    key('Escape');
+    check(q('paused').hidden && !q('pause').disabled, 'Esc 继续对局');
+    await visit('sudoku');
+    await visit('eggGuard');
+    check(!q('paused').hidden, '切页自动暂停恐龙蛋保卫战');
+    q('resumeBtn').click();
+    check(q('paused').hidden, '回来后可继续原局');
+    const nativeNow = performance.now.bind(performance);
+    try {
+      const beforeTheft = nativeNow();
+      performance.now = () => beforeTheft + 57000;
+      await delay(120);
+      check(!q('danger').hidden && q('eg-hold').getAttribute('display')==='inline' &&
+        q('art-nest').getAttribute('display')==='none','入险抱蛋并露出空巢');
+      const toFinalTwo = (Number(q('dangerNum').textContent) - 2) * 1000;
+      performance.now = () => beforeTheft + 57000 + toFinalTwo;
+      await delay(120);
+      check(q('eg-turn').getAttribute('display')==='inline','最后三秒转身准备跑');
+      performance.now = () => nativeNow() + 181000;
+      await delay(1200);
+    } finally {
+      delete performance.now;
+    }
+    check(!q('result').hidden && q('resultTitle').textContent === '蛋被抱走了！' && /^01:0\d$/.test(q('statTime').textContent),
+      '长时间不作答被抢蛋并按实际守时结算');
+    check(Number(q('statDone').textContent) >= 1, '结算统计独立完成数');
+    q('recordBtn').click();
+    check(!q('record').hidden && q('recordRows').textContent.includes('口算'), '结算后可查看本局记录');
+    q('recordBack').click();
+    check(q('result').hidden === false && q('record').hidden, '从记录返回结算');
+    q('againBtn').click();
+    check(q('result').hidden && !q('dock').hidden && q('enemyHp').getAttribute('aria-valuenow') === '8', '再来一局重置体力与局时');
+    key('Escape');
+    q('abortBtn').click();
+    check(q('abortBtn').textContent === '确认结束' && !q('abortNote').hidden, '结束练习需要二次确认');
+    q('abortBtn').click();
+    check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '确认结束后回到准备页');
+    // 从末格体力启动，冻结测试时钟以覆盖换波与提前接招。
+    const originalInitial = EggGuardBattle.initial;
+    try {
+      let now = nativeNow();
+      performance.now = () => now;
+      EggGuardBattle.initial = options => ({...originalInitial(options), hp:1});
+      q('startBtn').click();
+      tapNumber(answerMath(readMath()));
+      now += 300;
+      await delay(110);
+      check(hpLeft() === 8, '击败后旧龙血条清空');
+      now += 420;
+      await delay(110);
+      check(slot().dataset.state === 'empty', '换波时下一题按时开放');
+      tapNumber(answerMath(readMath()));
+      check(hpLeft() >= 1 && hpLeft() <= 2 && q('egChange').getAttribute('display') === 'none',
+        '提前答对直接命中新龙');
+      key('Escape');
+      q('abortBtn').click();
+      q('abortBtn').click();
+    } finally {
+      EggGuardBattle.initial = originalInitial;
+      delete performance.now;
+    }
+    // 让处理时钟跨过截止点，输入仍使用原始时间戳。口算按键和键盘都要覆盖。
+    try {
+      let now = nativeNow();
+      performance.now = () => now;
+      EggGuardBattle.initial = options => {
+        const b = originalInitial(options);
+        return {...b, distance:b.params.totalUnits, dangerMs:1000};
+      };
+      for (const offset of [-1,0,1]) {
+        const origin = now;
+        q('startBtn').click();
+        now += 999.5;
+        await delay(100); // 先渲染到比第一条输入还晚的时间。
+        now = origin + 1150;
+        for (const digit of String(answerMath(readMath()))) {
+          const keyboard = offset === 0;
+          const event = keyboard ? new KeyboardEvent('keydown',{key:digit}) : new MouseEvent('click');
+          Object.defineProperty(event,'timeStamp',{value:origin+1000+offset});
+          const target = keyboard ? window : eggKeys().find(b=>b.dataset.digit===digit);
+          target.dispatchEvent(event);
+        }
+        if (offset<=0) {
+          check(q('danger').hidden && hpLeft()>=1,'迟处理仍按原时刻解围 '+offset);
+          key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+        } else {
+          now += 900;
+          await delay(120);
+          check(!q('result').hidden && q('statDone').textContent==='0','超时一毫秒不奖励');
+          q('changeBtn').click();
+        }
+      }
+      // 先排入一次错误，再在同一轮消息内订正，两次操作发生在截止之前。
+      const start = now;
+      q('startBtn').click();
+      now += 1150;
+      const expected = answerMath(readMath());
+      const submitQueued = (answer, ms) => {
+        for (const digit of String(answer)) {
+          const event = new KeyboardEvent('keydown',{key:digit});
+          Object.defineProperty(event,'timeStamp',{value:start+ms});
+          window.dispatchEvent(event);
+        }
+      };
+      submitQueued(expected<10 ? (expected+1)%10 : expected===10 ? 11 : 10, 850);
+      check(q('dangerHint').textContent==='先改对，再抢蛋','排队错答显示订正提示');
+      submitQueued(expected, 990);
+      check(q('dangerHint').textContent==='下一题抢回！' && hpLeft()===0,'排队订正可完成但不能解围');
+      now += 100;
+      await delay(150);
+      now += 900;
+      await delay(110);
+      check(!q('result').hidden,'订正不延长原截止时刻');
+      q('changeBtn').click();
+      q('startBtn').click();
+      q('hintBtn').click();
+      check(q('dangerHint').textContent==='先改对，再抢蛋','抢蛋时求助后改提示');
+      tapNumber(answerMath(readMath()));
+      now += 100; await delay(100);
+      check(!q('danger').hidden && q('dangerHint').textContent==='下一题抢回！','订正不解围');
+      now += 500; await delay(100);
+      check(q('dangerHint').textContent==='答对抢回来！','换题恢复解围提示');
+      key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+    } finally {
+      EggGuardBattle.initial = originalInitial;
+      delete performance.now;
+    }
+    // 英语问答：两选一，首次错答给出提示，改选另一项订正。
+    game.querySelector('[data-mode="english"]').click();
+    game.querySelector('.egg-chip[data-focus="qa"]').click();
+    // 重放三类缺图实例，同时检查数字按键与实际的答案值一致。
+    const originalCreate = EggGuardDeck.create;
+    try {
+      for (const id of ['prepBeside01', 'prepAcross01', 'prepAcross02', 'num207', 'num208']) {
+        const skill = id.startsWith('prep') ? 'en.qa.prep' : 'en.qa.num';
+        const bank = originalCreate({rng:()=>0.99});
+        EggGuardDeck.create = () => ({...bank,draw:()=>bank.draw({skill,level:0,key:'en.qa/'+id},{})});
+        q('startBtn').click();
+        const row = game.querySelector('.picrow');
+        if (id.startsWith('prep')) {
+          const svg = row.querySelector('.egg-diagram');
+          check(svg && svg.childElementCount > 1 && svg.getBoundingClientRect().height>0,'介词题完整绘制 '+id);
+          if (id.startsWith('prepAcross')) {
+            const route = svg.querySelector('[data-route]').getAttribute('d');
+            check(route === (id.endsWith('01')?'M52 79H220':'M54 85L212 29'), '沿岸和横渡使用不同路线 '+id);
+          }
+        } else {
+          const count = id==='num208'?3:1;
+          check(row.children.length===count && row.textContent==='🎈'.repeat(count),'气球数和题面一致 '+id);
+          key(String(count));
+          check(q('status').textContent.startsWith('答对'), '数字按答案值作答 '+id);
+        }
+        key('Escape'); q('abortBtn').click(); q('abortBtn').click();
+      }
+    } finally { EggGuardDeck.create = originalCreate; }
+    q('startBtn').click();
+    await delay(40);
+    const qaOptions = [...game.querySelectorAll('.egg-options--qa .egg-option')];
+    check(qaOptions.length === 2 && q('prompt').textContent.trim().length > 2, '英语问答显示图景与两个短答');
+    check(qaOptions.every(option => !option.querySelector('.pic')), '问答选项不重复题干图景或色块');
+    check(voicePlays.some(src => /\/cells\/starGuard\/audio\/qa\/qa\d+\.mp3$/.test(src)),
+      '问答首读使用已有问答录音');
+    qaOptions[0].click();
+    await delay(30);
+    if (!q('status').textContent.startsWith('答对')) {
+      game.querySelectorAll('.egg-options--qa .egg-option')[1].click();
+      await delay(30);
+    }
+    check(q('status').textContent.startsWith('答对') || q('status').textContent.startsWith('订正正确'), '问答选对即提交');
+    key('Escape');
+    q('abortBtn').click(); q('abortBtn').click();
+    await delay(40);
+    // 语文：看图选字两项；题面静音，提示按钮播放已有字词录音。
+    game.querySelector('[data-mode="chinese"]').click();
+    const zhPlaysBefore = voicePlays.length;
+    q('startBtn').click();
+    await delay(40);
+    check(game.querySelectorAll('.egg-options--zh .egg-option').length === 2 && Boolean(game.querySelector('.egg-bigicon')),
+      '语文看图选字两项');
+    check(q('voice').disabled === true, '看图题题面静音不提供重听');
+    q('hintBtn').click();
+    await delay(10);
+    check(voicePlays.slice(zhPlaysBefore).some(src => /\/shared\/audio\/tts\/zh-CN\/[0-9a-f-]+\.mp3$/.test(src)),
+      '看图题提示使用已有字词录音');
+    key('Escape');
+    q('abortBtn').click(); q('abortBtn').click();
+    await delay(40);
+    // 拼写：图、读音提示、带空单词与字母键；按错字母只抖动并清空当前空。
+    game.querySelector('[data-mode="english"]').click();
+    game.querySelector('.egg-chip[data-focus="spelling"]').click();
+    const spellPlaysBefore = voicePlays.length;
+    q('startBtn').click();
+    await delay(40);
+    const letters = [...game.querySelectorAll('.egg-letter')];
+    check(Boolean(game.querySelector('.egg-mask [data-hole]')) && letters.length >= 3 && q('voice').disabled === false,
+      '拼写显示字母空位、字母键与重听');
+    check(voicePlays.slice(spellPlaysBefore).some(src => /\/shared\/audio\/tts\/en-US\/[a-z]+\.mp3$/.test(src)),
+      '拼写首读使用已有单词录音');
+    letters[0].click();
+    await delay(30);
+    const slot0 = game.querySelector('.egg-mask [data-order="0"]');
+    check(slot0.dataset.filled === 'true' || q('hintBar').dataset.show === 'true', '拼写点字母判一格或给出提示');
+    key('Escape');
+    q('abortBtn').click(); q('abortBtn').click();
+    check(!q('ready').hidden, '拼写中止回到准备页');
+    await visit('sudoku');
+    window.Audio = NativeAudio;
+    if (synth && nativeSpeak) synth.speak = nativeSpeak;
+    check(synthSpoken === 0, '恐龙蛋语音全程不触发系统朗读');
+  }
+  {
     const game = await visit('starGuard');
     {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

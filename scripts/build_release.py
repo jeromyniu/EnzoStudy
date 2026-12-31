@@ -92,6 +92,11 @@ def validate_site(site):
                 raise ValueError(f"页卡注册键不匹配 {cell_id}")
         for dependency in config.get("dependencies", []):
             assets.append(f"cells/{cell_id}/{dependency}")
+        for shared in config.get("sharedDependencies", []):
+            path = shared if shared.startswith("shared/") else f"shared/{shared}"
+            if not re.fullmatch(r"shared/[A-Za-z0-9][A-Za-z0-9._/-]*\.js", path) or ".." in path:
+                raise ValueError(f"无效共享依赖 {shared}")
+            assets.append(path)
         assets.extend(re.findall(r"""['"]([^'"]+\.css)['"]""", entry))
     for asset in assets:
         if not (site / asset).is_file():

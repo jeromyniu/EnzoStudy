@@ -188,3 +188,203 @@
   --space-energy: var(--yellow-300);
   --space-flame: var(--orange-500);
 }
+
+/* 恐龙蛋保卫战 · 场景插画调色板：晨光谷地、三角龙、窃蛋龙、蛋巢与冰束特效。
+   仅用于无字场景图形与 HUD 装饰面，不承载文字；文字一律放在不透明主题面上并用 --text-* / --egg-ui-* 前景色。 */
+:root {
+  --egg-art-sky-top: #9fd4ea; --egg-art-sky-mid: #d9ecf0; --egg-art-sky-warm: #ffe4c4; --egg-art-sky-horizon: #ffc79a;
+  --egg-art-sun-core: #fff8d8; --egg-art-sun-mid: #ffe08a; --egg-art-sun-edge: #ffd27a; --egg-art-sun-halo: #fff3bf;
+  --egg-art-volcano-hi: #b98a9a; --egg-art-volcano-mid: #8a6d86; --egg-art-volcano-lo: #5d6b7e; --egg-art-volcano-rock: #6b5568;
+  --egg-art-lava: #ff8b3d; --egg-art-smoke: #ffe6da; --egg-art-light: #ffffff; --egg-art-range-hi: #a7c6d8;
+  --egg-art-range-lo: #c9dfe2; --egg-art-hills-hi: #8fc7a4; --egg-art-hills-lo: #5da183; --egg-art-grass-hi: #8cc66a;
+  --egg-art-grass-lo: #4b8f4f; --egg-art-tree-far: #3f8a63; --egg-art-tree-far-lit: #5aa876; --egg-art-tuft-stroke: #3d8446;
+  --egg-art-road-hi: #e7bf92; --egg-art-road-mid: #d5a271; --egg-art-road-lo: #b98055; --egg-art-road-edge-hi: #f4d9b1;
+  --egg-art-road-edge-lo: #8f5d3c; --egg-art-pebble: #b07a4d; --egg-art-tuft-dark: #8b6b52; --egg-art-lake: #d8f1f0;
+  --egg-art-bird: #5b7d92; --egg-art-tri-hi: #58c7b1; --egg-art-tri-mid: #349d92; --egg-art-tri-lo: #237a7c;
+  --egg-art-tri-belly-hi: #d8f2df; --egg-art-tri-belly-lo: #9fd6c2; --egg-art-tri-tail: #2f9089; --egg-art-tri-leg: #2d8b83;
+  --egg-art-tri-line: #1f6a6c; --egg-art-tri-toe: #f4e3c4; --egg-art-tri-spot-hi: #ffd35a; --egg-art-tri-spot-edge: #e2a52f;
+  --egg-art-tri-shadow: #2c4f46; --egg-art-frill-hi: #ffd25e; --egg-art-frill-mid: #f9a93f; --egg-art-frill-lo: #e37f3e;
+  --egg-art-frill-edge: #a35b26; --egg-art-frill-line: #c76a2c; --egg-art-frill-spot: #ffe9a8; --egg-art-horn-hi: #fff8e2;
+  --egg-art-horn-lo: #d9c39a; --egg-art-horn-edge: #a88f62; --egg-art-tri-snout: #3aa596; --egg-art-tri-pupil: #23423f;
+  --egg-art-tri-brow: #174f52; --egg-art-tri-blush: #ff9d7e; --egg-art-ovi-hi: #ffb35c; --egg-art-ovi-mid: #ef7f3d;
+  --egg-art-ovi-lo: #c9542c; --egg-art-ovi-belly-hi: #ffe9c4; --egg-art-ovi-belly-lo: #f6c48f; --egg-art-crest-hi: #ffdf8a;
+  --egg-art-crest-lo: #e2472f; --egg-art-ovi-crest-deep: #8f3320; --egg-art-ovi-leg: #b6491f; --egg-art-ovi-line: #953a1d;
+  --egg-art-ovi-arm: #d55a27; --egg-art-ovi-wing: #f08a45; --egg-art-ovi-beak: #ffcf63; --egg-art-ovi-pupil: #2a1b14;
+  --egg-art-ovi-brow: #7a2a14; --egg-art-ovi-blush: #ffd0a8; --egg-art-ovi-shadow: #3a2a20; --egg-art-egg-hi: #f3fbf2;
+  --egg-art-egg-mid: #c8e6d2; --egg-art-egg-lo: #8fc3b0; --egg-art-egg-spot: #5ea392; --egg-art-egg-spot-alt: #5ea493;
+  --egg-art-nest-shadow: #3f6b3a; --egg-art-nest-base: #7b4b26; --egg-art-nest-weave: #a2662f; --egg-art-nest-groove: #6b3f1f;
+  --egg-art-nest-straw: #d9a24d; --egg-art-leaf-deep: #2f7a44; --egg-art-leaf: #3f9a55; --egg-art-leaf-lit: #7bcf6d;
+  --egg-art-leaf-vein: #1f5a37; --egg-art-leaf-right: #2c7442; --egg-art-leaf-right-lit: #43a05a; --egg-art-leaf-right-shine: #8ad67a;
+  --egg-art-leaf-line: #1e5a34; --egg-art-berry-red: #f06a4a; --egg-art-berry-gold: #f0b43c; --egg-art-rock-fill: #7c8b95;
+  --egg-art-rock-line: #4f5d66; --egg-art-rock-shine: #a9b7c0; --egg-art-footprint: #6f4a30; --egg-art-ice-glow-hi: #9beeff;
+  --egg-art-ice-glow-lo: #39b8ff; --egg-art-beam-hi: #bff4ff; --egg-art-beam-mid: #8fe6ff; --egg-art-beam-lo: #46b9ff;
+  --egg-art-beam-core-lo: #e4fbff; --egg-art-beam-stroke: #8ee8ff; --egg-art-burst-stroke: #e8fbff; --egg-art-burst-fill: #c9f5ff;
+  --egg-art-shadow: #1d3b3b;
+}
+
+/* 恐龙蛋保卫战 · 界面角色令牌：木牌、黄键、HUD 胶囊、答题台、选项、浮层卡片等。
+   由页卡样式按「控件-用途-序号」引用；背景与前景成对取自下表，正文与底色对比度 ≥4.5:1，控件边界 ≥3:1。 */
+:root {
+  --egg-ui-navy: #16234a;
+  --egg-ui-ink: #0f2c3f;
+  --egg-ui-cream: #fff7e8;
+  --egg-ui-cream-deep: #ffe7c2;
+  --egg-ui-wood: #9a5a2a;
+  --egg-ui-gold: #f5b21f;
+  --egg-ui-wood-dark: #6b3a1a;
+  /* bigicon */
+  --egg-ui-bigicon-shadow-1: rgba(20, 40, 40, .25);
+  /* btn */
+  --egg-ui-btn-line-1: #b98a55; --egg-ui-btn-bg-1: #fffdf7; --egg-ui-btn-bg-2: #ffedcf;
+  --egg-ui-btn-shadow-1: #c39a68; --egg-ui-btn-fg-1: #5a3c16; --egg-ui-btn-line-2: #9c1c20;
+  --egg-ui-btn-bg-3: #fdecec; --egg-ui-btn-fg-2: #901d21; --egg-ui-btn-shadow-2: #901d21;
+  /* bulb */
+  --egg-ui-bulb-line-1: #2d7fb5; --egg-ui-bulb-bg-1: #d9f4ff; --egg-ui-bulb-bg-2: #7fcdf3;
+  --egg-ui-bulb-bg-3: #3ea3de; --egg-ui-bulb-shadow-1: #246a9b; --egg-ui-bulb-shadow-2: rgba(20, 70, 110, .3);
+  --egg-ui-bulb-shadow-3: rgba(255, 255, 255, .75);
+  /* card */
+  --egg-ui-card-line-1: #e3b77c; --egg-ui-card-bg-1: #fffdf7; --egg-ui-card-bg-2: #fff1dc;
+  --egg-ui-card-shadow-1: rgba(120, 70, 20, .35); --egg-ui-card-shadow-2: rgba(10, 25, 35, .4); --egg-ui-card-shadow-3: #ffffff;
+  /* charge */
+  --egg-ui-charge-bg-1: rgba(10, 42, 56, .58); --egg-ui-charge-line-1: rgba(255, 255, 255, .45); --egg-ui-charge-bg-2: rgba(255, 255, 255, .18);
+  --egg-ui-charge-line-2: rgba(255, 255, 255, .65); --egg-ui-charge-bg-3: #c8f7ff; --egg-ui-charge-bg-4: #56d2f2;
+  --egg-ui-charge-bg-5: #1e9fd0; --egg-ui-charge-line-3: #e8fdff; --egg-ui-charge-shadow-1: rgba(110, 226, 255, .85);
+  /* chip */
+  --egg-ui-chip-line-1: #c79a62; --egg-ui-chip-bg-1: #fffaf0; --egg-ui-chip-fg-1: #4a3313;
+  --egg-ui-chip-bg-2: #0f6799; --egg-ui-chip-line-2: #0d5077; --egg-ui-chip-fg-2: #ffffff;
+  /* combo */
+  --egg-ui-combo-line-1: #2b8fd6; --egg-ui-combo-bg-1: #f4fdff; --egg-ui-combo-bg-2: #9ee6ff;
+  --egg-ui-combo-bg-3: #52bbf5; --egg-ui-combo-shadow-1: #1f6fa8; --egg-ui-combo-shadow-2: rgba(20, 90, 140, .38);
+  --egg-ui-combo-shadow-3: rgba(255, 255, 255, .9); --egg-ui-combo-shadow-4: rgba(255, 255, 255, .45); --egg-ui-combo-fg-1: #0b3a66;
+  --egg-ui-combo-fg-2: #e8fbff; --egg-ui-combo-shadow-5: #2b8fd6; --egg-ui-combo-shadow-6: #7fd9ff;
+  --egg-ui-combo-line-2: #c98a18; --egg-ui-combo-bg-4: #fffbe8; --egg-ui-combo-bg-5: #ffe37a;
+  --egg-ui-combo-bg-6: #f7b62b; --egg-ui-combo-shadow-7: #b07412; --egg-ui-combo-shadow-8: rgba(150, 100, 10, .35);
+  --egg-ui-combo-shadow-9: rgba(255, 255, 255, .85); --egg-ui-combo-fg-3: #6a3c05; --egg-ui-combo-fg-4: #fff3c4;
+  --egg-ui-combo-shadow-10: #ffd35a; --egg-ui-combo-line-3: #c2331f; --egg-ui-combo-bg-7: #fff3e0;
+  --egg-ui-combo-bg-8: #ffb15c; --egg-ui-combo-bg-9: #f2622d; --egg-ui-combo-shadow-11: #9c3512;
+  --egg-ui-combo-shadow-12: rgba(160, 60, 20, .4); --egg-ui-combo-shadow-13: rgba(255, 255, 255, .8); --egg-ui-combo-fg-5: #5c1c06;
+  /* damage */
+  --egg-ui-damage-fg-1: #c21f24; --egg-ui-damage-ink-1: #fff8ee; --egg-ui-damage-shadow-1: rgba(255, 248, 238, .95);
+  --egg-ui-damage-shadow-2: rgba(60, 10, 10, .4); --egg-ui-damage-fg-2: #e0690f;
+  /* danger */
+  --egg-ui-danger-fill-1: rgba(255, 252, 245, .92); --egg-ui-danger-fg-1: #a3131b;
+  /* dangerring */
+  --egg-ui-dangerring-stroke-1: #d21f2f;
+  /* dangertrack */
+  --egg-ui-dangertrack-stroke-1: rgba(144, 29, 33, .16);
+  /* dock */
+  --egg-ui-dock-line-1: #f3d2a2; --egg-ui-dock-bg-1: #fffaf0; --egg-ui-dock-bg-2: #fff2dd;
+  --egg-ui-dock-bg-3: #ffe6c6; --egg-ui-dock-shadow-1: rgba(70, 40, 15, .22); --egg-ui-dock-shadow-2: #fffdf7;
+  /* dot */
+  --egg-ui-dot-line-1: rgba(10, 30, 50, .35);
+  /* dot--blue */
+  --egg-ui-dot--blue-bg-1: #2f8fe0;
+  /* dot--green */
+  --egg-ui-dot--green-bg-1: #34a853;
+  /* dot--red */
+  --egg-ui-dot--red-bg-1: #e23b3b;
+  /* eq */
+  --egg-ui-eq-fg-1: #0d6e99;
+  /* hp */
+  --egg-ui-hp-line-1: rgba(255, 255, 255, .9); --egg-ui-hp-bg-1: #232a3a; --egg-ui-hp-shadow-1: rgba(15, 20, 30, .45);
+  --egg-ui-hp-shadow-2: rgba(10, 20, 30, .35); --egg-ui-hp-shadow-3: rgba(0, 0, 0, .5); --egg-ui-hp-bg-2: #ff6a6a;
+  --egg-ui-hp-bg-3: #e0283a; --egg-ui-hp-bg-4: #b31324; --egg-ui-hp-shadow-4: rgba(255, 255, 255, .45);
+  --egg-ui-hp-bg-5: #6a7280; --egg-ui-hp-bg-6: #454c5a; --egg-ui-hp-shadow-5: rgba(0, 0, 0, .55);
+  --egg-ui-hp-bg-7: #ffb36b; --egg-ui-hp-bg-8: #f2622d; --egg-ui-hp-bg-9: #c2331f;
+  /* is-touch-pressed */
+  --egg-ui-is-touch-pressed-shadow-1: #5c3012; --egg-ui-is-touch-pressed-shadow-2: rgba(255, 228, 180, .5); --egg-ui-is-touch-pressed-shadow-3: #2c851f;
+  --egg-ui-is-touch-pressed-shadow-4: rgba(255, 255, 255, .5); --egg-ui-is-touch-pressed-shadow-5: #d3a468; --egg-ui-is-touch-pressed-shadow-6: #c39a68;
+  --egg-ui-is-touch-pressed-shadow-7: #0a4a70;
+  /* key */
+  --egg-ui-key-line-1: #c07a10; --egg-ui-key-bg-1: #ffe469; --egg-ui-key-bg-2: #ffc130;
+  --egg-ui-key-bg-3: #f5a51a; --egg-ui-key-shadow-1: #b96f10; --egg-ui-key-shadow-2: rgba(110, 65, 8, .3);
+  --egg-ui-key-shadow-3: rgba(255, 255, 255, .72); --egg-ui-key-shadow-4: rgba(190, 110, 10, .35); --egg-ui-key-shadow-5: rgba(255, 255, 255, .5);
+  /* key--del */
+  --egg-ui-key--del-line-1: #c06a48; --egg-ui-key--del-bg-1: #ffd8c2; --egg-ui-key--del-bg-2: #ffb38f;
+  --egg-ui-key--del-bg-3: #f79a74; --egg-ui-key--del-shadow-1: #b3643f; --egg-ui-key--del-shadow-2: rgba(120, 55, 25, .26);
+  --egg-ui-key--del-shadow-3: rgba(255, 255, 255, .7); --egg-ui-key--del-fg-1: #7a2c12; --egg-ui-key--del-shadow-4: rgba(255, 255, 255, .5);
+  /* key--ok */
+  --egg-ui-key--ok-line-1: #2c851f; --egg-ui-key--ok-bg-1: #9be86e; --egg-ui-key--ok-bg-2: #62c844;
+  --egg-ui-key--ok-bg-3: #3fae2a; --egg-ui-key--ok-shadow-1: #2c851f; --egg-ui-key--ok-shadow-2: rgba(25, 90, 15, .3);
+  --egg-ui-key--ok-shadow-3: rgba(255, 255, 255, .6); --egg-ui-key--ok-fg-1: #ffffff; --egg-ui-key--ok-shadow-4: rgba(20, 70, 10, .6);
+  /* kicker */
+  --egg-ui-kicker-fg-1: #6b4b22;
+  /* legend */
+  --egg-ui-legend-fg-1: #5a4020;
+  /* mask */
+  --egg-ui-mask-line-1: #c9a06a; --egg-ui-mask-bg-1: #fffaf0; --egg-ui-mask-line-2: #d9b98f;
+  --egg-ui-mask-fg-1: #5c6a80; --egg-ui-mask-line-3: #0f8a5c; --egg-ui-mask-bg-2: #e6f9ef;
+  --egg-ui-mask-fg-2: #0b6b47; --egg-ui-mask-line-4: #e0690f; --egg-ui-mask-shadow-1: rgba(245, 170, 60, .4);
+  /* mode */
+  --egg-ui-mode-line-1: #deb27a; --egg-ui-mode-bg-1: #ffffff; --egg-ui-mode-bg-2: #fff2dc;
+  --egg-ui-mode-shadow-1: #d3a468; --egg-ui-mode-line-2: #0f6799; --egg-ui-mode-bg-3: #e3f4ff;
+  --egg-ui-mode-bg-4: #a9dcf7; --egg-ui-mode-shadow-2: #0d5077; --egg-ui-mode-shadow-3: rgba(123, 193, 234, .5);
+  --egg-ui-mode-fg-1: #0d3f5e;
+  /* note */
+  --egg-ui-note-fg-1: #7a5a2c;
+  /* opt-key */
+  --egg-ui-opt-key-bg-1: rgba(22, 35, 74, .12); --egg-ui-opt-key-fg-1: #3a4a70;
+  /* option */
+  --egg-ui-option-line-1: #d4a25c; --egg-ui-option-bg-1: #fffdf6; --egg-ui-option-bg-2: #ffeccb;
+  --egg-ui-option-shadow-1: #c08a45; --egg-ui-option-shadow-2: rgba(110, 70, 20, .22); --egg-ui-option-shadow-3: rgba(255, 255, 255, .9);
+  --egg-ui-option-shadow-4: rgba(255, 255, 255, .8); --egg-ui-option-line-2: #ce272d; --egg-ui-option-bg-3: #fdecec;
+  --egg-ui-option-shadow-5: #9c1c20; --egg-ui-option-shadow-6: rgba(140, 25, 25, .25); --egg-ui-option-line-3: #119c69;
+  --egg-ui-option-bg-4: #e6f9ef; --egg-ui-option-shadow-7: #0f7b53; --egg-ui-option-shadow-8: rgba(15, 110, 70, .25);
+  /* options--letters */
+  --egg-ui-options--letters-bg-1: #ffe469; --egg-ui-options--letters-bg-2: #ffc130; --egg-ui-options--letters-bg-3: #f5a51a;
+  --egg-ui-options--letters-line-1: #c07a10; --egg-ui-options--letters-shadow-1: #b96f10; --egg-ui-options--letters-shadow-2: rgba(110, 65, 8, .26);
+  --egg-ui-options--letters-shadow-3: rgba(255, 255, 255, .7);
+  /* overlay */
+  --egg-ui-overlay-bg-1: rgba(9, 32, 46, .46);
+  /* page */
+  --egg-ui-page-bg-1: #ffe9cf;
+  /* pause */
+  --egg-ui-pause-line-1: #5c3012; --egg-ui-pause-bg-1: #d99a5d; --egg-ui-pause-bg-2: #a3622f;
+  --egg-ui-pause-bg-3: #7f431d; --egg-ui-pause-shadow-1: #5c3012; --egg-ui-pause-shadow-2: rgba(30, 20, 10, .35);
+  --egg-ui-pause-shadow-3: rgba(255, 228, 180, .5); --egg-ui-pause-bg-4: #fff6e2; --egg-ui-pause-shadow-4: rgba(120, 70, 30, .35);
+  /* posbox */
+  --egg-ui-posbox-line-1: #a86a2c; --egg-ui-posbox-bg-1: #f6d9a8;
+  /* practice-btn */
+  --egg-ui-practice-btn-line-1: #0d5077; --egg-ui-practice-btn-bg-1: #4bb7ec; --egg-ui-practice-btn-bg-2: #0f6fa8;
+  --egg-ui-practice-btn-shadow-1: #0a4a70; --egg-ui-practice-btn-fg-1: #fff;
+  /* ready */
+  --egg-ui-ready-bg-1: rgba(9, 32, 46, 0); --egg-ui-ready-bg-2: rgba(9, 32, 46, .22); --egg-ui-ready-bg-3: rgba(9, 32, 46, .6);
+  /* record-box */
+  --egg-ui-record-box-line-1: #ecd3ae; --egg-ui-record-box-bg-1: #fffaf0; --egg-ui-record-box-line-2: #f0e1c8;
+  --egg-ui-record-box-bg-2: #fff2dc; --egg-ui-record-box-fg-1: #5a3c16;
+  /* round */
+  --egg-ui-round-line-1: #b9772d; --egg-ui-round-bg-1: #ffe08a; --egg-ui-round-bg-2: #f8b23a;
+  --egg-ui-round-bg-3: #e58f1f; --egg-ui-round-shadow-1: #a5641d; --egg-ui-round-shadow-2: rgba(120, 70, 15, .3);
+  --egg-ui-round-shadow-3: rgba(255, 255, 255, .7); --egg-ui-round-shadow-4: rgba(255, 255, 255, .6);
+  /* select */
+  --egg-ui-select-line-1: #c79a62; --egg-ui-select-bg-1: #fffaf0; --egg-ui-select-fg-1: #4a3313;
+  /* shieldmark */
+  --egg-ui-shieldmark-shadow-1: rgba(10, 30, 40, .45);
+  /* sign */
+  --egg-ui-sign-bg-1: rgba(255, 255, 255, .08); --egg-ui-sign-bg-2: #b5713a; --egg-ui-sign-bg-3: #99562a;
+  --egg-ui-sign-bg-4: #7f431d; --egg-ui-sign-shadow-1: #5c3012; --egg-ui-sign-shadow-2: rgba(30, 20, 10, .34);
+  --egg-ui-sign-shadow-3: rgba(255, 226, 170, .45); --egg-ui-sign-fg-1: #fff3d8; --egg-ui-sign-shadow-4: rgba(60, 30, 8, .75);
+  /* signnail */
+  --egg-ui-signnail-bg-1: #ffe2a8; --egg-ui-signnail-bg-2: #7a4a1e; --egg-ui-signnail-shadow-1: #5c3413;
+  /* slot */
+  --egg-ui-slot-bg-1: #ffffff; --egg-ui-slot-shadow-1: rgba(20, 40, 80, .12); --egg-ui-slot-shadow-2: rgba(20, 40, 80, .18);
+  --egg-ui-slot-line-1: #0f8a5c; --egg-ui-slot-shadow-3: rgba(45, 190, 130, .28); --egg-ui-slot-shadow-4: rgba(15, 130, 90, .15);
+  --egg-ui-slot-fg-1: #0b6b47; --egg-ui-slot-line-2: #ce272d; --egg-ui-slot-fg-2: #b31324;
+  /* stage */
+  --egg-ui-stage-bg-1: #bfe0ea;
+  /* star */
+  --egg-ui-star-line-1: #b26a12; --egg-ui-star-bg-1: #fff6c9; --egg-ui-star-bg-2: #ffd34d;
+  --egg-ui-star-bg-3: #f3a61e; --egg-ui-star-shadow-1: #a5641d; --egg-ui-star-fg-1: #5c3204;
+  /* start */
+  --egg-ui-start-line-1: #0d5077; --egg-ui-start-bg-1: #4bb7ec; --egg-ui-start-bg-2: #1f8fd0;
+  --egg-ui-start-bg-3: #0f6fa8; --egg-ui-start-shadow-1: #0a4a70; --egg-ui-start-shadow-2: rgba(10, 70, 110, .35);
+  --egg-ui-start-shadow-3: rgba(255, 255, 255, .55); --egg-ui-start-fg-1: #ffffff; --egg-ui-start-shadow-4: rgba(8, 55, 85, .6);
+  --egg-ui-start-shadow-5: rgba(255, 255, 255, .45);
+  /* stats */
+  --egg-ui-stats-bg-1: #fff8ea; --egg-ui-stats-line-1: #ecd3ae; --egg-ui-stats-fg-1: #7a5a2c;
+  /* suboptions */
+  --egg-ui-suboptions-fg-1: #5a4020;
+  /* timer */
+  --egg-ui-timer-line-1: rgba(255, 255, 255, .55); --egg-ui-timer-bg-1: rgba(13, 42, 59, .72); --egg-ui-timer-fg-1: #ffffff;
+  --egg-ui-timer-bg-2: rgba(144, 29, 33, .88); --egg-ui-timer-line-2: #ffd5d5;
+}

@@ -98,7 +98,7 @@ PY
 
 ## 已接入工程的全量资源
 
-直接打开 main.html 即可使用 shared/audio/tts 下的 442 条英文和 144 条中文录音。scripts/speech-build.json 记录每个词条的相对路径、音色、摘要与时长。提交时同时保留清单与 MP3。游戏运行不依赖桌面工作目录。
+直接打开 main.html 即可使用 shared/audio/tts 下的 442 条英文和 144 条中文录音。scripts/speech-build.json 记录每个词条的相对路径、音色、摘要与时长。提交时同时保留清单与 MP3。游戏运行不依赖桌面工作目录。恐龙蛋保卫战只读复用这些成品及星球保卫战问答录音，由 [shared/voice-assets.js](../shared/voice-assets.js) 按题面文本选文件，不参与生成、安装与清单维护。
 
 在项目根目录准备 Python 3.10+ 虚拟环境，安装解码与生成依赖。页面测试另需 Chrome，题卡核验需 Node。正式打包校验只用 Python 标准库。
 
