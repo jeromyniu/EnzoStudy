@@ -1,5 +1,3 @@
-// 飞碟下落时长（毫秒）。游戏逻辑与界面提示共用，调整节奏只改这一处。
-const guardFallMs = {slowest: 15000, fastest: 6000};
 cellTemplates.starGuard = `
 <section class="guard game-buttons" aria-label="星球保卫战">
   <header id="menuBar">
@@ -16,7 +14,7 @@ cellTemplates.starGuard = `
     <svg id="prepScene" viewBox="0 0 280 116" aria-hidden="true" hidden></svg>
     <div id="combo" aria-hidden="true"></div>
     <div class="hud">
-      <div id="life" role="meter" aria-label="炮台生命值" aria-valuemin="0" aria-valuemax="4">
+      <div id="life" role="meter" aria-label="炮台生命值" aria-valuemin="0" aria-valuemax="${GameDifficulty.starGuard.hpMax}">
         <span id="lifeText" class="visually-hidden"></span>
       </div>
       <span id="repair" class="visually-hidden" role="status"></span>
@@ -46,8 +44,8 @@ cellTemplates.starGuard = `
       <button class="btn ui-button" aria-pressed="false">单题</button>
       <button class="btn ui-button" id="double" aria-pressed="true">双题</button>
     </div>
-    <small>${guardFallMs.slowest / 1000} 秒起步，每连对 5 题加速，漏掉飞碟会放慢</small>
-    <small>漏掉一艘扣一格血，连续三题一次答对回一格血</small>
+    <small>${GameDifficulty.starGuard.slowest / 1000} 秒起步，每连对 ${GameDifficulty.starGuard.speedUpEvery} 题加速，漏掉飞碟会放慢</small>
+    <small>漏掉一艘扣一格血，连续 ${GameDifficulty.starGuard.repairEvery} 题一次答对回一格血</small>
   </div>
   <div id="play" hidden>
     <div class="readout">

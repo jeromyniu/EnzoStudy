@@ -4000,11 +4000,12 @@ async function testPages() {
         const [a, op, b] = item.prompt.split(' ');
         const result = answer(item.prompt);
         check(!live?.conflicts(String(result)) && item.judge(String(result)) === 'hit', '长局补题与判分');
-        if (mathCount < 5) check(Math.max(+a,+b,result) <= 5, '从五以内起步');
+        if (mathCount < 4) check(Math.max(+a,+b,result) > 5 && Math.max(+a,+b,result) <= 10, '十以内起步，排除五以内');
+        if (mathCount === 4 || mathCount === 5) check(item.crossing && item.challenge, '加减分别两连对后挑战进退位');
         if (Math.max(+a,+b,result) > 20) {
           check(mathCount >= 15 && (op === '+' ? a%10 + b%10 < 10 : a%10 >= b%10), '两位数不进退位');
         }
-        item.onFirstTry();
+        item.settle(true);
         mathCount++;
       }
       check(!pair[0].conflicts(String(answer(pair[1].prompt))), '同屏答案不会提前开炮');
@@ -4037,7 +4038,8 @@ async function testPages() {
     const press = value => {
       for (const digit of String(value)) game.querySelector('[aria-label="输入 ' + digit + '"]').click();
     };
-    press('9');
+    const wrongDigit = ['9','8','7'].find(d => el('prompt').textContent.split('，').every(q => !String(answer(q)).startsWith(d)));
+    press(wrongDigit);
     check(el('feedback').hasAttribute('data-wrong') && el('life').getAttribute('aria-valuenow') === '4', '错答可补救');
     for (const digit of String(result)) key(digit);
     check(el('score').textContent === '★ 击落 1', '自动开炮');
@@ -4072,13 +4074,14 @@ async function testPages() {
     };
     leaveBattle();
     check(!el('report').hidden && el('reportRows').textContent.includes('已补对') &&
-      el('reportRows').textContent.includes('9') && !el('pairNote').hidden, '报告保留双题补答记录');
+      el('reportRows').textContent.includes(wrongDigit) && !el('pairNote').hidden, '报告保留双题补答记录');
     const reportAtBottom = () => game.querySelector('.guard').lastElementChild === el('report') &&
       el('report').getBoundingClientRect().top >= el('settings').getBoundingClientRect().bottom;
     check(reportAtBottom(), '返回选关时错题报告位于设置下方');
-    const retryMath = guardDecks[0].create({review:['2 + 3']});
-    retryMath();
-    check(retryMath()[0].prompt === '2 + 3', '数学优先插入上轮错题');
+    const retryMath = guardDecks[0].create({double:true,review:['2 + 3','8 + 2','13 − 6']});
+    const reviewed = retryMath();
+    check(reviewed.some(item => item.prompt === '8 + 2') && reviewed.every(item => item.level === 1),
+      '数学优先复习本档错题，排除五以内和未解锁的进退位');
     el('decks').children[1].click();
     check(!el('englishOptions').hidden && el('englishOptions').children.length === 4, '英语题型菜单');
     game.querySelector('[data-focus="spelling"]').click();
@@ -4407,7 +4410,8 @@ async function testPages() {
     await delay(1100);
     el('start').click();
     check(el('gameTime').textContent === '2:59','暂停不计入时限');
-    press('9');
+    const lastWrong = answer(el('prompt').textContent) === 9 ? '8' : '9';
+    press(lastWrong);
     // 快进到截止点，等待整局时钟自动结算，无需再答一道题。
     const now = performance.now.bind(performance);
     try {
@@ -4417,7 +4421,7 @@ async function testPages() {
       delete performance.now;
     }
     check(el('headline').textContent === '3 分钟到！' && el('detail').textContent.includes('击落 1 艘') &&
-      reportAtBottom() && el('reportRows').textContent.includes('9'), '时间到保留本局成绩和末题错误');
+      reportAtBottom() && el('reportRows').textContent.includes(lastWrong), '时间到保留本局成绩和末题错误');
     el('start').click();
     check(el('gameTime').textContent === '3:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
     leaveBattle();

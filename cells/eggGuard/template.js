@@ -66,11 +66,11 @@ cellTemplates.eggGuard = `
       <div class="egg-timer" id="timer" role="timer" aria-label="剩余时间">03:00</div>
       <button class="egg-pause" id="pause" type="button" aria-label="暂停" disabled><i></i><i></i></button>
     </header>
-    <div class="egg-hp" id="enemyHp" role="meter" aria-label="窃蛋龙体力" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8" hidden>
-      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <div class="egg-hp" id="enemyHp" role="meter" aria-label="窃蛋龙体力" aria-valuemin="0" aria-valuemax="${GameDifficulty.eggGuard.hpMax}" aria-valuenow="${GameDifficulty.eggGuard.hpMax}" hidden>
+      ${'<i></i>'.repeat(GameDifficulty.eggGuard.hpMax)}
     </div>
-    <div class="egg-charge" id="charge" role="meter" aria-label="护盾能量" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" hidden>
-      <i></i><i></i><i></i><i></i>
+    <div class="egg-charge" id="charge" role="meter" aria-label="护盾能量" aria-valuemin="0" aria-valuemax="${GameDifficulty.eggGuard.chargeMax}" aria-valuenow="0" hidden>
+      ${'<i></i>'.repeat(GameDifficulty.eggGuard.chargeMax)}
     </div>
     <svg class="egg-shieldmark" id="shieldMark" viewBox="0 0 44 48" aria-hidden="true" hidden>
       <path d="M22 3 40 10V24Q40 38 22 45 4 38 4 24V10Z" fill="var(--egg-shield-rim)" stroke="var(--egg-shield-rim-edge)" stroke-width="3"/>

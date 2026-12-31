@@ -132,70 +132,58 @@ const guardDecks = (() => {
       }
     };
   }
-  // 难度只由本局独立答对的数学题数推进。每档保留一部分上一档题目。
+  // 每局重建两种运算的窗口，只从原有复习队列导入错题，不共享两款游戏的存档。
   function math({double = false, review = []} = {}) {
-    const priority = review.filter(prompt => /^\d{1,2} [−+] \d{1,2}$/.test(prompt)).map(prompt => {
-      const [a, op, b] = prompt.split(' ');
-      return [Number(a), op === '+' ? Number(b) : -Number(b)];
-    }).filter(([a,b]) => a > 0 && b && a+b >= 0 && a+b <= 99);
-    let count = 0;
-    function arithmetic(a, b) {
-      const item = question(a + (b > 0 ? ' + ' : ' − ') + Math.abs(b), String(a + b));
-      item.onFirstTry = () => { mastered++; };
+    const profile = {skills:{}};
+    const recent = {'math.add':[], 'math.sub':[]};
+    for (const prompt of review) {
+      if (!/^\d{1,2} [−+] \d{1,2}$/.test(prompt)) continue;
+      const [a,op,n] = prompt.split(' ');
+      const b = op === '+' ? +n : -n;
+      const state = AdaptivePractice.skillState(profile, b > 0 ? 'math.add' : 'math.sub');
+      AdaptivePractice.recordWrong(state, GameMath.mathKey(+a,b));
+      state.reviewSlot = 1;
+    }
+
+    function take(skill, live, reserved) {
+      const allowed = value => !live?.conflicts(value) && !reserved?.conflicts(value);
+      const history = recent[skill];
+      const task = AdaptivePractice.plan(profile,skill,Math.random,{
+        avoidKeys:history.slice(-1),
+        canDraw: candidate => !candidate.key || !!GameMath.draw(candidate,profile,history,Math.random,allowed)
+      });
+      const data = GameMath.draw(task,profile,history,Math.random,allowed);
+      // 例如另一艘的答案是 1，整档十几都不可选。保留挑战资格，等空位再出。
+      if (!data) {
+        AdaptivePractice.release(profile,skill,task);
+        return null;
+      }
+      history.push(data.key);
+      if (history.length > 8) history.shift();
+      const item = question(data.text,data.answer);
+      item.skill = skill;
+      item.level = task.level;
+      item.challenge = task.purpose === 'challenge';
+      item.crossing = data.crossing;
+      item.settle = independent => {
+        AdaptivePractice.record(profile,skill,task,{type:'first',first:independent?'independent':'difficult',key:data.key});
+        AdaptivePractice.record(profile,skill,task,{type:'end',end:independent?'independent':'corrected'});
+      };
       return item;
     }
-    let mastered = 0, issued = 0;
-    const pools = new Map();
-    function build(level, plus) {
-      if (level >= 3) return twoDigitPool(plus, level === 3).slice();
-      const limit = [5, 10, 20][level];
-      const items = [];
-      for (let a = 1; a <= limit; a++) {
-        for (let b = 1; b <= (plus ? limit - a : a); b++) {
-          const crossing = plus ? a % 10 + b % 10 >= 10 : a % 10 < b % 10;
-          if (level === 2 ? crossing : level === 0 || !crossing) {
-            items.push([a, plus ? b : -b]);
-          }
-        }
-      }
-      return items;
+    let plus = exerciseRandomInt(0,1) === 1;
+    function draw(live) {
+      plus = !plus;
+      if (!double) return [take(plus ? 'math.add' : 'math.sub',live)];
+      // 先分配加法，避免减法答案 1 挡住整档进位加法。
+      const add = take('math.add',live);
+      const sub = take('math.sub',live,add);
+      if (!add || !sub) return [add || sub];
+      return plus ? [add,sub] : [sub,add];
     }
-    function take(level, plus, live, reserved) {
-      const key = level * 2 + Number(plus);
-      if (!pools.has(key)) pools.set(key, shuffleExerciseItems(build(level, plus)));
-      const pool = pools.get(key);
-      // 同屏答案不得相同或互为前缀。遇到整档冲突（例如 1 与十几），换基础题。
-      const valid = ([a,b]) => !live?.conflicts(String(a+b)) && !reserved?.conflicts(String(a+b));
-      let index = pool.findIndex(pair => valid(pair) &&
-        !priority.some(([a,b]) => pair[0] === a && pair[1] === b));
-      if (index < 0) index = pool.findIndex(valid);
-      if (index < 0) return take(0, plus, live, reserved);
-      const [a,b] = pool.splice(index,1)[0];
-      pool.push([a,b]);
-      const queued = priority.findIndex(([x,y]) => x === a && y === b);
-      if (queued >= 0) priority.splice(queued,1);
-      return arithmetic(a,b);
-    }
-    function next(plus, live, reserved) {
-      // 每三题预留一个复习位置。难题等同档解锁，答案冲突则延后。
-      if (++count % 3 === 2) {
-        const index = priority.findIndex(([a,b]) => {
-          const max = Math.max(a,Math.abs(b),a+b);
-          const level = max <= 5 ? 0 : max <= 10 && a%10 + b >= 0 && a%10+b < 10 ? 1 :
-            max <= 20 ? 2 : Math.abs(b) < 10 ? 3 : 4;
-          return mastered >= 5*level && !live?.conflicts(String(a+b)) && !reserved?.conflicts(String(a+b));
-        });
-        if (index >= 0) return arithmetic(...priority.splice(index,1)[0]);
-      }
-      const tier = Math.min(4, Math.floor(mastered / 5));
-      const review = tier && ++issued % 3 === 0;
-      return take(review ? tier - 1 : tier, plus, live, reserved);
-    }
-    return live => {
-      const plus = exerciseRandomInt(0,1) === 1;
-      const first = next(plus, live);
-      return double ? [first, next(!plus, live, first)] : [first];
-    };
+    // 数学专项只在空位出现时选下一题，确保使用刚结算的学习结果。
+    if (double) draw.refill = (skill, live) => take(skill,live);
+    return draw;
   }
 
   const spellingWords = words.filter(([name]) => name.length >= 3 && name.length <= 5);
@@ -241,7 +229,7 @@ const guardDecks = (() => {
   }
   const englishOptions = [{id:'all',name:'综合'}, ...englishLessons];
   return [
-    {name: '数学', description: '从 5 以内开始，逐步挑战进退位和两位数', math: true, create: math},
+    {name: '数学', description: '从 10 以内开始，逐步挑战进退位和两位数', math: true, create: math},
     {name: '英语练习', description: '选择英语题型，答对击毁飞碟', englishOptions, create:english},
     {name:'语文', description:'看图识字词 · 从简单单字到双字词，先二选一再四选一', topics:Object.keys(guardChineseTopics), create:guardChinesePractice},
     {name:'混合', description:'数学、单词含义、单词拼写、看图识字词随机轮换', math:true, create:mixed}

@@ -50,28 +50,6 @@ const PracticeBank = (() => {
     return list[Math.floor(rng() * list.length)];
   }
 
-  // 保留原档号。1 档含凑十、从十减，2 档只出跨十的算式。
-  function mathPool(level, plus) {
-    if (level >= 3) return twoDigitPool(plus, level === 3).map(([a, b]) => [a, b]);
-    if (level < 1) return [];
-    const limit = level === 1 ? 10 : 20;
-    const items = [];
-    for (let a = 1; a <= limit; a++) {
-      for (let b = 1; b <= (plus ? limit - a : a); b++) {
-        const crossing = plus ? a % 10 + b % 10 >= 10 : a % 10 < b % 10;
-        const largest = plus ? a + b : a;
-        if (level === 1 ? largest > 5 : largest > 10 && crossing) items.push([a, plus ? b : -b]);
-      }
-    }
-    return items;
-  }
-  function mathText(a, b) {
-    return a + (b > 0 ? ' + ' : ' − ') + Math.abs(b);
-  }
-  function mathKey(a, b) {
-    return 'math.' + (b > 0 ? 'add/' : 'sub/') + a + (b > 0 ? '+' : '-') + Math.abs(b);
-  }
-
   // 语文：与星球保卫战相同的主题、层次与图义冲突表。
   const chinesePool = [];
   for (const [topic, line] of Object.entries(chineseTopics)) {
@@ -122,6 +100,6 @@ const PracticeBank = (() => {
     words, wordMap, spellingWords, categoryOf, byCategory,
     chineseTopics, chineseConflicts, chinesePool, chinesePoolFor, chineseKey,
     qaRows, qaSkills, qaRowsFor, qaStarAvailable, qaSkillName, qaKey, qaPrompt,
-    shuffle, pick, mathPool, mathText, mathKey
+    shuffle, pick, mathPool: GameMath.mathPool, mathText: GameMath.mathText, mathKey: GameMath.mathKey
   };
 })();

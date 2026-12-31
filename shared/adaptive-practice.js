@@ -2,7 +2,8 @@
 const AdaptivePractice = (() => {
   'use strict';
 
-  const WINDOW = 5;
+  const math = GameDifficulty.math;
+  const WINDOW = 5; // 非口算
   const STAR_WINDOW = 3;
   const MAX_WEIGHT = 9;
   const PRIORITY = {support: 0, verify: 1, upgrade: 2, review: 3, star: 4, regular: 5};
@@ -15,6 +16,7 @@ const AdaptivePractice = (() => {
   }
 
   const isMath = skill => skill === 'math.add' || skill === 'math.sub';
+  const windowSize = skill => isMath(skill) ? math.window : WINDOW;
   function initialLevel(skill) { return isMath(skill) ? 1 : skill === 'zh.all' ? -1 : 0; }
   function skillState(profile, skill) {
     if (!profile.skills) profile.skills = {};
@@ -69,7 +71,7 @@ const AdaptivePractice = (() => {
   const reviewPools = new Map();
   function reviewLevel(skill, level, key) {
     if (skill === 'en.spelling') return null;
-    const bank = Bank();
+    const bank = isMath(skill) ? GameMath : Bank();
     if (!reviewPools.has(skill)) {
       const levels = new Map();
       const add = (key, n) => { if (!levels.has(key)) levels.set(key, n); };
@@ -136,8 +138,8 @@ const AdaptivePractice = (() => {
     // 普通星标机会。
     const independent = state.regular.filter(Boolean).length;
     const ready = isMath(skill) && state.level === 1
-      ? state.regular.length >= 2 && state.regular.slice(-2).every(Boolean)
-      : state.regular.length >= WINDOW && independent >= WINDOW - 1;
+      ? state.regular.length >= math.firstStreak && state.regular.slice(-math.firstStreak).every(Boolean)
+      : state.regular.length >= windowSize(skill) && independent >= (isMath(skill) ? math.promoteCorrect : WINDOW - 1);
     if (!easing && ready &&
         hasNextLevel(skill, state.level) && (state.gap === null || state.gap >= 2)) {
       const candidate = {purpose: 'challenge', reason: 'star', level: state.level + 1};
@@ -176,7 +178,7 @@ const AdaptivePractice = (() => {
     if (independent) clearWrong(state, key);
     // 口算的降难只影响新题选择。预订、中止和原题订正均不消耗练习机会。
     if (isMath(skill)) {
-      if (!independent) state.easyLeft = 2;
+      if (!independent) state.easyLeft = Math.max(math.errorEasy, state.easyLeft || 0);
       else if (state.easyLeft) state.easyLeft--;
     }
 
@@ -186,7 +188,7 @@ const AdaptivePractice = (() => {
       state.gap = 0;
       if (isMath(skill) && !independent) {
         // 原题订正不占机会。每次只预订一道新题，独立通过后不留多余待办。
-        const left = task.reason === 'verify' ? (state.trial?.left ?? 1) - 1 : 2;
+        const left = task.reason === 'verify' ? (state.trial?.left ?? 1) - 1 : math.attempts - 1;
         if (left > 0) {
           state.trial = {left};
           enqueue(state, {kind:'verify', level:state.level + 1, trial:'math-retry'});
@@ -203,6 +205,7 @@ const AdaptivePractice = (() => {
             hasNextLevel(skill, state.level)) {
           state.level += 1;
           resetWindows(state);
+          if (isMath(skill) && state.level === 2) state.easyLeft = math.crossingEasy;
           state.upgraded = true;
           clearPending(state, ['support', 'verify', 'upgrade']);
           state.trial = null;
@@ -238,10 +241,10 @@ const AdaptivePractice = (() => {
       return;
     }
 
-    // 口算仅在同一运算连续五道常规题困难时降一级。
+    // 按同一能力的常规窗口判断降档。
     state.regular.push(independent);
-    if (state.regular.length > WINDOW) state.regular.shift();
-    if (state.regular.length >= WINDOW && state.regular.filter(item => !item).length >= (isMath(skill) ? WINDOW : 3)) {
+    if (state.regular.length > windowSize(skill)) state.regular.shift();
+    if (state.regular.length >= windowSize(skill) && state.regular.filter(item => !item).length >= (isMath(skill) ? math.demoteErrors : 3)) {
       state.level = Math.max(initialLevel(skill), state.level - 1);
       resetWindows(state);
       clearPending(state, ['support', 'verify', 'upgrade', 'star']);

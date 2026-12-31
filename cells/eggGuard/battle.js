@@ -2,21 +2,19 @@
 const EggGuardBattle = (() => {
   'use strict';
   const EPS = 1e-7;
+  const {math, pace, eggGuard} = GameDifficulty;
   const DEFAULTS = Object.freeze({
-    durationMs: 180000, travelMs: 55000, stopMs: 2000, readBudgetMs: 20000,
-    dangerMs: 8000, hpMax: 8, slowMs: 8000, slowUsesMax: 4, chargeMax: 4, segments: 7
+    ...eggGuard, ...pace, crossingMs: math.crossingMs, crossingRate: math.crossingRate,
+    segments: 7 // 路线与场景固定七段
   });
   const NORMAL_SPEED = 14; // 距离单位 / 毫秒
-  const SLOW_SPEED = 7;
-  const DEFAULT_PARAMS = {
-    durationMs: DEFAULTS.durationMs, travelMs: DEFAULTS.travelMs, stopMs: DEFAULTS.stopMs,
-    readBudgetMs: DEFAULTS.readBudgetMs, dangerMs: DEFAULTS.dangerMs, hpMax: DEFAULTS.hpMax,
-    slowMs: DEFAULTS.slowMs, slowUsesMax: DEFAULTS.slowUsesMax, chargeMax: DEFAULTS.chargeMax,
-    segments: DEFAULTS.segments
-  };
+  function speedRatio(state) {
+    return Math.min(state.slowMs > EPS ? state.params.slowRate : 1,
+      state.crossingMs > EPS ? state.params.crossingRate : 1);
+  }
 
   function resolveParams(options = {}) {
-    const params = {...DEFAULT_PARAMS, ...options};
+    const params = {...DEFAULTS, ...options};
     params.totalUnits = params.travelMs * NORMAL_SPEED;
     params.segmentUnits = params.travelMs * 2; // 全程均分 7 段；变更全程时长时同步重算
     return params;
@@ -28,7 +26,7 @@ const EggGuardBattle = (() => {
       params,
       elapsedMs: 0, wave: 1, hp: params.hpMax, distance: 0,
       stopMs: 0, dangerMs: null, charge: 0, shield: false, combo: 0,
-      slowUses: 0, slowMs: 0, slowQid: null,
+      crossingMs: 0, slowUses: 0, slowMs: 0, slowQid: null,
       reading: false, readQid: null, readId: null, readBudgetMs: params.readBudgetMs,
       phase: 'playing'
     };
@@ -80,7 +78,7 @@ const EggGuardBattle = (() => {
     if (dt <= 0) return;
     const params = state.params;
     const transit = state.dangerMs === null;
-    const slowOn = state.slowMs > EPS;
+    const ratio = speedRatio(state);
     let frozen = 0;
     if (transit && state.reading && state.readBudgetMs > EPS) {
       frozen = Math.min(dt, state.readBudgetMs);
@@ -90,12 +88,13 @@ const EggGuardBattle = (() => {
     state.stopMs = Math.max(0, state.stopMs - stopDt);
     // 半速预算按有效游戏时长推进，与停步、首读冻结重叠照扣。
     state.slowMs = Math.max(0, state.slowMs - dt);
+    state.crossingMs = Math.max(0, state.crossingMs - dt);
     const blocked = Math.max(frozen, stopDt);
     const moving = Math.max(0, dt - blocked);
     if (transit) {
-      if (moving > 0) state.distance += moving * (slowOn ? SLOW_SPEED : NORMAL_SPEED);
+      if (moving > 0) state.distance += moving * NORMAL_SPEED * ratio;
     } else {
-      state.dangerMs = Math.max(0, state.dangerMs - dt * (slowOn ? 0.5 : 1));
+      state.dangerMs = Math.max(0, state.dangerMs - dt * ratio);
     }
   }
 
@@ -105,27 +104,17 @@ const EggGuardBattle = (() => {
     let best = params.durationMs;
     if (state.stopMs > EPS) best = Math.min(best, at + state.stopMs);
     if (state.slowMs > EPS) best = Math.min(best, at + state.slowMs);
-    if (state.dangerMs === null) {
-      if (state.reading && state.readBudgetMs > EPS) best = Math.min(best, at + state.readBudgetMs);
-      const remaining = params.totalUnits - state.distance;
-      if (remaining <= 1e-5) {
-        best = Math.min(best, at);
-      } else if (state.stopMs <= EPS) {
-        const freeze = state.reading && state.readBudgetMs > EPS ? state.readBudgetMs : 0;
-        if (state.slowMs > EPS) {
-          const slowCover = remaining / SLOW_SPEED;
-          if (slowCover <= state.slowMs + EPS) best = Math.min(best, at + freeze + slowCover);
-          else best = Math.min(best, at + freeze + state.slowMs + (remaining - SLOW_SPEED * state.slowMs) / NORMAL_SPEED);
-        } else {
-          best = Math.min(best, at + freeze + remaining / NORMAL_SPEED);
-        }
-      }
-    } else if (state.slowMs > EPS) {
-      const cover = 0.5 * state.slowMs;
-      if (state.dangerMs <= cover + EPS) best = Math.min(best, at + state.dangerMs / 0.5);
-      else best = Math.min(best, at + state.slowMs + (state.dangerMs - cover));
+    // 只预测当前倍率区间，遇到停步、首读或任一减速结束时重新计算。
+    if (state.crossingMs > EPS) best = Math.min(best, at + state.crossingMs);
+    const ratio = speedRatio(state);
+    if (state.dangerMs !== null) {
+      best = Math.min(best, at + state.dangerMs / ratio);
     } else {
-      best = Math.min(best, at + state.dangerMs);
+      const frozen = state.reading && state.readBudgetMs > EPS;
+      if (frozen) best = Math.min(best, at + state.readBudgetMs);
+      const remaining = params.totalUnits - state.distance;
+      if (remaining <= 1e-5) return at;
+      if (!frozen && state.stopMs <= EPS) best = Math.min(best, at + remaining / (NORMAL_SPEED * ratio));
     }
     return Math.max(best, at);
   }
@@ -171,7 +160,12 @@ const EggGuardBattle = (() => {
       }
       return;
     }
+    if (event.type === 'crossingStart') {
+      state.crossingMs = params.crossingMs;
+      return;
+    }
     if (event.type === 'questionChange') {
+      state.crossingMs = 0;
       endSlow(state, event.qid, effects);
       if (state.reading) {
         state.reading = false;
@@ -181,7 +175,7 @@ const EggGuardBattle = (() => {
       return;
     }
     if (event.type === 'slowStart') {
-      if (state.slowUses < params.slowUsesMax && state.slowMs <= EPS) {
+      if (params.slowMs > 0 && state.slowUses < params.slowUsesMax && state.slowMs <= EPS) {
         state.slowUses += 1;
         state.slowMs = params.slowMs;
         state.slowQid = event.qid ?? null;
@@ -207,6 +201,7 @@ const EggGuardBattle = (() => {
       state.readId = null;
       state.readQid = null;
     }
+    if (event.independent || event.correct) state.crossingMs = 0;
     if (!event.independent) {
       if (event.difficult) state.combo = 0;
       return;

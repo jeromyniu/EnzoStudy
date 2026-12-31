@@ -262,16 +262,19 @@ cells.eggGuard = {
       updateVoiceButton();
       speaker.play({text: card.speech.text, lang: card.speech.lang || 'zh-CN', rate: card.speech.rate || 1});
     }
-    // 星标思考半速：只在首读结束（或静音题开题）且尚未作答或求助时申请一次。
+    // 星标半速与进退位减速：只在首读结束（或静音题开题）且尚未作答或求助时申请一次。
     function offerSlow() {
       const s = session;
       if (!s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
       const cur = s.current;
-      if (!cur || !cur.card.star) return;
+      if (!cur || !(cur.card.star || cur.card.crossing)) return;
       const a = cur.attempt;
       if (a.slowOffered || a.first !== null || a.helpCount > 0) return;
       a.slowOffered = true;
-      pump([{type: 'slowStart', qid: cur.card.qid}]);
+      const events = [];
+      if (cur.card.crossing) events.push({type: 'crossingStart', qid: cur.card.qid});
+      if (cur.card.star) events.push({type: 'slowStart', qid: cur.card.qid});
+      pump(events);
     }
     function updateVoiceButton() {
       const cur = session && session.current;
@@ -783,7 +786,7 @@ cells.eggGuard = {
       const card = cur.card, a = cur.attempt;
       if (a.locked || a.solved) return;
       const independent = correct && a.first === null;
-      pump([{type:'answer', qid:card.qid, independent, difficult:!correct,
+      pump([{type:'answer', qid:card.qid, independent, correct, difficult:!correct,
         star:Boolean(card.star) && independent, at:inputTime(event)}], () => {
         recordFirst(correct ? 'independent' : 'difficult');
         if (correct) recordEnd(independent ? 'independent' : 'corrected');

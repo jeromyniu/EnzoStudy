@@ -102,7 +102,9 @@ cells.starGuard = {
     root.host.addEventListener('study-cell-hide', pause);
     const clock = mountCountdown(root, get('clock'), {onExpire: () => resolve(false)});
     // 整局时钟独立于飞碟计时。朗读、补题和命中动画均计入本局，暂停时保存余额。
-    const gameLimit = 3 * 60 * 1000;
+    const rules = GameDifficulty.starGuard;
+    const gameLimit = rules.durationMs;
+    const limitText = gameLimit % 60000 ? gameLimit / 1000 + ' 秒' : gameLimit / 60000 + ' 分钟';
     let remaining;
     const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
     const gameClock = mountCountdown(root, get('gameTime'), {
@@ -111,11 +113,19 @@ cells.starGuard = {
     const maxHp = Number(get('life').getAttribute('aria-valuemax'));
     for (let i = 0; i < maxHp; i++) get('life').append(win.document.createElement('i'));
     // 每艘飞碟在入场时锁定自己的下落时长，连击仅影响后续新题。
-    const slowest = guardFallMs.slowest, fastest = guardFallMs.fastest;
+    const {slowest, fastest} = rules;
+    let slowUses = 0;
+    function launch(item) {
+      const slow = item.challenge && GameDifficulty.pace.slowMs && slowUses < GameDifficulty.pace.slowUsesMax;
+      if (slow) slowUses++;
+      item.slow = !!slow;
+      item.flight = guardFlight(pace + (item.extraTime || 0), item.crossing, slow);
+      return item.flight.duration;
+    }
     let pace = slowest, duration = slowest, otherDuration = slowest;
     let deck = guardDecks[0], nextWave, card, partner, paired, value;
     // 以当前计时段起点为基准记录两条轨道各自已下落的毫秒数。
-    let age = 0, otherAge = 0, reserve, pending;
+    let age = 0, otherAge = 0, refills = 0;
     const settings = {double: true};
     let phase = 'menu', paused = false, audio, sound = true;
     let hp, hits, wave, streak, best, lane, wrong, offset, length;
@@ -174,7 +184,7 @@ cells.starGuard = {
       scene.draw({prompt: running() ? (card.prep ? '?' : card.icon || card.prompt) : '', lane, hp, maxHp, paired,
         sidePicture: !!card?.prep,
         partner: running() && partner && otherAge >= 0 ? partner.prompt : '',
-        fall: (age + underway) / duration, partnerFall: Math.min(1, (otherAge + moving) / otherDuration),
+        fall: card?.flight?.fraction(age + underway) ?? 0, partnerFall: partner?.flight?.fraction(otherAge + moving) ?? 0,
         effect: phase, progress: delta / length});
       // 与 defense-scene 中光束到达、飞碟消失的帧对齐，重绘和暂停续播不重复发声。
       if (impactPending && !paused && phase === 'hit' && delta >= length * .32) {
@@ -191,17 +201,19 @@ cells.starGuard = {
     }
     function hud(change = 0) {
       get('pace').hidden = !running();
-      get('pace').textContent = (card?.extraTime ? '本题 ' + duration / 1000 : '新题 ' + pace / 1000) + ' 秒';
+      // 单题显示含保护的实际总时长，双题两艘的时长不同，仅显示新题基础速度。
+      const timed = card?.extraTime || (!paired && (card?.crossing || card?.slow));
+      get('pace').textContent = (timed ? '本题 ' + Math.round(duration / 100) / 10 : '新题 ' + pace / 1000) + ' 秒';
       get('life').setAttribute('aria-valuenow', hp);
       get('lifeText').textContent = '生命 ' + hp + '/' + maxHp;
       [...get('life').children].slice(1).forEach((bar, i) => bar.classList.toggle('filled', i < hp));
       get('repair').textContent = change > 0 ? '回血 +1' : !hp ? '炮台损坏'
-        : change < 0 ? '受损 −' + Math.abs(change) : hp === maxHp ? '满血' : '回血进度 ' + streak % 3 + '/3';
+        : change < 0 ? '受损 −' + Math.abs(change) : hp === maxHp ? '满血' : '回血进度 ' + streak % rules.repairEvery + '/' + rules.repairEvery;
       get('hp').textContent = '连击 ' + streak;
       get('hp').setAttribute('aria-label', '连续答对 ' + streak + ' 题');
       if (running() && card.qa) return qaHud();
       const stage = running() && card.holes ? (card.repair ? ' · 错位复习' : ' · 拼写 ' + card.level + ' 级') : '';
-      get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '限时 3 分钟';
+      get('round').textContent = wave ? '第 ' + wave + ' 波' + stage : '限时 ' + limitText;
       get('score').textContent = '★ 击落 ' + hits;
     }
     function panel(title, detail, button) {
@@ -226,12 +238,11 @@ cells.starGuard = {
       syncMusic();
       paused = false;
       hp = maxHp; hits = wave = streak = best = 0;
-      reserve = pending = null;
       lane = age = otherAge = offset = 0; length = 1;
       battleLayout(false);
       get('pause').disabled = true;
       get('prompt').textContent = '';
-      panel('守住星球！', '每局最多 3 分钟，看看能击落多少艘飞碟', '▶ 开始游戏');
+      panel('守住星球！', '每局最多 ' + limitText + '，看看能击落多少艘飞碟', '▶ 开始游戏');
       hud(); draw();
     }
     function finishReview() {
@@ -254,7 +265,7 @@ cells.starGuard = {
       hud();
       get('pause').disabled = true;
       battleLayout(false);
-      panel(timedOut && hp ? '3 分钟到！' : '炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
+      panel(timedOut && hp ? limitText + '到！' : '炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
       draw();
     }
     function startClock() {
@@ -264,31 +275,15 @@ cells.starGuard = {
     function spawn() {
       if (!hp) return finish();
       wave++;
-      [card, partner] = pending || nextWave();
-      pending = null;
+      [card, partner] = nextWave();
+      refills = 0;
       paired = !!partner;
       // 介词题只从两侧入场，整题锁定一侧，重听、恢复和旋转屏幕都不重新抽轨道。
       lane = paired ? -1 : shuffleExerciseItems(card.prep ? [-1,1] : [-1,-.5,0,.5,1])[0];
-      duration = otherDuration = pace + (card.extraTime || 0);
+      duration = launch(card);
+      otherDuration = partner ? launch(partner) : pace;
       age = otherAge = 0;
       beginFall();
-    }
-    // 成对取题，先投放一艘，另一艘留给下一次空位。换题型前先清场。
-    function replacement(live) {
-      if (reserve) {
-        const item = reserve;
-        reserve = null;
-        return item;
-      }
-      if (pending) return null;
-      const batch = nextWave(live);
-      if (batch.length !== 2) {
-        pending = batch;
-        return null;
-      }
-      wave++;
-      reserve = batch[1];
-      return batch[0];
     }
     function switchSides() {
       [card, partner] = [partner, card];
@@ -393,27 +388,28 @@ cells.starGuard = {
     }
     // 先播完旧目标的动画，再取新题。只有空出的轨道从顶部重新计时。
     function afterEffect() {
-      if (!paired || !hp) return spawn();
-      if (partner && otherAge < 0) otherDuration = pace;
-      if (partner && phase === 'hit') {
+      if (!paired || !hp || !partner) return spawn();
+      if (otherAge < 0) {
+        // 等候入场时可以跟随最新连击速度，但沿用原本分配的挑战机会。
+        partner.flight = guardFlight(pace, partner.crossing, partner.slow);
+        otherDuration = partner.flight.duration;
+      }
+      if (phase === 'hit') {
         // 首题提前击落时，先让排队的目标从顶部入场，补题在它之后。
         otherAge = otherAge < 0 ? 0 : Math.min(otherDuration, otherAge + length);
       }
-      const fresh = replacement(partner);
+      // 数学专项每两个补位算一波。混合模式等两艘都结束后再切题型。
+      const fresh = nextWave.refill?.(card.skill,partner);
       if (fresh) {
+        if (refills++ % 2 === 0) wave++;
         card = fresh;
-        duration = pace;
+        duration = launch(fresh);
         age = 0;
-        if (partner && otherAge === 0) switchSides();
-        if (!partner) {
-          partner = replacement(card);
-          otherDuration = pace;
-          otherAge = 0;
-        }
-      } else if (partner) {
+        if (otherAge === 0) switchSides();
+      } else {
         switchSides();
         partner = null;
-      } else return spawn();
+      }
       beginFall();
     }
     function resolve(success) {
@@ -465,16 +461,18 @@ cells.starGuard = {
       if (!get('mathInput').hidden) get('mathInput').textContent = card.solution;
       card.settle?.(success && !wrong);
       review.record(card, success);
-      if (bothMissed) review.record(partner, false);
+      if (bothMissed) {
+        partner.settle?.(false);
+        review.record(partner, false);
+      }
       const before = hp;
       if (success) {
         hits++;
         streak = wrong ? 0 : streak + 1;
-        if (!wrong) card.onFirstTry?.();
-        if (streak && streak % 5 === 0) pace = Math.max(fastest, pace - 1000);
+        if (streak && streak % rules.speedUpEvery === 0) pace = Math.max(fastest, pace - rules.speedUpMs);
         best = Math.max(best,streak);
         combo.show(streak);
-        const repair = streak && streak % 3 === 0 && hp < maxHp;
+        const repair = streak && streak % rules.repairEvery === 0 && hp < maxHp;
         if (repair) hp++;
         feedback(repair ? '回血 +1！' : streak > 1 ? streak + ' 连击！' : '击中！');
         if (impactPending && padEffect) {
@@ -483,7 +481,7 @@ cells.starGuard = {
           padEffect.play('cells/starGuard/impact.wav', playImpact);
         } else if (!card.qa) tone(1100,140);
       } else {
-        pace = Math.min(slowest, pace + (bothMissed ? 4000 : 2000));
+        pace = Math.min(slowest, pace + rules.missReliefMs * (bothMissed ? 2 : 1));
         hp = Math.max(0, hp - (bothMissed ? 2 : 1));
         streak = 0;
         combo.clear();
@@ -556,7 +554,7 @@ cells.starGuard = {
         else startClock();
       } else {
         hp = maxHp; hits = wave = streak = best = 0;
-        reserve = pending = null;
+        slowUses = 0;
         pace = slowest;
         nextWave = deck.create({...settings, win, review:review.start()});
         spawn();

@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/practice-bank.js', 'shared/adaptive-practice.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/practice-bank.js', 'shared/adaptive-practice.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -193,6 +193,49 @@ for (const delta of [-1,0,1]) {
   const fifth = {...Battle.initial(), slowUses: 4};
   const blocked = at(fifth, 1, [{at: 0, type: 'slowStart', qid: 'q9'}]);
   ok(blocked.state.slowUses === 4 && blocked.state.slowMs === 0, 'B09 第 5 次申请不启动半速');
+}
+
+// 用独立环境模拟后续提难，避免只改了配置、实际出题或 HUD 仍读旧值。
+{
+  const defaults = vm.runInContext('GameDifficulty', sandbox);
+  ok([defaults, ...Object.values(defaults)].every(Object.isFrozen), '全局难度只读');
+  const context = vm.createContext({cellTemplates:{}, GameDifficulty:{
+    math:{...defaults.math, firstStreak:1, crossingEasy:1, errorEasy:1, crossingMs:6000, crossingRate:0.85},
+    pace:{...defaults.pace,slowRate:0.6}, eggGuard:{...defaults.eggGuard,hpMax:9,chargeMax:5}
+  }});
+  for (const file of ['shared/adaptive-practice.js','cells/eggGuard/battle.js','cells/eggGuard/template.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+  }
+  const {A,B,html} = vm.runInContext('({A:AdaptivePractice,B:EggGuardBattle,html:cellTemplates.eggGuard})',context);
+  const init = B.initial();
+  const run = B.advance(init,10000,[{type:'crossingStart',at:0}]);
+  near(run.state.distance / init.params.totalUnits * 55,9.1,'6 秒 85% 后全速',1e-6);
+  ok(init.hp===9 && init.params.chargeMax===5 && ['9','5'].every(n=>
+    html.includes('aria-valuemax="'+n+'"') && html.includes('<i></i>'.repeat(Number(n))+'\n')),
+    '体力和充能格按全局配置渲染');
+  const profile = {}, skill='math.add';
+  const first = A.plan(profile,skill);
+  A.record(profile,skill,first,{type:'first',first:'independent'});
+  const star = A.plan(profile,skill);
+  ok(star.purpose==='challenge','以配置中的连对数触发挑战');
+  A.record(profile,skill,star,{type:'first',first:'independent'});
+  ok(profile.skills[skill].easyLeft===1,'调高难度后升档简题减至一道');
+}
+
+// 进退位开题保护，和星标共用时钟。
+{
+  const start = {type:'crossingStart', at:0, qid:'m'};
+  const star = {type:'slowStart', at:0, qid:'m'};
+  const base = Battle.initial();
+  const danger = {...base, distance:base.params.totalUnits, dangerMs:8000};
+  const walk = (seconds, events) => at(base, seconds, events).state.distance / base.params.totalUnits * 55;
+  near(walk(13,[start]),9.4,'12 秒走 8.4 秒路程，随后全速',1e-6);
+  near(walk(12,[start,star]),6.8,'星标半速 8 秒，后 4 秒七成速度',1e-6);
+  near(walk(12,[start,{type:'answer',at:4,independent:false,difficult:true}]),8.4,'答错不重开或取消保护',1e-6);
+  near(walk(6,[start,{type:'answer',at:4,independent:false,correct:true}]),4.8,'订正完成后结束保护',1e-6);
+  near(effectAt(at(danger,20,[start]).effects,'lose'),8/0.7,'抢蛋七成速度',1e-6);
+  near(effectAt(at(base,70,[start]).effects,'lose'),66.6,'不答题不会持续减速',1e-6);
+  near(effectAt(at(base,70,[{...start,at:52}]).effects,'lose'),66.6,'抵巢后沿用剩余保护',1e-6);
 }
 
 // B10 抢蛋半速：8 秒余量只扣 4 秒，再 4 秒失败
@@ -443,6 +486,12 @@ for (const skill of ['math.add','math.sub']) {
     !profile.skills[skill].regular.length && !profile.skills[skill].easyLeft &&
     profile.skills['en.meaning'].level===1 && answer(true).level===1 && answer(true).level===1 &&
     answer(true).level===2,'不刷新直接再来一局重新定档，其他学科不重置');
+  for (let left=3;left>0;left--) {
+    const t=answer(true);
+    const [a,b]=t.key.match(/\d+/g).map(Number);
+    ok(t.level===2 && (plus ? Math.max(a,b)>=8 && Math.min(a,b)<=4 : a<=13 && b<=5) &&
+      profile.skills[skill].easyLeft===left-1,'刚升档三题含巩固使用简题 '+t.key);
+  }
   for (let level=1;level<=4;level++) {
     profile=EggGuardProfile.defaults();
     const st=A.skillState(profile,skill);
@@ -489,6 +538,7 @@ for (const skill of ['math.add','math.sub']) {
       const pool = PracticeBank.mathPool(level, plus).map(([x, y]) => PracticeBank.mathKey(x, y));
       for (let i = 0; i < 6; i += 1) {
         const card = deck.draw(task(skill, level), profile);
+        ok(card.crossing === (level === 2), '仅跨十算式减速 '+card.key);
         ok(card.kind === 'math' && pool.includes(card.key), `D1 ${skill} ${level} 档算式来自对应题池`);
         ok(card.answer === String(Number(card.key.match(/^math\.(?:add|sub)\/(\d+)([+-])(\d+)$/).reduce((acc, _, idx, arr) => {
           const a = Number(arr[1]), b = Number(arr[3]); return arr[2] === '+' ? a + b : a - b;
