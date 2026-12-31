@@ -3384,8 +3384,17 @@ async function testPages() {
     // 记录语音元素：蛋保卫战只播放已有录音，不调用系统朗读。
     const NativeAudio = window.Audio;
     const voicePlays = [];
+    let holdWord = false, wordAudio;
     window.Audio = class extends NativeAudio {
-      play() { voicePlays.push(String(this.src)); return super.play(); }
+      play() {
+        voicePlays.push(String(this.src));
+        if (holdWord && this.src.endsWith('/zh-CN/6708-4eae.mp3')) {
+          wordAudio = this;
+          this.onplaying();
+          return Promise.resolve();
+        }
+        return super.play();
+      }
     };
     const synth = window.speechSynthesis;
     const nativeSpeak = synth && synth.speak;
@@ -3695,7 +3704,27 @@ async function testPages() {
           help ? '订正后朗读月、月亮' : '答对后朗读月、月亮');
         key('Escape'); q('abortBtn').click();
       }
-    } finally { EggGuardDeck.create = originalCreate; }
+      EggGuardDeck.create = () => ({...bank,draw:()=>bank.draw({skill:'zh.all',level:1,key:'zh/自然/月亮'},{})});
+      holdWord = true;
+      for (const correctFirst of [true,false]) {
+        q('startBtn').click();
+        const options = [...game.querySelectorAll('.egg-option')];
+        const word = options.find(b => b.textContent.trim() === '月亮');
+        const before = voicePlays.length;
+        if (!correctFirst) options.find(b => b !== word).click();
+        word.click();
+        const plays = voicePlays.slice(before);
+        check(plays.length === (correctFirst ? 1 : 2) &&
+          plays.every(src => src.endsWith('/shared/audio/tts/zh-CN/6708-4eae.mp3')),
+          '月亮答对后读整词，先点错则提示也读一次');
+        await delay(correctFirst ? 700 : 1600);
+        check(word.isConnected && word.disabled, '朗读期间保留已选词');
+        wordAudio.onended();
+        await delay(150);
+        check(!word.isConnected, '整词读完后换题');
+        key('Escape'); q('abortBtn').click();
+      }
+    } finally { holdWord = false; EggGuardDeck.create = originalCreate; }
     const zhPlaysBefore = voicePlays.length;
     q('startBtn').click();
     await delay(40);

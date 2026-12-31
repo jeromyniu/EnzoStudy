@@ -134,10 +134,10 @@ cells.eggGuard = {
       if (!s || s.phase !== 'playing') return;
       pump([], null, true);
       if (session !== s || s.phase !== 'playing') return;
-      // 保留选中的字直到组词读完。抢蛋期间下一题照常开放，卡住的播放器不能阻塞换题。
-      const readingExample = s.read?.kind === 'example' && s.battle.dangerMs === null &&
+      // 整词读完再换题。单字组词沿用抢蛋时提前换题的规则。
+      const readingAnswer = s.read?.kind === 'answer' && (!s.read.single || s.battle.dangerMs === null) &&
         s.battle.elapsedMs < s.read.deadline;
-      if (!readingExample && !s.boundaryPending && s.nextAt != null && s.battle.elapsedMs + 0.5 >= s.nextAt) {
+      if (!readingAnswer && !s.boundaryPending && s.nextAt != null && s.battle.elapsedMs + 0.5 >= s.nextAt) {
         s.nextAt = null;
         startQuestion();
         if (session !== s || s.phase !== 'playing') return;
@@ -244,16 +244,17 @@ cells.eggGuard = {
           pump([{type: 'readEnd', qid: meta.qid, playId: meta.token}]);
           offerSlow();
         }
-      } else if (meta.kind === 'replay' || meta.kind === 'example') {
+      } else if (meta.kind === 'replay' || meta.kind === 'answer') {
         if (state !== 'loading' && state !== 'playing') { s.read = null; updateVoiceButton(); }
       }
     }
-    function readExample(s, card) {
-      if (card.kind !== 'chinese' || card.answer.length !== 1) return;
+    function readChineseAnswer(s, card) {
+      if (card.kind !== 'chinese') return;
+      const single = card.answer.length === 1;
       // 先结束上一条提示，避免它的 idle 回调清除新录音的状态。
       speaker.stop();
-      s.read = {kind:'example', token:++s.readToken, qid:card.qid, deadline:s.battle.elapsedMs + 4500};
-      speaker.play({text:card.answer, lang:'zh-CN', clip:'chineseExample', rate:0.9});
+      s.read = {kind:'answer', single, token:++s.readToken, qid:card.qid, deadline:s.battle.elapsedMs + 4500};
+      speaker.play({text:card.answer, lang:'zh-CN', clip:single ? 'chineseExample' : undefined, rate:0.9});
     }
     function startFirstRead(card) {
       const s = session;
@@ -394,7 +395,7 @@ cells.eggGuard = {
     function startQuestion() {
       const s = session;
       if (!s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
-      const keepExample = s.read?.kind === 'example' && s.battle.dangerMs !== null;
+      const keepExample = s.read?.kind === 'answer' && s.read.single && s.battle.dangerMs !== null;
       s.readToken += 1; s.read = null; s.readInterrupted = false;
       if (!keepExample) speaker.stop();
       pump([{type: 'questionChange', qid: null}]);
@@ -811,7 +812,7 @@ cells.eggGuard = {
         if (a.first === 'independent') announce('答对了');
         else { sound.play('corrected'); announce('订正正确，' + card.explain); }
         scheduleNext();
-        readExample(s, card);
+        readChineseAnswer(s, card);
         return;
       }
       // 错答
