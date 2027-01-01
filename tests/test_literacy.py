@@ -74,6 +74,9 @@ class BankTest(unittest.TestCase):
                                 difficulty=1,availableTypes=['meaning']))
         subprocess.run(test+['--stdin'],input=compile_english(db),check=True)
 
+        db['items'][-1]['availableTypes'].append('spelling')
+        subprocess.run(test+['--stdin','--spelling'],input=compile_english(db),check=True)
+
     def test_policy(self):
         config=load(ROOT/'data/literacy/policy-config.json')
         zh=config['subjects']['zh']

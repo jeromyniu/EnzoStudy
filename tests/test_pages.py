@@ -103,6 +103,7 @@ class PageRegressionTests(unittest.TestCase):
             script=site/'shared/generated/policy-config.js'
             script.write_bytes(policy_script(json.dumps(config)))
             self.run_browser_checks(site, folder, 'meaning_scenarios')
+            self.run_browser_checks(site, folder, 'meaning_recovery')
             self.run_browser_checks(site, folder, 'literacy_scenarios')
             self.run_browser_checks(site, folder, 'literacy_upgrade', '-focus')
             script.write_text('const GuardPolicyConfig = {configVersion:999};')

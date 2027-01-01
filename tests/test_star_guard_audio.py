@@ -56,12 +56,39 @@ class SpeechTests(unittest.TestCase):
         source.write_text(json.dumps(words))
         with self.assertRaisesRegex(ValueError,'en-words.js'):
             generate(self.root,prepare=True)
+        csv_file=self.root/'scripts/expected-speech.csv'
+        old_csv=csv_file.read_bytes()
         generate(self.root,check=False,prepare=True)
+        updated=csv_file.read_bytes()
+        csv_file.write_bytes(old_csv)
+        with self.assertRaisesRegex(ValueError,'expected-speech.csv'):
+            generate(self.root,prepare=True)
+        csv_file.write_bytes(updated)
         self.assertNotEqual(before,signature(self.root))
         self.assertEqual(catalog(self.root)['en-US:lynx'][3],'单词含义')
         self.assertEqual(catalog(self.root)['en-US:sloth'][3],'单词含义、拼写')
         with self.assertRaisesRegex(ValueError,'语音来源已变化'):
             self.verify()
+
+    def test_missing_new_spelling_audio_blocks_release(self):
+        from build_literacy import generate
+        # 还原临时站点的完整录音，只缺新词。同步清单键与签名，验证实际文件检查。
+        shutil.copytree(ROOT/BASE,self.root/BASE,dirs_exist_ok=True)
+        source=self.root/'data/english/words.json'
+        words=load(source)
+        words['items'].append(dict(word='lynx',icon='🐾',meaning='猞猁',category='animals',
+                                   difficulty=1,availableTypes=['meaning','spelling']))
+        source.write_text(json.dumps(words))
+        generate(self.root,check=False,prepare=True)
+        manifest=load(ROOT/'scripts/speech-build.json')
+        manifest['sources']=signature(self.root)
+        manifest['entries']['en-US:lynx']={'path':catalog(self.root)['en-US:lynx'][-1]}
+        self.manifest.write_text(json.dumps(manifest))
+        target=self.root/'dist'
+        with patch.object(build_release,'ROOT',self.root):
+            with self.assertRaisesRegex(ValueError,'缺失.*lynx.mp3'):
+                build_release.build_release(target)
+        self.assertFalse(list(target.iterdir()))
 
     def test_example_audio(self):
         path = self.root/'cells/starGuard/audio/examples/5c71.mp3'

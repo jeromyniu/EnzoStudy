@@ -515,22 +515,26 @@ const AdaptivePractice = (() => {
       state.pending = state.pending.filter(entry => entry.kind !== 'upgrade');
       if (Array.isArray(raw.passedKeys)) state.passedKeys = pool.filter(key => raw.passedKeys.includes(key));
     }
-    if (raw.wrong && typeof raw.wrong === 'object') {
-      for (const [key, value] of Object.entries(raw.wrong)) {
-        if (typeof key !== 'string' || !value || typeof value !== 'object') { dropped = true; continue; }
-        const weight = Number.isInteger(value.weight) ? Math.max(0, Math.min(9, value.weight)) : 1;
+    function restoreWrong(rows) {
+      const result = {};
+      if (!rows || typeof rows !== 'object') return result;
+      for (const [key, value] of Object.entries(rows)) {
+        if (!value || typeof value !== 'object') { dropped = true; continue; }
+        const weight = Number.isInteger(value.weight) ? Math.max(0, Math.min(MAX_WEIGHT, value.weight)) : 1;
         const seq = Number.isInteger(value.seq) ? value.seq : 0;
-        state.wrong[key] = {weight, seq};
+        result[key] = {weight, seq:name==='en.meaning' ? Math.max(0,seq) : seq};
       }
+      return result;
     }
+    state.wrong=restoreWrong(raw.wrong);
     if (name==='en.meaning') {
       // 旧词退出词库后仍保留原记录，不让它继续占据调度队列。
       const unknown = key => typeof key==='string' && key.startsWith('en.meaning/') &&
         !Bank().wordMap.has(key.slice('en.meaning/'.length));
-      const wrong = {...raw.retiredWords?.wrong};
-      const pending = Array.isArray(raw.retiredWords?.pending) ? raw.retiredWords.pending.slice() : [];
+      const wrong = restoreWrong(raw.retiredWords?.wrong);
+      const pending = Array.isArray(raw.retiredWords?.pending) ? raw.retiredWords.pending.map(entry=>({...entry,active:false})) : [];
       for (const key of Object.keys(state.wrong)) if (unknown(key)) {
-        wrong[key]=raw.wrong[key];
+        wrong[key]=state.wrong[key];
         delete state.wrong[key];
       }
       state.pending=state.pending.filter(entry=>{

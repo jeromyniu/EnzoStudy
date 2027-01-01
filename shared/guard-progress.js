@@ -79,6 +79,20 @@ const GuardProgress = (() => {
     if (zh?.turn?.recent) zh.turn.recent=zh.turn.recent.map(word);
     return value;
   }
+  // 缺少词义区是正常的旧档。结构损坏时只在内存重建这一区，保留其余快照可读。
+  function validMeaning(value) {
+    const object=v=>v && typeof v==='object' && !Array.isArray(v);
+    if (value==null) return true;
+    if (!object(value) || ![0,1].includes(value.level)) return false;
+    for (const key of ['regular','stars','pending','recentWords','roundWords'])
+      if (key in value && !Array.isArray(value[key])) return false;
+    for (const key of ['wrong','reviewByPolicy','retiredWords'])
+      if (key in value && !object(value[key])) return false;
+    return ['recentWords','roundWords'].every(k=>!value[k] || value[k].every(w=>typeof w==='string')) &&
+      ['regular','stars'].every(k=>!value[k] || value[k].every(b=>typeof b==='boolean')) &&
+      Object.values(value.reviewByPolicy || {}).every(r=>object(r) && Number.isSafeInteger(r.count) &&
+        r.count>=0 && [0,1].includes(r.slot));
+  }
   function connect(storage,report=console.warn) {
     const unresolved=new Set();
     let raw, data, writable=false, active=false, reason='';
@@ -118,7 +132,11 @@ const GuardProgress = (() => {
         storage.setItem(marker,'2');
         active=true;
       }
-      writable=true;
+      if (validMeaning(data.records.starMeaning)) writable=true;
+      else {
+        data.records.starMeaning=null;
+        degrade(Error('星球词义进度格式异常'));
+      }
     } catch (error) {
       degrade(error);
       data=null;

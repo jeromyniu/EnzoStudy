@@ -69,7 +69,7 @@ const EggGuardDeck = (() => {
     const literacy = GuardLiteracy.create({rng, policyId, policies, reviewCounts, avoidList, noteKey, pickRound});
     let meaning;
     function meaningEngine() {
-      return meaning ||= GuardMeaning.create(meaningScenario || 'meaning',rng);
+      return meaning ||= GuardMeaning.create(meaningScenario || 'meaning',rng,reviewCounts);
     }
     function plan(profile, skill) {
       if (skill==='en.meaning') return meaningEngine().plan(profile);

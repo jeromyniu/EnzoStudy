@@ -25,8 +25,8 @@ window.addEventListener('load',async()=>{
     const star=await game('starGuard');
     star.getElementById('sound').click();
     const observed=[],create=GuardMeaning.create;
-    GuardMeaning.create=(scenario,rng)=>{
-      const engine=create(scenario,rng), draw=engine.draw;
+    GuardMeaning.create=(scenario,...args)=>{
+      const engine=create(scenario,...args), draw=engine.draw;
       engine.draw=(t,p)=>{
         const card=draw(t,p);
         observed.push({scenario,task:t,card});

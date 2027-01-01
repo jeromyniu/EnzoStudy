@@ -2,6 +2,8 @@
 const GuardMeaning = (() => {
   const Bank=PracticeBank, A=AdaptivePractice, skill='en.meaning';
   const keyOf=name=>skill+'/'+name;
+  const targetOf=key=>typeof key==='string' && key.startsWith(skill+'/') &&
+    Bank.wordMap.get(key.slice(skill.length+1));
   const conflicts=new Map(Bank.words.map(([name])=>[name,new Set([name])]));
   for (const [a,b] of GuardEnglishWords.conflicts) {
     conflicts.get(a).add(b);
@@ -28,10 +30,9 @@ const GuardMeaning = (() => {
     return Bank.shuffle(picked,rng).map(([value,picture,label])=>({value,picture,label}));
   }
 
-  function create(scenario,rng=Math.random) {
+  function create(scenario,rng=Math.random,reviewCounts=new WeakMap()) {
     const policyId=GuardScenario.resolve({subject:'en',scenario});
     const rules=LiteracyPolicy.resolve(policyId).plan({});
-    const reviewCounts=new WeakMap();
     let started=false;
     function plan(profile) {
       const state=A.skillState(profile,skill);
@@ -40,16 +41,25 @@ const GuardMeaning = (() => {
         if (Object.keys(state.wrong).length) A.offerReview(state,policyId,true);
       }
       const avoidKeys=(state.recentWords || []).map(keyOf);
-      const task=A.plan(profile,skill,rng,{policyId,reviewCounts,avoidKeys,rules});
+      const canDraw=task=>!task.key || (targetOf(task.key) && !avoidKeys.includes(task.key));
+      const task=A.plan(profile,skill,rng,{policyId,reviewCounts,avoidKeys,rules,canDraw});
       return {...task,rules};
     }
     function draw(task,profile) {
       const state=A.skillState(profile,skill);
       const recent=state.recentWords ||= [];
       const seen=state.roundWords ||= [];
+      // 预订与展示之间历史可能已变。归还旧任务，再就地换成完整的新任务供结算。
+      let word=targetOf(task.key);
+      if (task.key && (!word || recent.includes(word[0]))) {
+        A.release(profile,skill,task);
+        const next=plan(profile);
+        for (const key of Object.keys(task)) delete task[key];
+        Object.assign(task,next);
+        word=targetOf(task.key);
+      }
       if (seen.length>=Bank.words.length) seen.length=0;
-      let word=task.key && Bank.wordMap.get(task.key.slice(skill.length+1));
-      if (!word || recent.includes(word[0])) {
+      if (!word) {
         const blocked=new Set(recent), used=new Set(seen);
         const available=Bank.words.filter(([name])=>!blocked.has(name));
         const fresh=available.filter(([name])=>!used.has(name));
