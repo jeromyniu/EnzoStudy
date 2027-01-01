@@ -26,12 +26,12 @@ function restoreStarChinese(saved) {
     state.extraPassed = keys(passed.filter(w => w.extra));
     if (AdaptivePractice.smallPool(skill,state.level))
       state.passedKeys = keys(passed.filter(w => w.stage === state.level));
-    if (state.level >= 2 && pool.some(w => w.extra && !chinese.levels[w.answer])) state.reviewSlot = 1;
+    if (state.level >= 2 && pool.some(w => w.extra && !chinese.levels[w.answer])) AdaptivePractice.offerReview(state);
   }
   return profile;
 }
 
-function guardChinesePractice({win, progressStorage, review = [], reviewStore, topic = '', rng = Math.random, policyId='default', policies={}} = {}) {
+function guardChinesePractice({win, progressStorage, review = [], reviewStore, topic = '', rng = Math.random, scenario='topic', policies={}} = {}) {
   const key = 'star-guard-chinese-v1';
   const skill = 'zh.' + (Object.hasOwn(guardChineseTopics, topic) ? topic : 'all');
   let saved;
@@ -39,6 +39,7 @@ function guardChinesePractice({win, progressStorage, review = [], reviewStore, t
   const profile = restoreStarChinese(saved && typeof saved === 'object' ? saved : {});
   const {chinese, skills} = profile;
   const state = AdaptivePractice.skillState(profile,skill);
+  const policyId=GuardScenario.resolve({subject:'zh',scenario});
   const engine = GuardLiteracy.create({rng, fourChoices:true,policyId,policies});
   if (!reviewStore) {
     const prompts = new Set(review);
@@ -52,11 +53,8 @@ function guardChinesePractice({win, progressStorage, review = [], reviewStore, t
     try { (progressStorage || win.localStorage).setItem(key,JSON.stringify(data)); } catch {}
   }
   const session=GuardLiteracy.open({gameId:'starGuard',profile,skill,engine,save});
-  let first = true;
   return () => {
     reviewStore?.syncSkill(skill,state);
-    if (first && Object.keys(state.wrong).length) state.reviewSlot = 1;
-    first = false;
     const card=session.next();
     const {task,attemptId}=card;
     session.shown(attemptId);

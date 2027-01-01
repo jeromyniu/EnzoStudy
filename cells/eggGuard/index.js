@@ -316,7 +316,8 @@ cells.eggGuard = {
     let runSeq = 0;
     const replay = GameDifficulty.replay;
     function makeSession(mode, replayLevel) {
-      const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory});
+      const scenario=mode==='chinese' ? 'topic' : mode==='mixed' ? 'mixed' : null;
+      const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory, scenario});
       const s = {
         runId: ++runSeq, mode, replayLevel, phase: 'playing',
         battle: EggGuardBattle.initial({durationMs: DURATION, travelMs: replay.eggMs(replayLevel)}),
@@ -360,8 +361,10 @@ cells.eggGuard = {
         const state = AdaptivePractice.skillState(profile, skill);
         sharedReview.syncSkill(skill, state);
         // 每种能力首次出现时可用一次复习位，调度器继续检查档位和待办。
-        if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
-        s.reviewStarted.add(skill);
+        if (!skill.startsWith('zh.')) {
+          if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
+          s.reviewStarted.add(skill);
+        }
       }
       let task, card, literacy;
       if (skill.startsWith('zh.')) {

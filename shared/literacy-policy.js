@@ -12,7 +12,7 @@ const LiteracyPolicy = (() => {
    * @typedef {{plan?:(ctx:Context)=>object,rank?:(ctx:Context, ids:string[])=>string[],
    *   update?:(state:object, event:object)=>object}} Hooks
    */
-  function resolve(id='default',custom={},strict=false) {
+  function resolve(id='default',custom={},strict=false,staticOnly=false) {
     const seen = new Set();
     function expand(name) {
       if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name) || seen.has(name)) throw Error('无效策略或循环继承 '+name);
@@ -31,6 +31,7 @@ const LiteracyPolicy = (() => {
       return values;
     }
     const config = expand(id);
+    if (staticOnly && hooks.some(k=>Object.hasOwn(config,k))) throw Error('场景不支持动态策略');
     const clone = v => JSON.parse(JSON.stringify(v));
     function run(fn,fallback) {
       try {return fn();} catch (error) {
@@ -71,4 +72,47 @@ const LiteracyPolicy = (() => {
     };
   }
   return {resolve};
+})();
+
+// 同一能力共用升降档和选图节奏。场景配置只允许选择复习频率不同的静态策略。
+const GuardScenario = (() => {
+  const scenarios = {zh:['topic','mixed']};
+  let warned = false;
+  function exactKeys(obj,keys) {
+    if (!obj || typeof obj!=='object' || Array.isArray(obj) ||
+        Object.keys(obj).length!==keys.length || !keys.every(k=>Object.hasOwn(obj,k)))
+      throw Error('场景配置字段应为 '+keys.join(', '));
+  }
+  function validate(config) {
+    exactKeys(config,['configVersion','subjects']);
+    if (config.configVersion!==1) throw Error('未知场景配置版本');
+    exactKeys(config.subjects,Object.keys(scenarios));
+    for (const [name,keys] of Object.entries(scenarios)) {
+      const subject=config.subjects[name];
+      exactKeys(subject,['default','scenarios']);
+      exactKeys(subject.scenarios,keys);
+      const base=LiteracyPolicy.resolve('default',{},true,true).plan({});
+      for (const id of [subject.default,...Object.values(subject.scenarios)]) {
+        if (!['default','reviewFocus'].includes(id)) throw Error('未知场景策略 '+id);
+        const rules=LiteracyPolicy.resolve(id,{},true,true).plan({});
+        if (Object.keys(base).some(k=>k!=='reviewEvery' && base[k]!==rules[k]))
+          throw Error('场景策略仅可改变复习间隔');
+      }
+    }
+    return config;
+  }
+  function resolve({subject,scenario},config=typeof GuardPolicyConfig==='undefined'?null:GuardPolicyConfig) {
+    try {
+      const entry=validate(config).subjects[subject];
+      if (Object.hasOwn(scenarios,subject) && scenario===undefined) return entry.default;
+      if (!Object.hasOwn(scenarios,subject) || !scenarios[subject].includes(scenario))
+        throw Error('未知练习场景');
+      return entry.scenarios[scenario];
+    } catch (error) {
+      if (!warned) console.warn('场景配置无效，使用默认策略',error.message);
+      warned=true;
+      return 'default';
+    }
+  }
+  return {validate,resolve};
 })();

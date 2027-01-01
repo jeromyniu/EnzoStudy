@@ -28,12 +28,20 @@ const GuardLiteracy = (() => {
     const history = new Map();
     avoidList ??= skill => history.get(skill) || [];
     noteKey ??= (skill,key) => history.set(skill,[...avoidList(skill).slice(-2), key]);
+    // 引擎按局创建。恐龙蛋每题都会新开题次，不能用题次判断首次入局。
+    const started=new Set();
+    function beginRun(profile,skill) {
+      if (started.has(skill)) return;
+      started.add(skill);
+      const state=AdaptivePractice.skillState(profile,skill);
+      if (Object.keys(state.wrong).length) AdaptivePractice.offerReview(state,policy.id,true);
+    }
     function plan(profile, skill) {
       const state=AdaptivePractice.skillState(profile,skill);
       const ctx={skill,level:state.level,regular:state.regular,stars:state.stars,
         privateState:state.policyState?.[policy.id] || {}};
       const rules=policy.plan(ctx);
-      return {...select(profile,skill,ctx,rules),rules};
+      return {...select(profile,skill,ctx,rules),rules,policyId:policy.id};
     }
     function select(profile,skill,ctx,rules) {
       const level=ctx.level;
@@ -42,7 +50,7 @@ const GuardLiteracy = (() => {
       const order = profile.chinese?.rotations?.[scope];
       const rotation = guardChineseRotation(order, entries, level, scope !== 'all');
       const keyOf = w => Bank.chineseKey(w.topic, w.answer);
-      const task = AdaptivePractice.plan(profile, skill, rng, {avoidKeys:rotation.blocked.map(keyOf), reviewCounts,rules});
+      const task = AdaptivePractice.plan(profile, skill, rng, {avoidKeys:rotation.blocked.map(keyOf), reviewCounts,rules,policyId:policy.id});
       if (task.key) return task;
       const pick = options => {
         const candidates=Bank.shuffle(options.slice(),rng);
@@ -158,7 +166,7 @@ const GuardLiteracy = (() => {
         type:'first', first:independent ? 'independent' : 'difficult', key:card.key
       });
     }
-    return {plan, draw, recordFirst, view:fourChoices?4:2};
+    return {beginRun, plan, draw, recordFirst, view:fourChoices?4:2};
   }
   function markShown(profile, skill, item) {
     if (!profile.chinese?.rotations) return;
@@ -170,6 +178,7 @@ const GuardLiteracy = (() => {
   // UI 只发送选择/提示等事件。预订时不写盘，展示后才把目标放入去重序列。
   function open({gameId,profile,skill,engine,save,onFirst,onEnd,strict=false}) {
     return LiteracySession.open({gameId,view:engine.view,strict,reserve(){
+      engine.beginRun(profile,skill);
       const task=engine.plan(profile,skill);
       const card=engine.draw(task,profile,true);
       return {

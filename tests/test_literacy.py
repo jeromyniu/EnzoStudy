@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-from build_literacy import compile_bank, generate, load
+from build_literacy import compile_bank, generate, load, policy_script
 
 class BankTest(unittest.TestCase):
     def setUp(self):
@@ -48,6 +48,21 @@ class BankTest(unittest.TestCase):
         new['topicId']='t999'
         self.db['topics'].append(dict(id='t999',name='新主题'))
         with self.assertRaisesRegex(ValueError,'不足两个'): self.build(self.db)
+
+    def test_policy(self):
+        config=load(ROOT/'data/literacy/policy-config.json')
+        zh=config['subjects']['zh']
+        zh['scenarios'].update(topic='reviewFocus',mixed='default')
+        self.assertIn(b'reviewFocus',policy_script(json.dumps(config)))
+        with self.assertRaisesRegex(ValueError,'重复'):
+            policy_script('{"configVersion":1,"configVersion":1}')
+        for patch in [{'configVersion':2},{'extra':True},{'subjects':{'other':zh}},
+                      {'subjects':{'zh':{'scenarios':zh['scenarios']}}}]:
+            with self.assertRaises(ValueError): policy_script(json.dumps({**config,**patch}))
+        for cases in [{'topic':'default'},dict(topic='wrong',mixed='default'),
+                      dict(topic='default',mixed='default',all='default')]:
+            zh['scenarios']=cases
+            with self.assertRaises(ValueError): policy_script(json.dumps(config))
 
     def test_contract(self):
         subprocess.run(['node',str(ROOT/'tests/literacy_contract.js')],check=True)

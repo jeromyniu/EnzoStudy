@@ -81,7 +81,10 @@ function near(actual, expected, message, tolerance = 1) {
   const page=EggGuardDeck.create({rng:()=>0.15});
   const draw=(skill,level)=>{
     const state=AdaptivePractice.skillState(profile,skill);
-    state.level=level; state.reviewSlot=1; state.regular=[true,false];
+    state.level=level;
+    if (skill.startsWith('zh.')) AdaptivePractice.offerReview(state);
+    else state.reviewSlot=1;
+    state.regular=[true,false];
     egg.syncEgg(skill,state);
     const task=page.plan(profile,skill);
     ok(state.level===level && state.regular.join()==='true,false','同步不能改变难度或窗口 '+skill);
@@ -521,8 +524,10 @@ for (const delta of [-1,0,1]) {
   ok(A.plan(profile,skill).key==='math.add/8+9','升回可用档位再复习');
   for (const [name,key] of [['zh.all','zh/自然/太阳'],['en.qa.num','en.qa/'+PracticeBank.qaRowsFor('en.qa.num',1)[0][0]]]) {
     const st = A.skillState(profile,name);
-    A.recordWrong(st,key); st.reviewSlot=1;
-    ok(!A.plan(profile,name).key && st.reviewSlot===1,'不提前复习进阶题 '+name);
+    A.recordWrong(st,key);
+    if (name.startsWith('zh.')) A.offerReview(st);
+    else st.reviewSlot=1;
+    ok(!A.plan(profile,name).key && (st.reviewByPolicy?.default.slot ?? st.reviewSlot)===1,'不提前复习进阶题 '+name);
     st.level=A.maxLevel(name);
     ok(A.plan(profile,name).key===key,'升档后按键恢复 '+name);
   }
@@ -785,18 +790,19 @@ for (const skill of ['math.add','math.sub']) {
   }
   // 已升至词语档的旧存档。求助不计通过，独立重答后跨刷新保留，不占用错题位。
   const returning = practice('zh.身边动物');
-  Object.assign(returning.state(), {level:3, reviewSlot:1});
+  returning.state().level=3;
+  AdaptivePractice.offerReview(returning.state());
   returning.reload();
   const firstExtra = returning.answer(false);
   ok(firstExtra.reason==='character' && ['羊','鸭'].includes(firstExtra.answer) &&
     !returning.state().extraPassed.includes(firstExtra.key), '词语关穿插新字，提示后不通过');
-  returning.state().reviewSlot=1;
+  AdaptivePractice.offerReview(returning.state());
   returning.reload();
   const secondExtra=returning.answer();
   ok(secondExtra.reason==='character' && secondExtra.key!==firstExtra.key &&
     returning.state().level===3 && returning.state().extraPassed.length===1,'上题错字暂缓，刷新后补另一个字');
   for (let i=0;i<8;i++) ok(returning.answer().key!==firstExtra.key,'最近九题内不复现错字');
-  returning.state().reviewSlot=1;
+  AdaptivePractice.offerReview(returning.state());
   returning.reload();
   const reviewed=returning.answer();
   ok(reviewed.reason==='review' && reviewed.key===firstExtra.key &&

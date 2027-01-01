@@ -27,7 +27,7 @@ const EggGuardDeck = (() => {
     return {rounds: new Map(), recent: new Map(), reviewCounts: new WeakMap(), units: new Map()};
   }
 
-  function create({rng = Math.random, history = createHistory(), policyId="default", policies={}} = {}) {
+  function create({rng = Math.random, history = createHistory(), scenario=null, policies={}} = {}) {
     const {rounds, recent, reviewCounts} = history;
 
     // 固定池每轮不放回。小池给换轮留随机余地，复习插入或候选变化时优先不连出。
@@ -65,6 +65,7 @@ const EggGuardDeck = (() => {
       while (list.length > 8) list.shift();
       recent.set(skill, list);
     }
+    const policyId=scenario ? GuardScenario.resolve({subject:'zh',scenario}) : 'default';
     const literacy = GuardLiteracy.create({rng, policyId, policies, reviewCounts, avoidList, noteKey, pickRound});
     function plan(profile, skill) {
       if (skill.startsWith('zh.')) return literacy.plan(profile,skill);
@@ -393,7 +394,7 @@ const EggGuardDeck = (() => {
       return {next};
     }
 
-    return {view:literacy.view, draw, recordFirst, finishSpelling, spellingState, avoidList, plan, noteReview, createSchedule};
+    return {view:literacy.view, beginRun:literacy.beginRun, draw, recordFirst, finishSpelling, spellingState, avoidList, plan, noteReview, createSchedule};
   }
 
   return {create, createHistory, qaVisual};

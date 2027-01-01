@@ -216,7 +216,7 @@ const guardDecks = (() => {
   function mixed(settings = {}) {
     // 每轮各题型各一波。专项中的主题和英语筛选不限制混合练习。
     const sources = [math(settings), ...wordLessons.map(item => item.create(settings)),
-      guardChinesePractice({...settings, topic:''})];
+      guardChinesePractice({...settings, topic:'',scenario:'mixed'})];
     let order = [], previous;
     return live => {
       if (!order.length) {
@@ -231,7 +231,7 @@ const guardDecks = (() => {
   return [
     {name: '数学', description: '从 10 以内开始，逐步挑战进退位和两位数', math: true, create: math},
     {name: '英语练习', description: '选择英语题型，答对击毁飞碟', englishOptions, create:english},
-    {name:'语文', description:'看图选字词，熟悉后看字词选图', topics:Object.keys(guardChineseTopics), create:guardChinesePractice},
+    {name:'语文', description:'看图选字词，熟悉后看字词选图', topics:Object.keys(guardChineseTopics), create:settings=>guardChinesePractice({...settings,scenario:'topic'})},
     {name:'混合', description:'数学、单词含义、单词拼写、看图识字词随机轮换', math:true, create:mixed}
   ];
 })();

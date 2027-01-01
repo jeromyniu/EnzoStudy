@@ -1,6 +1,7 @@
 """Run with python3 tests/test_pages.py. Uses a temporary site and browser profile."""
 
 import os
+import json
 import argparse
 import re
 import shutil
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 sys.path.insert(0, str(ROOT/'scripts'))
+from build_literacy import policy_script
 from build_release import SITE_ENTRIES, validate_site, stage_site, read_config
 from speech_assets import BASE, WORK, validate_speech
 
@@ -95,8 +97,17 @@ class PageRegressionTests(unittest.TestCase):
             self.run_browser_checks(site, folder)
             self.run_browser_checks(site, folder, 'literacy_upgrade')
             self.run_browser_checks(site, folder, 'literacy_deadlines')
+            config=json.loads((ROOT/'data/literacy/policy-config.json').read_text())
+            config['subjects']['zh']['scenarios'].update(topic='reviewFocus',mixed='default')
+            script=site/'shared/generated/policy-config.js'
+            script.write_bytes(policy_script(json.dumps(config)))
+            self.run_browser_checks(site, folder, 'literacy_scenarios')
+            self.run_browser_checks(site, folder, 'literacy_upgrade', '-focus')
+            script.write_text('const GuardPolicyConfig = {configVersion:999};')
+            self.run_browser_checks(site, folder, 'literacy_scenarios', '-invalid')
+            self.run_browser_checks(site, folder, 'literacy_upgrade', '-invalid')
 
-    def run_browser_checks(self, site, folder, script='pages'):
+    def run_browser_checks(self, site, folder, script='pages', suffix=''):
         chrome = (os.environ.get("CHROME_BIN") or shutil.which("chromium")
                   or shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
         main = (site / "main.html").read_text(encoding="utf-8")
@@ -105,7 +116,7 @@ class PageRegressionTests(unittest.TestCase):
         runner.write_text(main.replace("</body>", '<script src="pages.js"></script></body>'), encoding="utf-8")
         page = subprocess.run([
             chrome, "--headless", "--no-first-run", "--disable-background-networking",
-            f"--user-data-dir={folder}/{script}-profile", "--virtual-time-budget=220000",
+            f"--user-data-dir={folder}/{script}{suffix}-profile", "--virtual-time-budget=220000",
             "--dump-dom", runner.as_uri(),
         ], check=True, timeout=60, capture_output=True, text=True)
         self.assertIn('data-tests="passed"', page.stdout, page.stdout[-800:])

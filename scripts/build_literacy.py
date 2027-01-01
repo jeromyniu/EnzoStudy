@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import re
+import subprocess
 from pathlib import Path
 
 if __package__:
@@ -75,6 +76,30 @@ def compile_bank(db, legacy, audio, root=ROOT, verify_audio=True, prepare=False)
     return {**db,'conflicts':sorted(conflicts),'stats':stats,'legacy':legacy,'examples':examples}
 
 
+def policy_script(source, root=ROOT):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, f'重复场景配置键 {key}')
+            result[key] = value
+        return result
+
+    config = json.loads(source, object_pairs_hook=unique)
+    payload = json.dumps(config, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    # 构建与浏览器共用校验器。只执行仓库脚本，配置作为纯 JSON 从标准输入传入。
+    validator = (root/'shared/literacy-policy.js').read_text(encoding='utf8')
+    validator += """
+try { GuardScenario.validate(JSON.parse(require('node:fs').readFileSync(0,'utf8'))); }
+catch (error) { console.error(error.message); process.exitCode=1; }
+"""
+    try:
+        result = subprocess.run(['node', '-e', validator], input=payload, text=True, capture_output=True)
+    except FileNotFoundError as exc:
+        raise ValueError('构建时需要 Node.js 来校验场景策略') from exc
+    require(result.returncode == 0, '场景配置验证失败 '+result.stderr.strip())
+    return ('const GuardPolicyConfig = '+payload+';\n').encode()
+
+
 def generate(root=ROOT, check=True, prepare=False):
     source = root/'data/literacy'
     db = load(source/'zh.json')
@@ -95,7 +120,8 @@ def generate(root=ROOT, check=True, prepare=False):
     for item in sorted(db['items'], key=lambda r: legacy['items'].get(r['id'],{}).get('supplement',False)):
         text = item['text']
         writer.writerow([ZH,text,names[item['topicId']],f"看图识字词・组{item['difficulty']+1}",VOICES[ZH],voice_path(ZH,text)])
-    outputs = {target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
+    policy = policy_script((source/"policy-config.json").read_text(encoding="utf8"), root)
+    outputs = {root/"shared/generated/policy-config.js":policy, target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
                source/'manifest.json':(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n').encode()}
     for path,data in outputs.items():
         if check:

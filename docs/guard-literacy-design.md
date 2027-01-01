@@ -33,7 +33,34 @@
 
 ## 2　策略接口
 
-[策略模块](../shared/literacy-policy.js) 提供 default 与 reviewFocus。两款游戏默认使用 default。reviewFocus 每完成两道常规题开放一次复习机会，默认每三道一次。场景配置示例：
+[策略模块](../shared/literacy-policy.js) 提供 default 与 reviewFocus。两款游戏默认使用 default。reviewFocus 每完成两道常规题开放一次复习机会，默认每三道一次。只改 [policy-config.json](../data/literacy/policy-config.json) 就能调整两款保卫战的场景策略。例如下面的配置让语文专项强化复习，混合模式维持默认频率。
+
+```json
+{
+  "configVersion": 1,
+  "subjects": {
+    "zh": {
+      "default": "default",
+      "scenarios": {"topic": "reviewFocus", "mixed": "default"}
+    }
+  }
+}
+```
+
+仓库发布配置中两个场景均为 default。topic 覆盖语文专项的全主题与单主题，mixed 只统计混合模式中的汉字常规题。两款游戏在新一局入口明确指定场景，暂停恢复沿用原策略。按学科查询时省略场景参数可取学科默认值。配置文件中两个场景都必须明确填写。英语和数学不查询此配置。
+
+编辑后运行 `python3 -B scripts/build_literacy.py` 生成 shared/generated/policy-config.js。构建和发布检查使用 Node.js 运行与浏览器相同的校验器，游戏设备仍只需浏览器。重复键、未知版本、缺少场景、未知学科或策略会阻止构建。场景只允许两种内置静态策略，除复习间隔外规则必须一致。运行时配置对象缺失或无效时每页只告警一次，回退到 default。脚本文件缺失或过期由发布检查拦截。
+
+**复习与存档**
+
+- 同一游戏的专项全主题和混合共用 zh.all 的档位、常规窗口、星标、挑战、待办和轮换。单主题各有独立能力记录。逐字熟练度和看字选图节奏仍按游戏保留。游戏之间只共享错题。
+- 汉字技能的 reviewByPolicy 按策略记录 count 和 slot，策略自定义的 policyState 不得覆盖它。旧 reviewCount 和 reviewSlot 只在新字段不存在时迁入 default，下一次保存只写新字段。非法计数或复习位清零。其他学科沿用旧格式。
+- 每局首次取该能力的题时，有错题且任何策略都没留位才为当前策略补一次。每个能力合计最多留一次，当前策略正常到期时接替其他策略未使用的机会，不累加。预订和取消归还跟随原任务的 policyId。优先处理待办，去重后才可复习，错题暂时不合格时继续正常练习。
+- [浏览器用例](../tests/literacy_scenarios.js) 在临时发布包切换两种策略并模拟无效配置。用专项全主题、混合、专项全主题、单主题的顺序验证暂停恢复、计数隔离和近期不重。旧档副本分别用正式、强化和异常配置验证。
+
+**引擎扩展**
+
+以下自定义策略仅供独立引擎调用，不可配置到上述共用学习进度的两个场景。
 
 ```js
 const engine = GuardLiteracy.create({

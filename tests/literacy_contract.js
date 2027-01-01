@@ -124,7 +124,7 @@ for(let i=0;i<2;i++) {
   engine.recordFirst(sample,task,card,true);
   A.record(sample,skill,task,{type:'end',end:'independent'});
 }
-assert.equal(sample.skills[skill].reviewSlot,1);
+assert.equal(sample.skills[skill].reviewByPolicy.counter.slot,1);
 assert.equal(sample.skills[skill].policyState.counter.seen,2);
 const standard=L.create(),task=standard.plan(sample,skill);
 standard.recordFirst(sample,task,standard.draw(task,sample),true);
@@ -152,3 +152,77 @@ console.log('策略继承、越界回退、调度与私有状态隔离通过');
   [a.pictures,b.pictures]=originals;
 }
 console.log('看字选图按实际显示图片去重通过');
+
+// 只迁移汉字复习节奏。重复读写时以新字段为准，保留普通窗口、星标和待办。
+{
+  const raw={level:0,regular:[true,false],stars:[true],gap:2,reviewCount:2,reviewSlot:1,
+    trial:{left:1},pending:[{id:8,kind:'support',level:0}]};
+  const restore=x=>JSON.parse(JSON.stringify(A.restoreSkill(skill,x).state));
+  const migrated=restore(raw);
+  const expected={default:{count:2,slot:1},reviewFocus:{count:0,slot:0}};
+  assert.deepEqual(migrated.reviewByPolicy,expected);
+  assert(!('reviewCount' in migrated || 'reviewSlot' in migrated));
+  assert.deepEqual(restore(restore({...migrated,reviewCount:1,reviewSlot:1})),migrated);
+  const bad=restore({...raw,reviewByPolicy:{default:{count:-3,slot:2},reviewFocus:{count:1.5,slot:1}}});
+  assert.deepEqual(bad.reviewByPolicy,{default:{count:0,slot:0},reviewFocus:{count:0,slot:1}});
+  assert.equal(restore({...raw,reviewByPolicy:{default:{slot:1},reviewFocus:{slot:1}}}).reviewByPolicy.reviewFocus.slot,0);
+  for (const other of ['math.add','en.meaning','en.spelling','en.qa.num']) {
+    const state=A.restoreSkill(other,raw).state;
+    assert(!('reviewByPolicy' in state));
+    assert.equal(state.reviewCount,other==='math.add'?0:2);
+    assert.equal(state.reviewSlot,other==='math.add'?0:1);
+  }
+}
+
+const scenario=vm.runInContext('GuardScenario',ctx);
+const settings={configVersion:1,subjects:{zh:{default:'default',scenarios:{topic:'reviewFocus',mixed:'default'}}}};
+const resolve=name=>scenario.resolve({subject:'zh',scenario:name},settings);
+assert.equal(scenario.resolve({subject:'zh'},settings),'default');
+assert.throws(()=>Policy.resolve('dynamic',{dynamic:{plan:()=>({})}},true,true));
+const warningsSeen=[];
+ctx.console={warn:message=>warningsSeen.push(message)};
+for (const invalid of [undefined,null,{}, {...settings,configVersion:7},
+    {configVersion:1,subjects:{zh:{default:'default',scenarios:{topic:'bad',mixed:'default'}}}}])
+  assert.equal(scenario.resolve({subject:'zh',scenario:'topic'},invalid),'default');
+assert.equal(warningsSeen.length,1);
+ctx.console=console;
+for (const mode of ['topic','mixed']) {
+  const policyId=resolve(mode),every=mode==='topic'?2:3;
+  const profile={skills:{},chinese:L.restore()};
+  const state=A.skillState(profile,skill);
+  const engine=L.create({policyId,rng:()=>.2});
+  engine.beginRun(profile,skill);
+  for (let i=1;i<=every;i++) {
+    const t=engine.plan(profile,skill);
+    assert.equal(t.purpose,'regular');
+    assert.equal(t.policyId,policyId);
+    const c=engine.draw(t,profile);
+    engine.recordFirst(profile,t,c,true);
+    A.record(profile,skill,t,{type:'end',end:'independent'});
+    assert.equal(state.reviewByPolicy[policyId].slot,Number(i===every));
+  }
+  const target=bank.items.find(w=>w.starter && !profile.chinese.rotations.all.includes(w.text));
+  const key='zh/'+bank.topics.find(t=>t.id===target.topicId).name+'/'+target.text;
+  A.recordWrong(state,key);
+  const t=engine.plan(profile,skill);
+  assert.equal(t.reason,'review');
+  assert.equal(t.key,key);
+  engine.beginRun(profile,skill);
+  assert.equal(state.reviewByPolicy[policyId].slot,0,'每题打开会话不重复赠位');
+  A.release(profile,skill,t);
+  assert.equal(state.reviewByPolicy[policyId].slot,1);
+  const otherId=resolve(mode==='topic'?'mixed':'topic');
+  const other=L.create({policyId:otherId});
+  other.beginRun(profile,skill);
+  assert.equal(state.reviewByPolicy[otherId].slot,0);
+  assert.equal(other.plan(profile,skill).purpose,'regular');
+  assert.equal(state.reviewByPolicy[policyId].count,every);
+  assert.equal(engine.plan(profile,skill).key,key);
+  state.pending.push({kind:'support',id:88,level:-1});
+  const pending=other.plan(profile,skill);
+  assert.equal(pending.policyId,otherId);
+  assert.equal(pending.entryId,88);
+  A.release(profile,skill,pending);
+  assert.equal(state.pending[0].active,false);
+}
+console.log('场景回退、迁移幂等、专项与混合复习节奏、跨局归还和非汉字兼容通过');

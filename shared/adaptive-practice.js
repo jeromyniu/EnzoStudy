@@ -15,6 +15,36 @@ const AdaptivePractice = (() => {
     };
   }
 
+  // 汉字计数按策略隔离，保留的机会在同一 skill 内总共只有一个。
+  function restoreReviews(state,raw) {
+    const old=!Object.hasOwn(raw,'reviewByPolicy');
+    const source=old ? {default:{count:raw.reviewCount,slot:raw.reviewSlot}} : raw.reviewByPolicy;
+    const reviews=Object.create(null);
+    let occupied=false;
+    for (const id of ['default','reviewFocus',...Object.keys(source || {})]) {
+      if (Object.hasOwn(reviews,id) || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(id)) continue;
+      const item=source?.[id];
+      const count=Number.isSafeInteger(item?.count) && item.count>=0 ? item.count : 0;
+      const slot=!occupied && item?.slot===1 ? 1 : 0;
+      reviews[id]={count,slot};
+      occupied ||= !!slot;
+    }
+    state.reviewByPolicy=reviews;
+    delete state.reviewCount;
+    delete state.reviewSlot;
+  }
+  function reviewFor(state,id='default') {
+    if (!state.reviewByPolicy) restoreReviews(state,state);
+    return state.reviewByPolicy[id] ||= {count:0,slot:0};
+  }
+  function offerReview(state,id='default',opening=false) {
+    const current=reviewFor(state,id);
+    const slots=Object.values(state.reviewByPolicy);
+    if (opening && slots.some(r=>r.slot)) return;
+    // 当前策略自然到期时合并旧机会，避免未启用的策略长期占位。
+    for (const r of slots) r.slot=Number(r===current);
+  }
+
   const isMath = skill => skill === 'math.add' || skill === 'math.sub';
   const windowSize = skill => isMath(skill) ? math.window : WINDOW;
   const zhStages = new Map();
@@ -40,6 +70,7 @@ const AdaptivePractice = (() => {
     if (!profile.skills[skill]) {
       const state = emptySkill();
       state.level = initialLevel(skill);
+      if (skill.startsWith('zh.')) restoreReviews(state,state);
       profile.skills[skill] = state;
     }
     return profile.skills[skill];
@@ -134,7 +165,15 @@ const AdaptivePractice = (() => {
 
   // 外层的候选校验由调用方注入：canDraw(task) 返回 false 时该待办被跳过。
   function plan(profile, skill, rng = Math.random, options = {}) {
-    const state = skillState(profile, skill);
+    const task=selectTask(profile,skill,rng,options);
+    if (skill.startsWith('zh.')) task.policyId=options.policyId ?? 'default';
+    return task;
+  }
+
+  function selectTask(profile,skill,rng,options) {
+    const state=skillState(profile,skill);
+    const zh=skill.startsWith('zh.');
+    const review=zh ? reviewFor(state,options.policyId) : null;
     const easing = isMath(skill) && state.easyLeft > 0;
     const canDraw = options.canDraw || (() => true);
 
@@ -156,8 +195,8 @@ const AdaptivePractice = (() => {
       return {...task, skill, entryId: entry.id};
     }
 
-    // 复习位：每完成 3 道常规开放一次，同能力、权重高者优先。
-    if (!easing && skill !== 'en.spelling' && state.reviewSlot > 0) {
+    // 当前策略的到期复习位，同能力、权重高者优先。
+    if (!easing && skill !== 'en.spelling' && (zh ? review.slot : state.reviewSlot) > 0) {
       // 仅启用轮换的游戏传入复习次数。其他调用方沿用权重、入队顺序。
       const count = item => options.reviewCounts?.get(item.rank) || 0;
       const candidates = Object.entries(state.wrong)
@@ -168,13 +207,14 @@ const AdaptivePractice = (() => {
       for (const {key, level} of candidates) {
         const candidate = {purpose: 'support', reason: 'review', level, key};
         if (!canDraw(candidate)) continue;
-        state.reviewSlot -= 1;
+        if (zh) review.slot=0;
+        else state.reviewSlot -= 1;
         return {...candidate, skill, entryId: 'review', reservedReview: true};
       }
     }
 
     // 旧存档可能已到词语档。借用空闲复习位，错题优先，不改变当前档位。
-    if (skill.startsWith('zh.') && state.level >= 2 && state.reviewSlot > 0) {
+    if (zh && state.level >= 2 && review.slot > 0) {
       const missing = [...keyLevels(skill)].filter(([key, stage]) =>
         stage === 1 && Bank().isExtraChineseKey(key) &&
         !state.extraPassed?.includes(key) && !options.avoidKeys?.includes(key) && !state.wrong[key]);
@@ -182,7 +222,7 @@ const AdaptivePractice = (() => {
         const [key, level] = Bank().pick(missing, rng);
         const candidate = {purpose:'support', reason:'character', key, level};
         if (canDraw(candidate)) {
-          state.reviewSlot -= 1;
+          review.slot=0;
           return {...candidate, skill, entryId:'review', reservedReview:true};
         }
       }
@@ -222,7 +262,10 @@ const AdaptivePractice = (() => {
     // 预订后尚未产生首次结果就中止或换题：把待办放回队列，已扣的复习位恢复。
     const state = skillState(profile, skill);
     if (!task) return;
-    if (task.reservedReview) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
+    if (task.reservedReview) {
+      if (skill.startsWith('zh.')) offerReview(state,task.policyId);
+      else state.reviewSlot = 1;
+    }
     state.pending.forEach(entry => { if (entry.id === task.entryId) entry.active = false; });
   }
 
@@ -349,6 +392,13 @@ const AdaptivePractice = (() => {
         }
       }
       if (skill === 'en.spelling') return;
+      if (skill.startsWith('zh.')) {
+        const review=reviewFor(state,task.policyId);
+        const interval=task.rules?.reviewEvery ?? 3;
+        if (review.count===Number.MAX_SAFE_INTEGER) review.count%=interval;
+        if (++review.count % interval===0) offerReview(state,task.policyId);
+        return;
+      }
       state.reviewCount += 1;
       if (state.reviewCount % (task.rules?.reviewEvery ?? 3) === 0) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
     }
@@ -420,8 +470,9 @@ const AdaptivePractice = (() => {
     if (raw.gap === null || (Number.isInteger(raw.gap) && raw.gap >= 0)) state.gap = raw.gap; else if (raw.gap !== undefined) dropped = true;
     state.upgraded = raw.upgraded === true;
     if (Number.isInteger(raw.upCount) && raw.upCount >= 0) state.upCount = raw.upCount;
-    if (Number.isInteger(raw.reviewCount) && raw.reviewCount >= 0) state.reviewCount = raw.reviewCount;
-    if (raw.reviewSlot === 0 || raw.reviewSlot === 1) state.reviewSlot = raw.reviewSlot;
+    if (name.startsWith('zh.')) restoreReviews(state,raw);
+    else if (Number.isInteger(raw.reviewCount) && raw.reviewCount >= 0) state.reviewCount = raw.reviewCount;
+    if (!name.startsWith('zh.') && (raw.reviewSlot === 0 || raw.reviewSlot === 1)) state.reviewSlot = raw.reviewSlot;
     if (raw.trial && Number.isInteger(raw.trial.left) && raw.trial.left >= 0 && raw.trial.left <= 2) state.trial = {left: raw.trial.left};
     if (Array.isArray(raw.pending)) {
       for (const entry of raw.pending) {
@@ -468,5 +519,5 @@ const AdaptivePractice = (() => {
     return kept ? {state, dropped} : null;
   }
 
-  return {emptySkill, nextLevel, restoreSkill, smallPool, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
+  return {emptySkill, offerReview, nextLevel, restoreSkill, smallPool, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
 })();

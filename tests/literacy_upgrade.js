@@ -3,7 +3,7 @@ window.addEventListener('load',async()=>{
   try {
     const check=(ok,message)=>{if(!ok) throw Error(message);};
     const legacy={
-      'star-guard-chinese-v1':{羊:2,unlockedByTopic:{身边动物:2},rotations:{身边动物:['马']}},
+      'star-guard-chinese-v1':{羊:2,鸭:1,unlockedByTopic:{身边动物:2},rotations:{身边动物:['马']}},
       'egg-guard-progress-v1':{version:1,settings:{mode:'chinese',topic:'身边动物',englishFocus:'all'},
         skills:{'zh.身边动物':{level:1},'math.add':{wrong:{'math.add/4+1':{weight:1,seq:1}},seq:1}},
         chinese:{levels:{羊:1},rotations:{身边动物:['牛']}}},
