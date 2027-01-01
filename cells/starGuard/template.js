@@ -2,6 +2,31 @@ cellTemplates.starGuard = `
 <section class="guard game-buttons" aria-label="星球保卫战">
   <header id="menuBar">
     <b>星球保卫战</b>
+    <svg class="mission-badge" aria-hidden="true" viewBox="0 0 600 202">
+    <defs>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="var(--space-light)"/><stop offset=".43" stop-color="var(--space-ice)"/><stop offset=".46" stop-color="var(--space-metal)"/><stop offset="1" stop-color="var(--space-ice)"/></linearGradient>
+    <linearGradient id="iceT" x2="0" y2="1"><stop stop-color="var(--space-light)"/><stop offset=".48" stop-color="var(--space-ice)"/><stop offset=".5" stop-color="var(--space-ice)"/><stop offset="1" stop-color="var(--space-ice)"/></linearGradient>
+    <linearGradient id="sunT" x2="0" y2="1"><stop stop-color="var(--space-light)"/><stop offset=".48" stop-color="var(--space-energy)"/><stop offset=".5" stop-color="var(--space-energy)"/><stop offset="1" stop-color="var(--space-flame)"/></linearGradient>
+    <path id="wing" d="M121 76L22 61 45 86 120 98Z M116 104L53 94 73 114 120 123Z M124 130L83 123 99 139 134 144Z"/>
+    <path id="spark" d="M0 -14Q2 -2 11 0Q2 2 0 14Q-2 2 -11 0Q-2 -2 0 -14"/>
+    <path id="seal" d="M92 91L120 59Q300 34 480 59L508 91 482 145 300 169 118 145Z"/>
+    </defs>
+    <g fill="url(#rim)" stroke="var(--space-night)" stroke-linejoin="round" stroke-width="3"><use href="#wing"/><use href="#wing" transform="translate(600 0) scale(-1 1)"/></g>
+    <circle cx="300" cy="62" r="48" fill="var(--space-metal)" stroke="var(--space-ice)" stroke-width="3"/>
+    <path d="M260 51Q272 22 300 21L312 24 300 31 291 32 287 40 274 41 270 50ZM314 26L327 31 337 43 319 40 311 35Z" fill="var(--space-ice)"/>
+    <ellipse cx="300" cy="54" rx="82" ry="12" transform="rotate(-16 300 54)" stroke="var(--space-energy)" stroke-width="5" fill="none"/>
+    <use href="#spark" x="379" y="31" fill="var(--space-light)"/>
+    <use href="#seal" fill="var(--space-night)" stroke="var(--space-night)" stroke-width="12" stroke-linejoin="round"/>
+    <use href="#seal" fill="var(--space-orbit)" stroke="url(#rim)" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M110 92L127 69Q300 46 473 69L490 92" stroke="var(--space-ice)" fill="none" stroke-width="2"/>
+    <g fill="var(--space-energy)"><use href="#spark" x="119" y="104"/><use href="#spark" x="481" y="104"/><use href="#spark" x="300" y="153"/></g>
+    <path stroke="var(--space-ice)" stroke-width="4" stroke-linecap="round" d="M234 146l43 6M366 146l-43 6"/>
+    <g font-size="61" font-weight="1000" font-family="PingFang SC,sans-serif" letter-spacing="4" text-anchor="middle" transform="translate(302 0) skewX(-5)" stroke-linejoin="round" paint-order="stroke">
+    <text x="9" y="131" stroke="var(--space-night)" stroke-width="10">星球保卫战</text>
+    <text x="9" y="130" stroke="var(--space-orbit)" stroke-width="2" fill="var(--space-orbit)">星球<tspan fill="var(--space-flame)" stroke="var(--space-flame)">保卫战</tspan></text>
+    <text x="9" y="125" fill="url(#iceT)" stroke="var(--space-light)" stroke-width="1.5">星球<tspan fill="url(#sunT)" stroke="var(--space-light)">保卫战</tspan></text>
+    </g>
+    </svg>
     <audio id="bgm" loop preload="none" src="cells/starGuard/orbit.mp3"></audio>
     <div id="audioOptions">
       <button class="btn ui-button" id="music" aria-pressed="true">音乐开</button>
@@ -36,6 +61,7 @@ cellTemplates.starGuard = `
   <div id="settings">
     <div id="decks" role="group" aria-label="题库"></div>
     <div id="intro"></div>
+    <div id="missionNote" hidden></div>
     <label id="chineseOptions" hidden>练习主题
       <select id="topic" class="btn ui-button"><option value="">全部主题</option></select>
     </label>

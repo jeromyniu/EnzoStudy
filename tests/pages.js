@@ -3901,6 +3901,17 @@ async function testPages() {
   }
   {
     const game = await visit('starGuard');
+    const readyMenu = () => {
+      const menu = game.querySelector('.guard.ready');
+      return menu && menu.querySelector('#settings #start') && menu.querySelector('#panel').hidden &&
+        menu.querySelector('.mission-badge').getBoundingClientRect().width > 0 &&
+        menu.querySelector('#battlefield').clientWidth === menu.clientWidth;
+    };
+    check(readyMenu(), '星球选关铺满内容区，徽章和开始按钮分区显示');
+    game.querySelector('#mathOptions button').click();
+    check(game.querySelector('#partner').style.display === 'none', '单题选关只预览一艘飞碟');
+    game.querySelector('#double').click();
+    check(game.querySelector('#partner').style.display === '', '双题选关恢复两艘飞碟');
     {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.style.cssText = 'position:fixed;left:0;top:0;height:500px;visibility:hidden';
@@ -4257,7 +4268,7 @@ async function testPages() {
       check(!el('panel').hidden && el('panel').contains(el('audioOptions')) &&
         el('play').inert && el('panel').contains(el('restart')), '暂停后才显示声音设置与选关');
       el('restart').click();
-      check(!el('settings').hidden && !game.querySelector('.in-battle'), '退出战斗恢复目录布局');
+      check(readyMenu() && !el('settings').hidden && !game.querySelector('.in-battle'), '退出战斗恢复全宽选关布局');
     };
     leaveBattle();
     check(!el('report').hidden && el('reportRows').textContent.includes('已补对') &&
@@ -4270,7 +4281,8 @@ async function testPages() {
     check(reviewed.some(item => item.prompt === '8 + 2') && reviewed.every(item => item.level === 1),
       '数学优先复习本档错题，排除五以内和未解锁的进退位');
     el('decks').children[1].click();
-    check(!el('englishOptions').hidden && el('englishOptions').children.length === 4, '英语题型菜单');
+    check(!el('englishOptions').hidden && el('englishOptions').children.length === 4 &&
+      el('task').textContent === 'sun', '英语题型菜单与飞碟预览');
     game.querySelector('[data-focus="spelling"]').click();
     el('start').click();
     check(game.querySelectorAll('.op-key').length === 3 && game.querySelector('.spell-line') &&

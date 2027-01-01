@@ -5,7 +5,13 @@ cells.starGuard = {
     const get = id => root.getElementById(id);
     const guard = root.querySelector('.guard');
     function battleLayout(active) {
+      const ready = !active && phase === 'menu';
+      guard.classList.toggle('ready',ready);
+      get('missionNote').hidden = !ready;
       guard.classList.toggle('in-battle',active);
+      // 选关和暂停、结算共用同一个开始按钮，保留事件与键盘焦点。
+      if (ready) get('settings').append(get('start'));
+      else if (get('settings').contains(get('start'))) get('detail').after(get('start'));
       get('menuBar').hidden = active;
       get('settings').hidden = active;
       get('play').hidden = !active;
@@ -184,6 +190,27 @@ cells.starGuard = {
       if (running() && card.prep)
         scene.positionPicture(get('prepScene'),lane,guard.querySelector('.hud').offsetHeight);
     }
+    // 只展示当前科目的示例，不调用题库、计时或语音。
+    function previewShips() {
+      const field = get('space');
+      const w = field.clientWidth, h = field.clientHeight;
+      const scale = Math.min(1.15, w / 560, h / 410);
+      function preview(id, x, y, angle, text) {
+        const ship = get(id);
+        ship.style.display = '';
+        ship.setAttribute('transform', 'translate(' + w*x + ' ' + h*y + ') rotate(' + angle + ') scale(' + scale + ')');
+        ship.querySelector('text').textContent = text;
+      }
+      const compact = w <= 640;
+      const {left, right} = menuLabels[deck.name] || {left:'?',right:'?'};
+      if (deck.math && !settings.double) {
+        preview('ship',.5,compact ? .58 : .5,0,left);
+        get('partner').style.display = 'none';
+      } else {
+        preview('ship',.33,compact ? .62 : .54,-9,left);
+        preview('partner',.67,compact ? .56 : .46,9,right);
+      }
+    }
     function draw() {
       const delta = offset + clock.elapsed;
       // 语文的换题时刻要留出朗读时间，光束与爆炸则按普通单题的速度播完。
@@ -196,6 +223,7 @@ cells.starGuard = {
         partner: running() && partner && otherAge >= 0 ? partner.prompt : '',
         fall: card?.flight?.fraction(age + underway) ?? 0, partnerFall: partner?.flight?.fraction(otherAge + moving) ?? 0,
         effect: phase, progress});
+      if (phase === 'menu') previewShips();
       // 与 defense-scene 中光束到达、飞碟消失的帧对齐，重绘和暂停续播不重复发声。
       if (impactPending && !paused && phase === 'hit' && progress >= .32) {
         impactPending = false;
@@ -253,7 +281,12 @@ cells.starGuard = {
       battleLayout(false);
       get('pause').disabled = true;
       get('prompt').textContent = '';
-      panel('守住星球！', '每局最多 ' + limitText + '，看看能击落多少艘飞碟', '▶ 开始游戏');
+      get('panel').hidden = true;
+      get('start').textContent = '开始守护　▶';
+      get('missionNote').textContent = '每局 ' + limitText + '，答对击落飞碟。连对 ' + GameDifficulty.starGuard.repairEvery + ' 题，恢复一格生命。';
+      get('space').classList.remove('picture-task');
+      get('characterPicture')?.remove();
+      get('task').style.display = '';
       hud(); draw();
     }
     function finishReview() {
@@ -684,13 +717,25 @@ cells.starGuard = {
       if (settings.topic !== topic.value) resetReplay();
       settings.topic = topic.value;
     };
+    const menuLabels = {
+      '数学':{symbol:'＋ −', label:'口算', left:'6 + 3', right:'9 − 4'},
+      '英语练习':{symbol:'Aa', label:'英语', left:'sun', right:'star'},
+      '语文':{symbol:'文', label:'语文', left:'太阳', right:'星星'},
+      '混合':{symbol:'✦', label:'混合', left:'6 + 3', right:'star'}
+    };
     for (const item of guardDecks) {
       const button = win.document.createElement('button');
       button.className = 'btn ui-button';
-      button.textContent = item.name;
+      const {symbol,label} = menuLabels[item.name] || {symbol:'',label:item.name};
+      button.textContent = label;
+      const icon = win.document.createElement('strong');
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent = symbol;
+      button.prepend(icon);
       button.onclick = () => {
         if (deck !== item) resetReplay();
         deck = item;
+        if (guard.classList.contains('ready')) previewShips();
         get('chineseOptions').hidden = !item.topics;
         englishOptions.hidden = !item.englishOptions;
         get('mathOptions').hidden = !item.math;
@@ -705,6 +750,7 @@ cells.starGuard = {
       const double = button.id === 'double';
       if (settings.double !== double) resetReplay();
       settings.double = double;
+      if (phase === 'menu') previewShips();
       for (const el of modes) el.setAttribute('aria-pressed',el === button);
     };
     get('start').onclick = start;
