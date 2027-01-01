@@ -16,7 +16,7 @@
 
 ## 单词含义与拼写
 
-[questions.js](../cells/starGuard/questions.js) 的 `words` 是共用词库。[english.js](../cells/starGuard/english.js) 负责选词、选项和拼写进度。当前 **442 个单词**，涵盖动物、食物、交通、自然天气、场所、身体、衣物、家庭与人物、学习和生活用品、运动与动作、情绪、颜色、数字和方向等。题库按词条抽取，没有主题配额。
+两款游戏只维护 [words.json](../data/english/words.json)。构建生成 [en-words.js](../shared/generated/en-words.js)，两个游戏都从 PracticeBank 读取同一份 words 和 spellingWords，语音工具也读取这份生成数据。英文原词继续作为存档和复习键。[english.js](../cells/starGuard/english.js) 负责选词、选项和拼写进度。当前 **442 个单词**，涵盖动物、食物、交通、自然天气、场所、身体、衣物、家庭与人物、学习和生活用品、运动与动作、情绪、颜色、数字和方向等。题库按词条抽取，没有主题配额。
 
 ### 单词含义 · 442 词
 
@@ -103,8 +103,9 @@
 
 ### 加单词
 
-1. 在 `words` 按原格式追加，例如已有的 `['cat','🐱','猫']`。英文键唯一，只用小写 a–z。保留单引号和字段间无空格的格式，[提取脚本](../scripts/speech_assets.py) 按固定模式解析。检查图标和中文组合唯一，避免拼写复习键冲突。3–5 字母词会自动进入拼写。
-2. 按[静态语音制作流程](star-guard-speech.md)同步词表、`scripts/expected-speech.csv`、读音配置、录音和 `scripts/speech-build.json`。即使只改 `questions.js` 中的抽题逻辑，整文件签名也会改变，需核对词表并刷新签名，验证旧录音摘要。
+1. 在 [words.json](../data/english/words.json) 中按英文原词、图标、中文释义的顺序添加一行，如已有的 `["cat", "🐱", "猫"]`。英文键唯一，只用小写 a–z。保留已有词序，按 [词类边界](../shared/practice-bank.js) 选择插入位置。3–5 字母词自动进入拼写，拼写词不能共用同一个图标和中文组合。
+2. 运行 `python3 -B scripts/build_literacy.py` 同步离线脚本和语音 CSV。按[静态语音制作流程](star-guard-speech.md)准备读音、录音和语音签名。文件缺失或签名不符会阻止发布。修改游戏的抽题代码不会改变词库签名，仍要跑题卡和浏览器回归。
+3. 词义和拼写的选题、复习、难度规则仍由原来的两个游戏分别实现。问答题表和整句录音独立维护。改动词量后更新 `tests/test_literacy.py` 等用例的覆盖数量。
 
 ### 加问答
 

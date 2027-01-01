@@ -1,4 +1,4 @@
-"""Compile the offline Chinese question bank. No network or third-party packages."""
+"""Compile offline English words, Chinese questions and the speech catalog. No network or third-party packages."""
 import argparse
 import csv
 import io
@@ -8,9 +8,9 @@ import subprocess
 from pathlib import Path
 
 if __package__:
-    from .speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames
+    from .speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames, english_rows
 else:
-    from speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames
+    from speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames, english_rows
 
 
 def compile_bank(db, legacy, audio, root=ROOT, verify_audio=True, prepare=False):
@@ -100,7 +100,27 @@ catch (error) { console.error(error.message); process.exitCode=1; }
     return ('const GuardPolicyConfig = '+payload+';\n').encode()
 
 
+def compile_english(words):
+    require(isinstance(words, list) and words, '英文词库为空')
+    names, prompts = set(), set()
+    for index, row in enumerate(words, 1):
+        require(isinstance(row, list) and len(row) == 3 and
+                all(isinstance(v, str) and v.strip() == v and v for v in row),
+                f'英文词条格式错误，第 {index} 条')
+        word, icon, meaning = row
+        require(re.fullmatch('[a-z]+', word) and word not in names, f'英文词键无效或重复 {word}')
+        names.add(word)
+        # 旧拼写错题用图和中文定位，非拼写词允许共用图义。
+        if 3 <= len(word) <= 5:
+            require((icon, meaning) not in prompts, f'拼写题面冲突 {word}')
+            prompts.add((icon, meaning))
+    payload = json.dumps(words, ensure_ascii=False, separators=(',', ':'))
+    return ('const GuardEnglishWords = '+payload+';\n').encode()
+
+
 def generate(root=ROOT, check=True, prepare=False):
+    words = load(root/'data/english/words.json')
+    english = compile_english(words)
     source = root/'data/literacy'
     db = load(source/'zh.json')
     legacy = load(source/'legacy-v1.json')
@@ -111,17 +131,18 @@ def generate(root=ROOT, check=True, prepare=False):
     script = 'const GuardZhData = '+json.dumps(bank,ensure_ascii=False,separators=(',',':'))+';\n'
     target = root/'shared/generated/zh-bank.js'
     csv_path = root/'scripts/expected-speech.csv'
-    rows = list(csv.reader(io.StringIO(csv_path.read_text(encoding='utf-8-sig'))))
     buf = io.StringIO()
     writer = csv.writer(buf,quoting=csv.QUOTE_ALL)
-    writer.writerows(row for row in rows if row[0]!=ZH)
+    writer.writerow(['语言','朗读文本','英文释义或中文主题','题型或主题内分组','音色','预期相对路径'])
+    writer.writerows(english_rows(words))
     names = {t['id']:t['name'] for t in db['topics']}
     # 保持旧清单的基础词与增补字顺序，分组由评级字段给出。
     for item in sorted(db['items'], key=lambda r: legacy['items'].get(r['id'],{}).get('supplement',False)):
         text = item['text']
         writer.writerow([ZH,text,names[item['topicId']],f"看图识字词・组{item['difficulty']+1}",VOICES[ZH],voice_path(ZH,text)])
     policy = policy_script((source/"policy-config.json").read_text(encoding="utf8"), root)
-    outputs = {root/"shared/generated/policy-config.js":policy, target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
+    outputs = {root/'shared/generated/en-words.js':english,
+               root/'shared/generated/policy-config.js':policy, target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
                source/'manifest.json':(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n').encode()}
     for path,data in outputs.items():
         if check:

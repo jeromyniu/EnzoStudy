@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-from build_literacy import compile_bank, generate, load, policy_script
+from build_literacy import compile_bank, compile_english, generate, load, policy_script
 
 class BankTest(unittest.TestCase):
     def setUp(self):
@@ -48,6 +48,15 @@ class BankTest(unittest.TestCase):
         new['topicId']='t999'
         self.db['topics'].append(dict(id='t999',name='新主题'))
         with self.assertRaisesRegex(ValueError,'不足两个'): self.build(self.db)
+
+    def test_english_words(self):
+        words=load(ROOT/'data/english/words.json')
+        self.assertEqual(compile_english(words),(ROOT/'shared/generated/en-words.js').read_bytes())
+        self.assertEqual(len(words),442)
+        self.assertEqual(sum(3<=len(row[0])<=5 for row in words),350)
+        for bad in [words[0],['Cat','🐱','猫'],['abc','','空图'],['test','图'],['abc','🐱','猫']]:
+            with self.assertRaises(ValueError):
+                compile_english(words+[bad])
 
     def test_policy(self):
         config=load(ROOT/'data/literacy/policy-config.json')

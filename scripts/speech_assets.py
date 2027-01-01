@@ -46,24 +46,31 @@ def literacy_data(root):
     return json.loads(raw.split(' = ',1)[1][:-1])
 
 
+def english_data(root):
+    raw = (root/'shared/generated/en-words.js').read_text(encoding='utf8').strip()
+    require(raw.startswith('const GuardEnglishWords = ') and raw.endswith(';'), '英文词库脚本不完整')
+    return json.loads(raw.split(' = ',1)[1][:-1])
+
+
+def english_rows(words):
+    for word, _, meaning in words:
+        kind = '单词含义、拼写' if 3 <= len(word) <= 5 else '单词含义'
+        yield [EN, word, meaning, kind, VOICES[EN], voice_path(EN, word)]
+
+
 def catalog(root=ROOT):
-    folder = root / 'cells/starGuard'
-    en = (folder/'questions.js').read_text(encoding='utf8').split('const words = [',1)[1].split('];',1)[0]
     zh = literacy_data(root)
-    def parse(raw, pattern):
-        rows = re.findall(pattern, raw)
-        require(rows and not re.sub(pattern, '', raw).strip(' ,\t\r\n'), '词库结构有变，请核对提取规则')
-        return rows
     items = {}
-    def add(lang, word, meaning, kind):
-        key = lang + ':' + word
+    def add(row):
+        key = row[0] + ':' + row[1]
         require(key not in items, '重复词条 ' + key)
-        items[key] = [lang, word, meaning, kind, VOICES[lang], voice_path(lang,word)]
-    for word, meaning in parse(en, r"\['([a-z]+)','[^']+','([^']+)'\]"):
-        add(EN, word, meaning, '单词含义、拼写' if 3 <= len(word) <= 5 else '单词含义')
+        items[key] = row
+    for row in english_rows(english_data(root)):
+        add(row)
     names = {t['id']:t['name'] for t in zh['topics']}
     for row in zh['items']:
-        add(ZH, row['text'], names[row['topicId']], f"看图识字词・组{row['difficulty']+1}")
+        add([ZH, row['text'], names[row['topicId']], f"看图识字词・组{row['difficulty']+1}",
+             VOICES[ZH], voice_path(ZH, row['text'])])
     with (root/'scripts/expected-speech.csv').open(encoding='utf-8-sig') as f:
         rows = list(csv.reader(f))[1:]
     require(sorted(rows) == sorted(items.values()), '词库与 expected-speech.csv 不一致')
@@ -89,7 +96,7 @@ def inputs(root, pilot):
 
 
 def signature(root, *, pilot=False):
-    files = ['cells/starGuard/questions.js', 'shared/generated/zh-bank.js']
+    files = ['shared/generated/en-words.js', 'shared/generated/zh-bank.js']
     files.append('scripts/expected-speech.csv')
     sources = {n:digest((root/n).read_bytes()) for n in files}
     # Feedback and duplicate-file policy are not synthesis inputs.

@@ -31,8 +31,8 @@ PY
 
 ### 2. 同步题库、预期清单和测试
 
-1. 在 `cells/starGuard/questions.js` 的 `words` 数组增加 `['sloth','🦥','树懒'],`。先检查是否已有同词、同义或容易混淆的图示。英文仅支持小写 a–z，3 至 5 个字母的词同时进入拼写题，两种题型共用一条录音。
-2. 在 `scripts/expected-speech.csv` 增加下方一行，保留原表头、编码和换行。非拼写词的题型填「单词含义」。常规新词不改 20 词试点名单。特殊读法在 `scripts/readings.json` 的 entries 指定 spoken 和 reason，参照 bow。不要直接改生成清单或覆盖同名 MP3。
+1. 在 `data/english/words.json` 的动物词段内增加 `["sloth", "🦥", "树懒"],`。先检查是否已有同词、同义或容易混淆的图示。英文仅支持小写 a–z，3 至 5 个字母的词同时进入拼写题，两种题型共用一条录音。
+2. 运行 `python3 -B scripts/build_literacy.py` 生成 `shared/generated/en-words.js` 和中英文语音清单。核对 `scripts/expected-speech.csv` 自动新增下方一行。非拼写词的题型填「单词含义」。常规新词不改 20 词试点名单。特殊读法在 `scripts/readings.json` 的 entries 指定 spoken 和 reason，参照 bow。不要直接改生成清单或覆盖同名 MP3。
 
 ```csv
 "en-US","sloth","树懒","单词含义、拼写","en-US-AriaNeural","shared/audio/tts/en-US/sloth.mp3"
@@ -139,7 +139,7 @@ python3 -B tests/preview_speech.py
 ## 从试点到全量
 
 - 全量生成前自动检查 20 条试点文件、清单与配置。更改词库时同步更新 scripts/expected-speech.csv 并刷新试点。既有原音缓存可复用。例外键始终按全库检查。试点签名只纳入试点词的 entries 和 tailMs，其他词的读音调整仅影响全量签名。
-- 来源签名包含 questions.js、chinese.js、expected-speech.csv 和 readings.json 中除 reviews 和 homophones 外的配置。适配器和页面逻辑变更仍需跑题卡检查及页面回归。install 会把自动校验通过的成品安装到工程，之后才能执行不带 --pilot 的页面测试和正式打包。
+- 来源签名包含 shared/generated/en-words.js、shared/generated/zh-bank.js、expected-speech.csv 和 readings.json 中除 reviews 和 homophones 外的配置。适配器和页面逻辑变更仍需跑题卡检查及页面回归。install 会把自动校验通过的成品安装到工程，之后才能执行不带 --pilot 的页面测试和正式打包。
 - 正式 build_release.py 不允许试点清单或缺少音频的版本。上传前另执行 verify --site 实际版本目录，再确认音源授权。当前协作范围只含 starGuard，接入第二个专项前须实现多来源合并与 owner 校验。
 
 ## 全量生成与可选试听

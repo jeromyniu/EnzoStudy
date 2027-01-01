@@ -27,7 +27,7 @@ class SpeechTests(unittest.TestCase):
         self.root = Path(temp.name)/'project'
         build_release.stage_site(self.root)
         shutil.copytree(ROOT/'scripts', self.root/'scripts')
-        shutil.copytree(ROOT/'data/literacy', self.root/'data/literacy')
+        shutil.copytree(ROOT/'data', self.root/'data')
         (self.root/'tests').mkdir()
         shutil.copy(ROOT/'tests/pilot-speech.json', self.root/'tests')
         self.manifest = self.root/'scripts/speech-build.json'
@@ -43,6 +43,23 @@ class SpeechTests(unittest.TestCase):
 
     def verify(self):
         validate_speech(self.root,self.root,pilot=True)
+
+    def test_english_source_and_audio(self):
+        from build_literacy import generate
+        source=self.root/'data/english/words.json'
+        words=load(source)
+        before=signature(self.root)
+        (self.root/'cells/starGuard/questions.js').write_text('// 游戏代码不提供语音数据')
+        self.assertEqual(before,signature(self.root))
+        words.append(['sloth','🦥','树懒'])
+        source.write_text(json.dumps(words))
+        with self.assertRaisesRegex(ValueError,'en-words.js'):
+            generate(self.root,prepare=True)
+        generate(self.root,check=False,prepare=True)
+        self.assertNotEqual(before,signature(self.root))
+        self.assertEqual(catalog(self.root)['en-US:sloth'][3],'单词含义、拼写')
+        with self.assertRaisesRegex(ValueError,'语音来源已变化'):
+            self.verify()
 
     def test_example_audio(self):
         path = self.root/'cells/starGuard/audio/examples/5c71.mp3'
@@ -182,7 +199,7 @@ class SpeechTests(unittest.TestCase):
         build_release.stage_site(self.root/'full')
         project = self.root/'full'
         shutil.copytree(ROOT/'scripts',project/'scripts')
-        shutil.copytree(ROOT/'data/literacy',project/'data/literacy')
+        shutil.copytree(ROOT/'data',project/'data')
         path = project/'scripts/readings.json'
         rules = load(path)
         rules.pop('reviews', None)
