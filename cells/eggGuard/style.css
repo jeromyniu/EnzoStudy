@@ -20,7 +20,7 @@
 .egg-page button,.egg-select {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;border:0}
 .egg-page button:disabled {cursor:default}
 .egg-page button:focus-visible {outline:4px solid var(--sky);outline-offset:3px}
-.egg-page button:enabled:active {translate:0 3px}
+.egg-page button:not(.digit-key):enabled:active {translate:0 3px}
 .egg-page button:enabled:hover {outline:2px solid var(--gloss);outline-offset:-4px}
 .egg-stage {flex:1;min-height:0;position:relative;overflow:hidden;background:var(--egg-art-sky-mid)}
 .egg-actors,.egg-scene {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -107,7 +107,7 @@
 .egg-hintbar[data-show=true] {position:absolute;left:8px;bottom:calc(100% + 8px);max-width:58%;display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--gold);border-radius:18px;padding:9px 14px;font-size:clamp(14px,1.6cqw,25px);box-shadow:0 3px 9px var(--drop);z-index:3}
 .egg-hintbar__pic,.sol {font-size:1.35em;margin-right:.4em}
 .egg-pad,.egg-options {display:grid;height:100%;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(8px,1.25cqw,16px)}
-.egg-page :is(.egg-key,.egg-option,.egg-start,.egg-mode,.egg-btn,.egg-chip,.egg-practice-btn) {
+.egg-page :is(.egg-key--del,.egg-option,.egg-start,.egg-mode,.egg-btn,.egg-chip,.egg-practice-btn) {
   --hi:var(--egg-ui-key-bg-1);--mid:var(--egg-ui-key-bg-2);--lo:var(--egg-ui-key-bg-3);--edge:var(--rim);
   display:flex;align-items:center;justify-content:center;gap:.32em;
   background:linear-gradient(var(--hi),var(--mid) 54%,var(--lo));
@@ -116,7 +116,15 @@
   font-size:clamp(26px,min(8cqw,8cqh),86px);font-weight:1000;
   line-height:1;min-width:0;position:relative;padding:0
 }
-.egg-page .egg-key {font-family:"Arial Rounded MT Bold","Arial Black",sans-serif;-webkit-text-stroke:.027em}
+.egg-pad {
+  --digit-fill:linear-gradient(var(--egg-ui-key-bg-1),var(--egg-ui-key-bg-2));
+  --digit-pressed:var(--egg-ui-key-bg-3);
+  --digit-border:var(--rim);
+  --digit-ink:var(--ink);
+  --digit-size:clamp(24px,min(8cqw,7cqh),52px);
+  gap:clamp(5px,1.2cqw,10px)
+}
+.egg-pad .egg-key--del {grid-area:1/6/3/7;border-radius:12px}
 .egg-key svg {width:58%;height:64%;filter:drop-shadow(0 2px 1px var(--drop))}
 .egg-page button.egg-key--del {--hi:var(--egg-ui-key--del-bg-1);--mid:var(--egg-ui-key--del-bg-2);--lo:var(--egg-ui-key--del-bg-3);--edge:var(--egg-ui-key--del-shadow-1)}
 .egg-page button.egg-key--ok,.egg-page button.egg-start,.egg-page button.egg-practice-btn {--hi:var(--egg-ui-key--ok-bg-1);--mid:var(--egg-ui-key--ok-bg-2);--lo:var(--egg-ui-key--ok-bg-3);--edge:var(--green);color:var(--milk)}
@@ -212,7 +220,7 @@
   .egg-sign {display:none}
   .egg-combo {left:9px;transform:none;font-size:16px}
   .egg-hud {padding:6px 10px}
-  .egg-page .egg-key {font-size:min(9cqw,5cqh)}
+
   .egg-page button.egg-option {font-size:clamp(16px,4.8cqw,26px)}
   .egg-options:not(.egg-options--letters) .egg-option {flex-direction:column}
   .egg-stats {grid-template-columns:1fr 1fr}
@@ -222,8 +230,7 @@
 }
 @container keys (width < 328px) {
   .egg-pad {grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}
-  .egg-key[data-digit="0"] {grid-area:4/2/5/4}
-  .egg-key--del {grid-area:4/1}
+  .egg-pad .egg-key--del {grid-area:4/2/5/4}
 }
 @container game (width < 352px) {
   .egg-dock {min-height:350px;grid-template-rows:1fr 224px}

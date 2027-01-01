@@ -28,10 +28,10 @@
 .keypad .key {
   margin: 0;
   min-width: 0;
-  min-height: 46px;
+  min-height: 56px;
   padding: 10px 0;
   border: 2px solid;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 20px;
   font-weight: 700;
   font-family: var(--font-fun, "ZCOOL KuaiLe", "Microsoft YaHei", "PingFang SC", sans-serif);
@@ -41,8 +41,9 @@
 
 .keypad .key-clear, .keypad .key-next {
   grid-column: 2 / -1;
-  min-height: 42px;
-  font-size: 16px;
+  min-height: 44px;
+  font-size: 22px;
+  line-height: 1;
   color: var(--text-muted);
   border-color: var(--border-control);
   background: var(--surface-card);
@@ -52,7 +53,7 @@
 .keypad .key-next { min-height: 44px; padding-inline: 2px; font-size: 14px; }
 .keypad .key-next:disabled { opacity: .5; }
 
-.keypad :is(.key:not(.key-clear), .op-key) {
+.keypad .op-key {
   border-color: var(--key-border);
   background: var(--key-fill);
   color: var(--text-body);
@@ -92,7 +93,7 @@
     background: var(--action-secondary-hover);
     border-color: var(--border-strong);
   }
-  .keypad :is(.key:not(.key-clear), .op-key):enabled:hover {
+  .keypad .op-key:enabled:hover {
     background: var(--key-fill-hover);
   }
 }
@@ -102,6 +103,27 @@
   border-color: var(--border-strong);
 }
 
-.keypad :is(.key:not(.key-clear), .op-key):enabled:is(:active, .is-touch-pressed) {
+.keypad .op-key:enabled:is(:active, .is-touch-pressed) {
   background: var(--key-fill-hover);
+}
+
+/* 十键数字区。页卡可调整主题和字号，按压缩放由 button-feedback.css 提供。 */
+.keypad-grid button.digit-key {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--digit-border, var(--key-border));
+  border-radius: 12px;
+  background: var(--digit-fill, var(--key-fill));
+  color: var(--digit-ink, var(--text-body));
+  font: 800 var(--digit-size, 24px)/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.keypad-grid button.digit-key:disabled { opacity: .5; }
+.keypad-grid button.digit-key:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -4px; }
+.keypad-grid button.digit-key:enabled:is(:active, .is-touch-pressed) {
+  background: var(--digit-pressed, var(--key-fill-hover));
+}
+@media (hover: hover) {
+  .keypad-grid button.digit-key:enabled:hover { background: var(--digit-pressed, var(--key-fill-hover)); }
 }

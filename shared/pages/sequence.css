@@ -78,7 +78,7 @@
 .seq-work .keypad { padding:0; border:none; background:transparent; }
 .seq-work .keypad-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
 .seq-work .keypad .key { min-height:45px; padding:0; }
-.seq-work .keypad .key-clear { grid-column:span 2; }
+.seq-work .keypad .key-clear { grid-area:1/6/3/7; }
 @container (max-width:520px) {
   .seq .actions { gap:4px; }
   .seq .actions:has([data-next]) { grid-template-columns:1fr 1.2fr 2fr; }

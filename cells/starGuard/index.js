@@ -100,7 +100,7 @@ cells.starGuard = {
     }});
     const {source, target} = createExerciseInputChannel();
     const keypad = mountExerciseKeypad(get('keys'), {
-      source, zeroLast: true, symbolLabel: (_, i) => card?.labels?.[i],
+      source, symbolLabel: (_, i) => card?.labels?.[i],
       renderSymbol(button, symbol) {
         if (card?.reverse) return guardPictureChoice(button, symbol);
         if (!card?.pictures) return;

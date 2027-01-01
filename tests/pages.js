@@ -173,10 +173,26 @@ async function testPages() {
 
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   const key = key => window.dispatchEvent(new KeyboardEvent('keydown', {key}));
+  function checkDigitPad(page) {
+    const keys = [...page.querySelectorAll('.digit-key')];
+    check(keys.map(k => k.textContent).join('') === '1234567890', '数字区按统一顺序排列');
+    const rows = new Map();
+    for (const key of keys) {
+      const rect = key.getBoundingClientRect();
+      const style = getComputedStyle(key);
+      check(rect.height >= 44 && style.borderRadius === '12px' && style.fontVariantNumeric === 'tabular-nums',
+        '数字键高度、圆角与等宽数字');
+      rows.set(rect.top, (rows.get(rect.top) || '') + key.textContent);
+    }
+    check(['123/456/789/0', '12345/67890'].includes([...rows.values()].join('/')), '数字键三列或五列');
+  }
+  function digitButton(page, digit) {
+    return page.querySelector(`.keypad-grid .key[aria-label="输入 ${digit}"]`);
+  }
   function enterDigits(page, value) {
     const keys = [...page.querySelectorAll('.keypad-grid .key:not(.key-clear)')];
-    check(keys.map(k => k.textContent).join(',') === '0,1,2,3,4,5,6,7,8,9', '只显示十个数字键');
-    for (const digit of String(value)) keys[Number(digit)].click();
+    check(keys.map(k => k.textContent).join(',') === '1,2,3,4,5,6,7,8,9,0', '数字键按 1 到 9、0 排列');
+    for (const digit of String(value)) digitButton(page, digit).click();
   }
   // 两端独立挂载，不依赖真实页卡或另一端的 DOM。
   {
@@ -213,6 +229,7 @@ async function testPages() {
   }
 
   const add = await visit('addsub');
+  checkDigitPad(add);
   for (let round = 0; round < 100; round++) {
     const batch = cellContent.addsub.questions();
     const facts = new Set();
@@ -315,13 +332,13 @@ async function testPages() {
   sums[0].click();
   for (const [i, card] of sums.entries()) {
     check(card.querySelector('input.selected'), '凑十自动跳格');
-    ten.querySelectorAll('.key')[10 - known[i]].click();
+    digitButton(ten, 10 - known[i]).click();
   }
   ten.querySelector('[data-submit]').click();
   check(ten.getElementById('score').textContent.endsWith('9 / 9'), '凑十满分');
   checkExerciseFeedback(ten);
   sums[0].click();
-  ten.querySelector('.key').click();
+  enterDigits(ten, 0);
   ten.querySelector('[data-submit]').click();
   check(sums[0].querySelector('.wrong') && ten.getElementById('score').textContent.endsWith('8 / 9'), '数字零不是漏答');
   ten.querySelector('[data-new-batch]').click();
@@ -376,7 +393,7 @@ async function testPages() {
   const [left, right, fixed] = sumPage.querySelectorAll('.ans-input');
   const fill = (input, value) => {
     input.click();
-    sumPage.querySelectorAll('.key')[value].click();
+    digitButton(sumPage, value).click();
   };
   const scoreSum = () => {
     sumPage.querySelector('[data-submit]').click();
@@ -408,7 +425,8 @@ async function testPages() {
   const [a1, a2, other] = range.querySelectorAll('input');
   a1.click();
   enterDigits(range, 1);
-  check(range.querySelectorAll('.key')[3].disabled, '求和题禁用超限后缀');
+  check(!digitButton(range, 0).disabled && !digitButton(range, 2).disabled && digitButton(range, 3).disabled,
+    '求和题按数字值禁用超限后缀，末尾的 0 仍可用');
   key('5');
   check(a1.value === '1' && a1.matches('.selected'), '超限输入无效');
   enterDigits(range, 2);
@@ -484,7 +502,7 @@ async function testPages() {
   checkExerciseFeedback(exchange);
   const exchangeCard = exchange.querySelector('.calc-item');
   exchangeCard.querySelector('input').click();
-  exchange.querySelector('.key').click();
+  enterDigits(exchange, 0);
   submitExchange();
   const wrongStyle = getComputedStyle(exchangeCard.querySelector('.wrong'));
   const correctStyle = getComputedStyle(exchangeCard.querySelector('.correct'));
@@ -895,6 +913,7 @@ async function testPages() {
   sudoku.getElementById('hintBtn').click();
   check(sudoku.querySelector('.conflict.sel') && !sudoku.querySelector('.cell.hint'), '冲突盘面先纠错');
   const timed = await visit('timedAddsub');
+  checkDigitPad(timed);
   key('3');
   check(localStorage.getItem('kidSudoku.v1') === saved, '隐藏数独保留存档');
   const settingError = timed.getElementById('timed-setting-error');
@@ -921,7 +940,7 @@ async function testPages() {
   await delay(1300);
   await visit('timedAddsub');
   check(progress.textContent === initial && timed.getElementById('timed-answer').value === '1', '暂停后保留原题和十位');
-  const lastDigit = timed.querySelectorAll('.key')[8];
+  const lastDigit = digitButton(timed, 8);
   lastDigit.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
   await delay(1100);
   lastDigit.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}));
@@ -3540,8 +3559,9 @@ async function testPages() {
     q('startBtn').click();
     check(game.host.hasAttribute('data-battle') && sidebarVisible() === !eggImmersive &&
       (!eggImmersive || game.querySelector('.egg-page').offsetWidth === innerWidth), '恐龙蛋仅触屏横向双栏开战时铺满网页');
+    checkDigitPad(game);
     check(!q('dock').hidden && q('prompt').classList.contains('egg-eq') && eggKeys().length === 11 &&
-      eggKeys().map(button => button.textContent).join('') === '12345⌫67890' &&
+      eggKeys().map(button => button.textContent).join('') === '1234567890⌫' &&
       !game.querySelector('.egg-key--ok'), '开始后出数学题与十一键且无确认键');
     check(q('timer').textContent === '02:00', '开局显示两分钟局时');
     const readMath = () => {
@@ -4263,6 +4283,7 @@ async function testPages() {
     const belowField = () => rect('space').height === fieldHeight &&
       rect('keys').top >= rect('space').bottom && rect('keys').bottom <= innerHeight + 1;
     const digits = [...game.querySelectorAll('#keys .keypad-grid .key:not(.key-clear)')];
+    checkDigitPad(game);
     check(digits.map(button => button.textContent).join('') === '1234567890', '星球保卫战数字键 0 排在最后');
     check(belowField() && digits.length === 10 &&
       new Set(digits.map(button => button.getBoundingClientRect().top)).size === 2, '战场下方两排数字键');

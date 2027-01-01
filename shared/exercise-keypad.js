@@ -1,5 +1,7 @@
+const exerciseDigitOrder = '1234567890';
+
 // 仅渲染协议允许的按键，触屏与实体键盘发送相同的动作。
-function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, renderSymbol, zeroLast}) {
+function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, renderSymbol}) {
   let keys;
   source.onState(({symbols, maxDigit, allowConfirm, canConfirm}) => {
     const mode = symbols.length ? (symbols.includes('<') ? 'comparison' : 'symbols') :
@@ -7,7 +9,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, 
     if (!keys || mode !== root.dataset.mode || keys.symbols.length !== symbols.length ||
         symbols.some((symbol, index) => symbol !== keys.symbols[index])) {
       root.dataset.mode = mode;
-      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol, zeroLast});
+      keys = renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol});
     }
     keys.numbers.forEach((button, digit) => { button.disabled = digit > maxDigit; });
     if (keys.next) keys.next.disabled = !canConfirm;
@@ -15,7 +17,7 @@ function mountExerciseKeypad(root, {source, title = '', hint = '', symbolLabel, 
   return {onKeyDown: event => keys.onKeyDown(event)};
 }
 
-function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol, zeroLast}) {
+function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, symbolLabel, renderSymbol}) {
   const digits = !symbols.length;
   const document = root.ownerDocument;
   const heading = document.createElement('div');
@@ -38,14 +40,16 @@ function renderExerciseKeys(root, {source, title, hint, symbols, allowConfirm, s
 
   const numbers = document.createElement('div');
   numbers.className = 'keypad-grid';
-  for (let number = 0; digits && number <= 9; number++) {
-    numbers.appendChild(makeButton(String(number), 'btn key', '输入 ' + number,
-      () => source.send({type: 'digit', value: String(number)})));
+  // 显示顺序与实体键、禁用范围使用的数值索引分开。
+  const digitButtons = [];
+  if (digits) {
+    for (const value of exerciseDigitOrder) {
+      const button = makeButton(value, 'btn key digit-key', '输入 ' + value,
+        () => source.send({type: 'digit', value}));
+      digitButtons[Number(value)] = button;
+      numbers.appendChild(button);
+    }
   }
-
-  // 实体键和最大可输入数字始终按数值索引，显示顺序可独立调整。
-  const digitButtons = [...numbers.children];
-  if (digits && zeroLast) numbers.appendChild(digitButtons[0]);
   setTitle(title);
   root.textContent = '';
   root.appendChild(heading);

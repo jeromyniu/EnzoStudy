@@ -202,6 +202,7 @@
 .guard #keys { width:min(100%,490px); padding:0; border:none; background:transparent; }
 #keys .keypad-grid, #keys .op-keypad { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0; }
 #keys .key, #keys .op-key { font-size:clamp(22px,4cqw,30px); padding:0; height:clamp(49px,5.8dvh,68px); }
+#keys .key { min-height:44px; }
 #keys .key-clear { display:none; }
 #keys .op-keypad { grid-template-columns:repeat(var(--choices),minmax(0,1fr)); }
 #keys .op-key { width:100%; aspect-ratio:auto; border-radius:12px; }
@@ -346,8 +347,14 @@
   background:repeating-linear-gradient(transparent 0 3px,color-mix(in srgb,var(--space-metal) 10%,transparent) 3px 4px),var(--space-night);
   box-shadow:inset 0 2px 6px var(--space-orbit);
 }
-/* 各题型共用驾驶舱键帽。重听和退格是辅助操作，使用深色键。 */
-#play #keys :is(.key,.op-key), #play :is(#voice,#erase) {
+#keys {
+  --digit-fill:linear-gradient(var(--space-light),var(--space-ice));
+  --digit-border:var(--space-metal);
+  --digit-pressed:var(--space-ice);
+  --digit-ink:var(--space-night);
+}
+/* 重听和退格是辅助操作，使用深色键。 */
+#play #keys .op-key, #play :is(#voice,#erase) {
   position:relative; border:1px solid var(--space-light); border-radius:12px;
   background:linear-gradient(var(--space-light),var(--space-ice));
   box-shadow:inset 0 -4px var(--space-metal),0 2px 0 var(--space-night);
@@ -355,7 +362,7 @@
   font-family:system-ui,sans-serif; font-variant-numeric:tabular-nums;
   touch-action:manipulation;
 }
-#play #keys :is(.key,.op-key)::before {
+#play #keys .op-key::before {
   content:""; position:absolute; right:8px; top:6px; width:9px; height:4px;
   background:repeating-linear-gradient(90deg,var(--space-metal) 0 2px,transparent 2px 4px);
   transform:skew(-24deg); pointer-events:none;
@@ -365,7 +372,7 @@
   background:linear-gradient(var(--space-orbit),var(--space-night));
   box-shadow:inset 0 -3px var(--space-haze);
 }
-#play #keys :is(.key,.op-key):enabled:is(:active,.is-touch-pressed),
+#play #keys .op-key:enabled:is(:active,.is-touch-pressed),
 #play :is(#voice,#erase):enabled:is(:active,.is-touch-pressed) {
   transform:translateY(2px); background:var(--space-ice); color:var(--space-night);
   box-shadow:inset 0 2px 4px var(--space-haze),0 0 10px var(--space-metal);

@@ -491,20 +491,17 @@ cells.eggGuard = {
       el.keys.textContent = '';
       view.optionButtons = []; view.padButtons = []; view.practiceBtn = null;
       if (card.kind === 'math') {
-        const pad = doc.createElement('div'); pad.className = 'egg-pad';
-        const orders = {'1': '0', '2': '1', '3': '2', '4': '3', '5': '4', '6': '5', '7': '6', '8': '7', '9': '8', '0': '9'};
-        const layout = ['1', '2', '3', '4', '5', 'del', '6', '7', '8', '9', '0'];
-        for (const item of layout) {
+        const pad = doc.createElement('div'); pad.className = 'egg-pad keypad-grid';
+        for (const item of [...exerciseDigitOrder, 'del']) {
           const button = doc.createElement('button');
           button.type = 'button'; button.className = 'egg-key';
-          button.dataset.order = 'true';
-          button.style.setProperty('--order', item === 'del' ? '10' : item === 'ok' ? '11' : orders[item]);
           if (item === 'del') {
             button.classList.add('egg-key--del');
             button.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="#eggIcoDel"/></svg><span class="visually-hidden">⌫</span>';
             button.dataset.action = 'backspace';
             button.setAttribute('aria-label', '退格'); button.addEventListener('click', onBackspace);
           } else {
+            button.classList.add('digit-key');
             button.textContent = item; button.dataset.digit = item; button.setAttribute('aria-label', '输入 ' + item);
             button.addEventListener('click', event => onDigit(item, event));
           }
