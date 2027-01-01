@@ -39,5 +39,14 @@ const GameDifficulty = (() => {
       math.promoteCorrect + math.demoteErrors <= math.window) {
     throw new RangeError('口算阈值超出窗口或升降档条件重叠');
   }
-  return Object.freeze({math, pace, eggGuard, starGuard});
+  // 连玩只改变下一局的基础节奏，不改变学习档位或本局的思考保护。
+  const replay = Object.freeze({
+    maxLevel: 4, starStepMs: 1000, eggStepMs: 3000,
+    next(level, won) { return Math.max(1, Math.min(this.maxLevel, level + (won ? 1 : -1))); },
+    starMs(level) { return Math.max(starGuard.fastest, starGuard.slowest - (level - 1) * this.starStepMs); },
+    eggMs(level) { return eggGuard.travelMs - (level - 1) * this.eggStepMs; },
+    label(level) { return '再来一局 · 第 ' + level + ' 档'; }
+  });
+  if (replay.eggMs(replay.maxLevel) <= 0) throw new RangeError('窃蛋龙最高档全程时间必须为正');
+  return Object.freeze({math, pace, eggGuard, starGuard, replay});
 })();

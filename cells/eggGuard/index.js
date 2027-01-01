@@ -312,11 +312,12 @@ cells.eggGuard = {
     /* ---------- 出题调度：先抽题型袋，再在能力内部调度 ---------- */
     const drawHistory = EggGuardDeck.createHistory();
     let runSeq = 0;
-    function makeSession(mode) {
+    const replay = GameDifficulty.replay;
+    function makeSession(mode, replayLevel) {
       const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory});
       const s = {
-        runId: ++runSeq, mode, phase: 'playing',
-        battle: EggGuardBattle.initial({durationMs: DURATION}),
+        runId: ++runSeq, mode, replayLevel, phase: 'playing',
+        battle: EggGuardBattle.initial({durationMs: DURATION, travelMs: replay.eggMs(replayLevel)}),
         clock: {origin: performance.now(), pausedAt: null, pauseGameMs: 0},
         deck, schedule: deck.createSchedule(profile.settings, profile),
         current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
@@ -929,14 +930,14 @@ cells.eggGuard = {
       el.enemyHp.dataset.urgent = 'false';
       el.shieldMark.hidden = true; el.danger.hidden = true; el.combo.hidden = true;
     }
-    function startRun() {
+    function startRun(replayLevel) {
       root.host.setAttribute('data-battle', '');
       sound.start(true);
       sound.play('spawn');
       win.clearTimeout(toastTimer); win.clearTimeout(damageTimer);
       stopLoop();
       for (const node of [el.ready, el.paused, el.result, el.record]) node.hidden = true;
-      session = makeSession(profile.settings.mode);
+      session = makeSession(profile.settings.mode, replayLevel);
       AdaptivePractice.beginRun(profile);
       save();
       resetHud();
@@ -1065,6 +1066,8 @@ cells.eggGuard = {
       showResult(kind,s);
     }
     function showResult(kind,s) {
+      s.nextLevel = replay.next(s.replayLevel, kind === 'won');
+      el.againBtn.textContent = replay.label(s.nextLevel);
       el.dock.inert = false;
       el.resultArt.dataset.won = kind === 'won' ? 'true' : 'false';
       el.resultTitle.textContent = kind === 'won' ? '蛋守住啦！' : '蛋被抱走了！';
@@ -1156,13 +1159,15 @@ cells.eggGuard = {
       profile.settings.topic = el.topic.value;
       save();
     });
-    el.startBtn.addEventListener('click', startRun);
+    el.startBtn.addEventListener('click', () => startRun(1));
     el.pause.addEventListener('click', pauseGame);
     el.resumeBtn.addEventListener('click', resumeGame);
     el.abortBtn.addEventListener('click', abortRun);
     el.voice.addEventListener('click', onVoice);
     el.hintBtn.addEventListener('click', onHint);
-    el.againBtn.addEventListener('click', startRun);
+    el.againBtn.addEventListener('click', () => {
+      if (session && !el.result.hidden) startRun(session.nextLevel);
+    });
     el.changeBtn.addEventListener('click', () => toReady(true));
     el.recordBtn.addEventListener('click', () => {
       buildRecord();

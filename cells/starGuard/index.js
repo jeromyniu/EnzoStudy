@@ -103,6 +103,12 @@ cells.starGuard = {
     const clock = mountCountdown(root, get('clock'), {onExpire: () => resolve(false)});
     // 整局时钟独立于飞碟计时。朗读、补题和命中动画均计入本局，暂停时保存余额。
     const rules = GameDifficulty.starGuard;
+    const replay = GameDifficulty.replay;
+    let replayLevel = 1;
+    function resetReplay() {
+      replayLevel = 1;
+      if (phase === 'end') get('start').textContent = replay.label(1);
+    }
     const gameLimit = rules.durationMs;
     const singleHitMs = 640;
     const limitText = gameLimit % 60000 ? gameLimit / 1000 + ' 秒' : gameLimit / 60000 + ' 分钟';
@@ -239,6 +245,7 @@ cells.starGuard = {
       combo.clear();
       freeze();
       phase = 'menu';
+      resetReplay();
       syncMusic();
       paused = false;
       hp = maxHp; hits = wave = streak = best = 0;
@@ -269,7 +276,9 @@ cells.starGuard = {
       hud();
       get('pause').disabled = true;
       battleLayout(false);
-      panel(timedOut && hp ? limitText + '到！' : '炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', '再来一局');
+      const won = timedOut && hp > 0;
+      replayLevel = replay.next(replayLevel, won);
+      panel(won ? limitText + '到！' : '炮台需要维修', '击落 ' + hits + ' 艘 · 最长连击 ' + best + ' 次', replay.label(replayLevel));
       draw();
     }
     function startClock() {
@@ -562,7 +571,7 @@ cells.starGuard = {
       } else {
         hp = maxHp; hits = wave = streak = best = 0;
         slowUses = 0;
-        pace = slowest;
+        pace = replay.starMs(replayLevel);
         nextWave = deck.create({...settings, win, review:review.start()});
         spawn();
       }
@@ -661,6 +670,7 @@ cells.starGuard = {
       button.textContent = lesson.name;
       button.dataset.focus = lesson.id;
       button.onclick = () => {
+        if (settings.focus !== lesson.id) resetReplay();
         settings.focus = lesson.id;
         updateIntro();
         for (const el of englishOptions.children) el.setAttribute('aria-pressed',el === button);
@@ -670,12 +680,16 @@ cells.starGuard = {
     englishOptions.firstChild.click();
     const topic = get('topic');
     for (const name of guardDecks.find(item => item.topics).topics) topic.add(new win.Option(name,name));
-    topic.onchange = () => { settings.topic = topic.value; };
+    topic.onchange = () => {
+      if (settings.topic !== topic.value) resetReplay();
+      settings.topic = topic.value;
+    };
     for (const item of guardDecks) {
       const button = win.document.createElement('button');
       button.className = 'btn ui-button';
       button.textContent = item.name;
       button.onclick = () => {
+        if (deck !== item) resetReplay();
         deck = item;
         get('chineseOptions').hidden = !item.topics;
         englishOptions.hidden = !item.englishOptions;
@@ -688,7 +702,9 @@ cells.starGuard = {
     get('decks').firstChild.click();
     const modes = get('mathOptions').children;
     for (const button of modes) button.onclick = () => {
-      settings.double = button.id === 'double';
+      const double = button.id === 'double';
+      if (settings.double !== double) resetReplay();
+      settings.double = double;
       for (const el of modes) el.setAttribute('aria-pressed',el === button);
     };
     get('start').onclick = start;

@@ -3620,6 +3620,42 @@ async function testPages() {
     check(!q('ready').hidden && q('paused').hidden && q('dock').hidden, '单击结束练习直接回到准备页');
     check(!game.host.hasAttribute('data-battle') && sidebarVisible(), '结束练习后恢复目录');
     const originalInitial = EggGuardBattle.initial;
+    // 缩短测试局时，核实结算按钮与实际战斗参数一致。
+    try {
+      let travel, lose = false;
+      EggGuardBattle.initial = options => {
+        travel = options.travelMs;
+        const state = originalInitial({...options, durationMs: 100});
+        if (lose) {
+          state.distance = state.params.totalUnits;
+          state.dangerMs = 40;
+        }
+        return state;
+      };
+      q('startBtn').click();
+      for (const [level, ms] of [[2,52000],[3,49000],[4,46000],[4,46000]]) {
+        await delay(300);
+        check(!q('result').hidden && q('againBtn').textContent.endsWith('第 ' + level + ' 档'), '护蛋胜利预告下一档');
+        q('againBtn').click();
+        check(travel === ms, '护蛋连玩按档调节全程时间');
+      }
+      await delay(300);
+      lose = true;
+      q('againBtn').click();
+      await delay(1200);
+      check(q('againBtn').textContent.endsWith('第 3 档'), '护蛋失败降一档');
+      lose = false;
+      q('againBtn').click();
+      check(travel === 49000, '失败重试按降档后的节奏开局');
+      await delay(300);
+      q('changeBtn').click();
+      q('startBtn').click();
+      check(travel === 55000, '换练习恢复首档');
+      key('Escape');
+      q('abortBtn').click();
+    } finally {
+      EggGuardBattle.initial = originalInitial;
+    }
     // 距巢 100ms，持盾抵达后检查中间帧及恢复行走。
     try {
       let now = nativeNow();
@@ -4583,6 +4619,21 @@ async function testPages() {
       reportAtBottom() && el('reportRows').textContent.includes(lastWrong), '时间到保留本局成绩和末题错误');
     el('start').click();
     check(el('gameTime').textContent === '2:00' && el('score').textContent === '★ 击落 0', '再来一局重新计时');
+    check(el('pace').textContent === '新题 14 秒', '守住星球后再来一局加快一档');
+    el('pause').click();
+    el('start').click();
+    check(el('pace').textContent === '新题 14 秒', '暂停继续不升档');
+    try {
+      performance.now = () => now() + 120000;
+      await delay(1050);
+    } finally {
+      delete performance.now;
+    }
+    check(el('start').textContent.endsWith('第 3 档'), '星球连胜预告第三档');
+    el('double').click();
+    check(el('start').textContent.endsWith('第 1 档'), '切换双题重置连玩档位');
+    el('start').click();
+    check(el('pace').textContent === '新题 15 秒', '双题按首档开始');
     leaveBattle();
   }
   {
