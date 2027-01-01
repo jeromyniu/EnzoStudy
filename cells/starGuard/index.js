@@ -340,10 +340,24 @@ cells.starGuard = {
     function updatePrompt() {
       get('prompt').textContent = partner && otherAge >= 0
         ? (lane < 0 ? [card, partner] : [partner, card]).map(item => item.prompt).join('，')
-        : card.prompt;
+        : card.chinese ? card.reportPrompt : card.prompt;
     }
     function beginFall() {
       if (!card.qa) clearQa();
+      const task = get('space').querySelector('#task');
+      get('space').querySelector('#characterPicture')?.remove();
+      task.style.display = card.illustrated ? 'none' : '';
+      if (card.illustrated) {
+        const group = task.ownerDocument.createElementNS(task.namespaceURI, 'g');
+        group.id = 'characterPicture';
+        group.innerHTML = guardIllustration(card.solution, card.symbols.length === 4);
+        const picture = group.firstElementChild;
+        picture.setAttribute('x', -30);
+        picture.setAttribute('y', -23);
+        picture.setAttribute('width', 60);
+        picture.setAttribute('height', 49);
+        task.after(group);
+      }
       phase = 'fall';
       wrong = false; value = '';
       offset = 0;
@@ -509,7 +523,7 @@ cells.starGuard = {
       get('erase').disabled = true;
       if (!get('mathInput').hidden) get('mathInput').textContent = card.solution;
       card.settle?.(success && !wrong);
-      review.record(card, success);
+      review.record(card, success, value);
       if (bothMissed) {
         partner.settle?.(false);
         review.record(partner, false);
@@ -605,7 +619,7 @@ cells.starGuard = {
         hp = maxHp; hits = wave = streak = best = 0;
         slowUses = 0;
         pace = replay.starMs(replayLevel);
-        nextWave = deck.create({...settings, win, review:review.start()});
+        nextWave = deck.create({...settings, win, review:review.start(), spellingErrors:review.spellingErrors()});
         spawn();
       }
       syncMusic();
@@ -634,7 +648,7 @@ cells.starGuard = {
             }
           }
         }
-        review.retry(value, !!partner && otherAge >= 0);
+        review.retry(value, !!partner && otherAge >= 0, card);
         card.mistake?.(value);
         value = card.holes ? value.slice(0,-1) : '';
         wrong = true; streak = 0;

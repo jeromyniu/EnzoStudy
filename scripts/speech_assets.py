@@ -43,7 +43,7 @@ def voice_path(lang, text):
 def catalog(root=ROOT):
     folder = root / 'cells/starGuard'
     en = (folder/'questions.js').read_text(encoding='utf8').split('const words = [',1)[1].split('];',1)[0]
-    zh = (folder/'chinese.js').read_text(encoding='utf8').split('const guardChineseTopics = {',1)[1].split('};',1)[0]
+    zh = (root/'shared/guard-chinese.js').read_text(encoding='utf8').split('const guardChineseTopics = {',1)[1].split('};',1)[0]
     def parse(raw, pattern):
         rows = re.findall(pattern, raw)
         require(rows and not re.sub(pattern, '', raw).strip(' ,\t\r\n'), '词库结构有变，请核对提取规则')
@@ -88,7 +88,7 @@ def inputs(root, pilot):
 
 
 def signature(root, *, pilot=False):
-    files = ['cells/starGuard/'+n+'.js' for n in ('questions','chinese')]
+    files = ['cells/starGuard/questions.js', 'shared/guard-chinese.js']
     files.append('scripts/expected-speech.csv')
     sources = {n:digest((root/n).read_bytes()) for n in files}
     # Feedback and duplicate-file policy are not synthesis inputs.

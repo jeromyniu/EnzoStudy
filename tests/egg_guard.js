@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/practice-bank.js', 'shared/adaptive-practice.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/guard-chinese.js', 'shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -22,6 +22,109 @@ function ok(condition, message) {
 function near(actual, expected, message, tolerance = 1) {
   ok(actual != null && Math.abs(actual - expected) <= tolerance,
     `${message}（期望 ${expected}±${tolerance}，实际 ${actual == null ? 'null' : actual.toFixed(3)}）`);
+}
+// 新旧两套存档合并。模拟已挂载的星球、恐龙蛋和刷新后重新打开的页面。
+{
+  const Review = vm.runInContext('GuardReviewStore', sandbox);
+  const data = new Map();
+  const localStorage = {getItem:key=>data.get(key), setItem:(key,value)=>data.set(key,value)};
+  const foot='zh/身体/脚', toe='zh/身体/足', word='zh/身体/小脚', moon='zh/自然/月';
+  data.set('star-guard-review-v1',JSON.stringify([['字 🦶',3],['字 🌙',1],['apple',2]]));
+  data.set(EggGuardProfile.KEY,JSON.stringify({version:1,skills:{
+    'zh.all':{wrong:{[foot]:{weight:1},[word]:{weight:2},[moon]:{weight:2}}},
+    'zh.身体':{wrong:{[foot]:{weight:3}}},'math.add':{wrong:{'1+1':{weight:1}}}
+  }}));
+  const win={localStorage}, egg=Review.open(win), other=Review.open({localStorage});
+  const state=AdaptivePractice.emptySkill();
+  egg.syncEgg('zh.身体',state);
+  ok(Object.keys(state.wrong).length===3 && state.wrong[foot].weight===3 && state.wrong[toe] && state.wrong[word],
+    '共享错题按主题去重，脚、足、小脚分开');
+  const star=sandbox.createGuardReview(win,{getElementById:()=>({replaceChildren(){}})});
+  const prompts=star.start();
+  ok(prompts.includes('apple') && prompts.includes('识字/脚') && prompts.includes('词 🦶'),
+    '原英语题保留，恐龙蛋旧错题进入星球');
+  const card={chinese:true,prompt:'字 🌙',solution:'月',describe:x=>x};
+  star.retry('山',false,card);
+  star.record(card,true);
+  other.syncEgg('zh.all',state);
+  ok(state.wrong[moon].weight===3,'星球误选后订正只记一次，立即跨游戏读取');
+  other.record(moon,true);
+  ok(!star.start().includes(card.prompt),'恐龙蛋独立答对，已挂载的星球不再排题');
+  other.record(moon,false);
+  ok(star.start().includes(card.prompt),'恐龙蛋提示后进入星球复习');
+  star.record(card,true);
+  for(const key of [foot,toe,word]) egg.record(key,true);
+  ok(Review.open({localStorage}).starQueue().every(([prompt])=>!Review.keyFor(prompt).startsWith('zh/')),'清空后刷新不从旧档恢复错题');
+  const noDisk={get localStorage(){throw Error('unavailable');}};
+  Review.open(noDisk).record(foot,false);
+  ok(Review.open(noDisk).starQueue()[0][0]==='识字/脚','无存储权限时同页仍可共享');
+}
+
+// 两端的老存档只合并错题。升档样本、错位修复的间隔、常规空数仍归原游戏。
+{
+  const R = vm.runInContext('GuardReviewStore',sandbox);
+  const db = new Map();
+  const localStorage = {getItem:key=>db.get(key),setItem:(key,value)=>db.set(key,value)};
+  db.set('guard-chinese-review-v1',JSON.stringify([['zh/自然/山',2]]));
+  db.set('star-guard-review-v1',JSON.stringify([['8 + 2',3],['apple',2],['拼写 🍎 苹果',1]]));
+  db.set('star-guard-spelling-v2',JSON.stringify([{name:'apple',level:4,clean:0,error:2}]));
+  db.set(EggGuardProfile.KEY,JSON.stringify({version:1,skills:{
+    'math.sub':{wrong:{'math.sub/9-4':{weight:1}}},
+    'zh.all':{wrong:{'zh/自然/月':{weight:1}}},
+    'en.qa.obj':{wrong:{'en.qa/obj01':{weight:3}}}
+  }}));
+  const win={localStorage}, egg=R.open(win), star=sandbox.createGuardReview(win,{getElementById:()=>({replaceChildren(){}})});
+  const prompts=star.start();
+  ok(prompts.includes('9 − 4') && prompts.includes('字 ⛰️') && !prompts.includes('字 🌙') &&
+    prompts.some(p=>p.startsWith('听问答 obj01 ')), '迁移旧口算、问答、语文，已清除的语文错题不恢复');
+  const profile=EggGuardProfile.defaults();
+  const page=EggGuardDeck.create({rng:()=>0.15});
+  const draw=(skill,level)=>{
+    const state=AdaptivePractice.skillState(profile,skill);
+    state.level=level; state.reviewSlot=1; state.regular=[true,false];
+    egg.syncEgg(skill,state);
+    const task=page.plan(profile,skill);
+    ok(state.level===level && state.regular.join()==='true,false','同步不能改变难度或窗口 '+skill);
+    return page.draw(task,profile);
+  };
+  ok(draw('math.add',1).key==='math.add/8+2' && draw('en.meaning',1).answer==='apple','星球口算与词义在守蛋局复习');
+  egg.record('en.meaning/apple',true);
+  ok(!star.start().includes('apple') && star.start().includes('拼写 🍎 苹果'),'词义答对不清拼写');
+  profile.spelling.words.apple={level:1,clean:1,error:-1};
+  egg.syncSpelling(profile.spelling);
+  const spell=page.draw(page.plan(profile,'en.spelling'),profile);
+  ok(spell.wordName==='apple' && spell.spellingRepair && spell.holes.join()==='2' &&
+    profile.spelling.words.apple.level===1 && profile.spelling.words.apple.clean===1,'只共享错位，不复制四级全拼进度');
+  egg.record(spell.key,true,null,[1]);
+  ok(star.spellingErrors().get('apple')===2,'同一字母不同位置不互相清除');
+  egg.record(spell.key,true,null,spell.holes);
+  ok(!star.spellingErrors().has('apple'),'独立补对错位后两端一起清除');
+  egg.record('en.spelling/apple',false,3);
+  const card={prompt:'拼写 🍎 苹果',holes:[3],solution:'apple'};
+  star.record(card,true);
+  egg.syncSpelling(profile.spelling);
+  ok(!profile.spelling.repairs.length && profile.spelling.words.apple.error===-1 &&
+    profile.spelling.words.apple.level===1,'星球修复后清除恐龙蛋的过时修复，不改变等级');
+  const sub={prompt:'9 − 4',describe:String};
+  star.retry('6',true,sub);
+  star.record(sub,true);
+  ok(new Map(egg.starQueue()).get('9 − 4')===2,'同屏错题结算后只计一次');
+  star.record(sub,true);
+  ok(!R.open({localStorage}).starQueue().some(([p])=>p==='9 − 4'),'口算独立通过后刷新不恢复');
+  const unique=new Set();
+  for(const row of PracticeBank.qaRows) {
+    const key=PracticeBank.qaKey(row[0]);
+    egg.record(key,false);
+    const prompt=star.start().find(p=>p.startsWith('听问答 '+row[0]+' '));
+    unique.add(R.keyFor(prompt));
+    if(R.reviewOnly(key)) {
+      ok(draw('en.qa.pos',0).key!==key,'未进阶不跨档复习 '+key);
+      const advanced=draw('en.qa.pos',1);
+      ok(advanced.key===key && advanced.reason==='review' && advanced.answer===row[4],'可复习常规池外进阶问答 '+key);
+    }
+    star.record({prompt},true);
+  }
+  ok(unique.size===214 && !unique.has(undefined),'全部问答逐题匹配，同问不同图独立');
 }
 const S = 1000;
 function toMs(events = []) { return events.map(event => ({...event, at: event.at * S})); }
@@ -663,20 +766,41 @@ for (const skill of ['math.add','math.sub']) {
     const skill = 'zh.' + topic;
     for (const reload of [false,true]) {
       const run = practice(skill);
-      const cards = Array.from({length:12}, () => {
+      const entries = PracticeBank.chinesePoolFor(topic);
+      const singles = entries.filter(item => item.length === 1).length;
+      const cards = Array.from({length:entries.length}, () => {
         const card = run.answer();
         if (reload) run.reload();
         return card;
       });
-      ok(new Set(cards.map(c=>c.key)).size === 12 && cards.every(c=>c.skill===skill),
-        '全对走完本主题十二道不同题，刷新='+reload+' '+skill);
-      ok(cards[topic==='身体'?4:2].reason === 'star' && cards[4].level===2 &&
-        cards[8].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
+      ok(new Set(cards.map(c=>c.key)).size === entries.length && cards.every(c=>c.skill===skill),
+        '全对走完本主题全部不同题，刷新='+reload+' '+skill);
+      ok(cards[topic==='身体'?6:2].reason === 'star' && cards[singles].level===2 &&
+        cards[singles+4].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
       const recap = run.answer();
       ok(recap.reason==='recap' && recap.level===2 && run.state().level===3,
         '最高档通过后穿插旧词不降档 '+skill);
     }
   }
+  // 已升至词语档的旧存档。求助不计通过，独立重答后跨刷新保留，不占用错题位。
+  const returning = practice('zh.身边动物');
+  Object.assign(returning.state(), {level:3, reviewSlot:1});
+  returning.reload();
+  const firstExtra = returning.answer(false);
+  ok(firstExtra.reason==='character' && ['羊','鸭'].includes(firstExtra.answer) &&
+    !returning.state().extraPassed.includes(firstExtra.key), '词语关穿插新字，提示后不通过');
+  returning.state().reviewSlot=1;
+  returning.reload();
+  const reviewed=returning.answer();
+  ok(reviewed.reason==='review' && reviewed.key===firstExtra.key, '已有错题优先于新字');
+  returning.state().reviewSlot=1;
+  returning.reload();
+  const secondExtra=returning.answer();
+  ok(secondExtra.reason==='character' && secondExtra.key!==firstExtra.key &&
+    returning.state().level===3 && returning.state().extraPassed.length===2,'重新打开后补另一个字，不降档');
+  returning.state().reviewSlot=1;
+  returning.reload();
+  ok(returning.answer().level===3,'新字都通过后继续常规词语');
   const retry = practice('zh.自然');
   retry.answer();
   retry.answer(false);
@@ -839,7 +963,7 @@ for (const skill of ['math.add','math.sub']) {
     const level = AdaptivePractice.initialLevel('zh.'+topic);
     const basics = PracticeBank.chinesePoolFor(topic).filter(entry=>entry.stage===level);
     const drawn = Array.from({length:6},()=>deck.draw(task('zh.'+topic,level),profile).answer);
-    ok(basics.length===(topic==='身体'?4:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
+    ok(basics.length===(topic==='身体'?6:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
       new Set(drawn).size===basics.length,'单主题只用本主题起步题 '+topic);
   }
   {
@@ -850,11 +974,11 @@ for (const skill of ['math.add','math.sub']) {
     const migrated = EggGuardProfile.load({getItem:()=>JSON.stringify(old)}).profile.skills[skill];
     ok(migrated.level===1 && !migrated.stars.length && !migrated.regular.length &&
       migrated.wrong['zh/身体/手'].weight===2, '身体旧档保留错字，不用旧单字成绩提前出词');
-    // 穷举前四题首次作答结果，覆盖第 4 题可能插入的复习位。
-    for (let mask=0; mask<16; mask++) {
+    // 穷举前六题首次作答结果，覆盖第 4 题可能插入的复习位。
+    for (let mask=0; mask<64; mask++) {
       const learner = EggGuardProfile.defaults(), page = EggGuardDeck.create({rng});
       const answers = new Set(), pairs = new Set();
-      for (let i=0; i<4; i++) {
+      for (let i=0; i<6; i++) {
         const next = page.plan(learner,skill), card = page.draw(next,learner);
         answers.add(card.answer);
         pairs.add(card.options.map(option=>option.value).sort().join('/'));
@@ -863,11 +987,11 @@ for (const skill of ['math.add','math.sub']) {
         A.record(learner,skill,next,{type:'first',first:hit?'independent':'difficult',key:card.key});
         A.record(learner,skill,next,{type:'end',end:hit?'independent':'corrected'});
       }
-      ok(answers.size===4 && [...'口手耳足'].every(ch=>answers.has(ch)) && pairs.size===4,
-        '身体开局四个不同单字与四组不同选项 '+mask);
-      const fifth = page.plan(learner,skill);
-      ok(mask===15 ? fifth.level===2 && fifth.purpose==='challenge' : fifth.level===1,
-        '身体开局四题全对才在第五题挑战双字词 '+mask);
+      ok(answers.size===6 && [...'口手耳足脚牙'].every(ch=>answers.has(ch)) && pairs.size>=4,
+        '身体开局六个不同单字与四组不同选项 '+mask);
+      const seventh = page.plan(learner,skill);
+      ok(mask===63 ? seventh.level===2 && seventh.purpose==='challenge' : seventh.level===1,
+        '身体开局六题全对才在第七题挑战双字词 '+mask);
     }
   }
   // D4 语文：两项等长、避开冲突表；全主题 −1 档取入门单字；单主题只取本主题。

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({});
-for (const file of ['shared/exercise-batch','shared/prepositions','shared/game-difficulty','shared/game-math',
+for (const file of ['shared/exercise-batch','shared/prepositions','shared/guard-chinese','shared/game-difficulty','shared/game-math','shared/practice-bank','shared/guard-review',
   'shared/adaptive-practice','cells/starGuard/flight','cells/starGuard/english','cells/starGuard/chinese',
   'cells/starGuard/qaAudio','cells/starGuard/qa','cells/starGuard/questions']) {
   vm.runInContext(fs.readFileSync(__dirname + '/../' + file + '.js','utf8'),context,{filename:file});

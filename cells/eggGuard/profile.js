@@ -56,6 +56,11 @@ const EggGuardProfile = (() => {
       state.gap = null;
       state.pending = state.pending.filter(entry => !entry.trial && entry.kind !== 'verify');
     }
+    if (name.startsWith('zh.') && Array.isArray(raw.extraPassed)) {
+      const topic = name === 'zh.all' ? '' : name.slice(3);
+      state.extraPassed = PracticeBank.chinesePoolFor(topic).filter(item => item.extra)
+        .map(item => PracticeBank.chineseKey(item.topic, item.answer)).filter(key => raw.extraPassed.includes(key));
+    }
     const pool = AdaptivePractice.smallPool(name, state.level);
     if (pool) {
       state.upgraded = false;

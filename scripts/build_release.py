@@ -128,7 +128,7 @@ def validate_guard_audio(site):
         return json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(data)[0]
     examples = table("voice.js", "guardChineseExamples")
     characters = set()
-    topics = (base / "chinese.js").read_text(encoding="utf-8").split("const guardChineseTopics = {", 1)[1].split("};", 1)[0]
+    topics = (site / "shared/guard-chinese.js").read_text(encoding="utf-8").split("const guardChineseTopics = {", 1)[1].split("};", 1)[0]
     for line in re.findall(r":'([^']+)'", topics):
         characters.update(w for w in re.findall("[一-龥]+", line) if len(w) == 1)
     if not characters or set(examples) != characters:

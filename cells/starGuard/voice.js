@@ -47,7 +47,19 @@ const guardChineseExamples = {
   "车": {"word": "汽车", "ms": 1872, "sha256": "c8bae0df108bb56f22592c9d6b514b41cd8c1d7521d24109c958e383da1d8d0b"},
   "船": {"word": "轮船", "ms": 1872, "sha256": "b3d80253e1a1f7b46d39734fda1ac0136d50c28cfef9afe6ebd9ea1da0677858"},
   "路": {"word": "马路", "ms": 1872, "sha256": "26872dc3d63aa9204281486c494102b9d813bed48742f3fec5a8039bc532a8f1"},
-  "锚": {"word": "船锚", "ms": 1872, "sha256": "c8536581dacff7399c7a97aa127959230301b8b0e36946ac5ae4db4f47e9d71a"}
+  "锚": {"word": "船锚", "ms": 1872, "sha256": "c8536581dacff7399c7a97aa127959230301b8b0e36946ac5ae4db4f47e9d71a"},
+  "云": {"word": "白云", "ms": 1872, "sha256": "235b26492fadd7bcc65ea63583fb728202e39962ee3323e691971d8fa64242c6"},
+  "星": {"word": "星星", "ms": 1872, "sha256": "5f822144dbd3503c8c3076499630b67ddf399330b490797ce04c0ca02fe1c0c0"},
+  "羊": {"word": "绵羊", "ms": 1872, "sha256": "6169b91613e221b2ac5867c6e9bfe832317894b70590ad34e4b4bf46efb9421b"},
+  "鸭": {"word": "小鸭", "ms": 1872, "sha256": "684be2f36b45fe4079fbb381569aa8539800f82e824ddb727e9428474d6283c5"},
+  "脚": {"word": "小脚", "ms": 1872, "sha256": "39f7c5a68c7e8fc14f007fb5a7cfe5ab8283c34f092584847a99e60e24e91476"},
+  "牙": {"word": "牙齿", "ms": 1896, "sha256": "a8278796969730c096c65cc6878202ef0c36817c5f98c88cf9010330c6e9dde3"},
+  "竹": {"word": "竹子", "ms": 1872, "sha256": "20c0e399be04d53f21c57a11ff3a863301abc0e27ae5d1ed1229945894aee436"},
+  "日": {"word": "日出", "ms": 1872, "sha256": "aa4b4bc016eb9810312544d55e00042dfed31e9b266269ba6d16fb408d1dc8b5"},
+  "门": {"word": "大门", "ms": 1872, "sha256": "3b0b66cccd390efcc3f95e2224d1018d371f3c7419d6e8e2b235db599b999b59"},
+  "石": {"word": "石头", "ms": 1872, "sha256": "858c2996bcbf1f4c1372c1a364d7d3bf117ba6e92c415a00b006b32dab195a6a"},
+  "田": {"word": "田地", "ms": 1872, "sha256": "c6dc649470f18cf4e7fc41b17049a86ae5e4995f4f2c24a7735c7eb0b09fa3cf"},
+  "木": {"word": "木头", "ms": 1872, "sha256": "4441fe861a0026fc859f09a9e1639545e7f92cbbbde97fd822f4501c810a68c8"}
 };
 
 // 与 scripts/speech_assets.py 的路径契约一致，路径相对 main.html。

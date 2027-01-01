@@ -132,7 +132,7 @@ const guardDecks = (() => {
       }
     };
   }
-  // 每局重建两种运算的窗口，只从原有复习队列导入错题，不共享两款游戏的存档。
+  // 每局重建两种运算的窗口，只导入共享错题，不导入另一款游戏的档位。
   function math({double = false, review = []} = {}) {
     const profile = {skills:{}};
     const recent = {'math.add':[], 'math.sub':[]};
@@ -190,7 +190,7 @@ const guardDecks = (() => {
   // 跨科混合只使用这两种英语题，英语综合随机抽取全部三种。
   const wordLessons = [
     {id:'meaning', name:'单词含义', create:guardMeaningDeck(words)},
-    {id:'spelling', name:'单词拼写', create:({win,review = []}) => guardSpellingPractice(spellingWords,win,review)}
+    {id:'spelling', name:'单词拼写', create:({win,review = [],spellingErrors}) => guardSpellingPractice(spellingWords,win,review,spellingErrors)}
   ];
   const englishLessons = [...wordLessons,
     {id:'qa',name:'问答',create:({review}) => guardQaDeck(words,review)}

@@ -261,7 +261,9 @@ const EggGuardDeck = (() => {
 
     /* ---------- 英语问答 ---------- */
     function qaCard(task) {
-      const rows = Bank.qaRowsFor(task.skill, task.level);
+      const extra = task.reason === 'review' && task.level === 1 && GuardReviewStore.reviewOnly(task.key);
+      const rows = extra ? Bank.qaRows.filter(row => Bank.qaKey(row[0]) === task.key)
+        : Bank.qaRowsFor(task.skill, task.level);
       const fallback = rows.length ? rows : Bank.qaRowsFor(task.skill, 0);
       let row = null;
       if (task.key && task.key.startsWith('en.qa/')) row = fallback.find(item => item[0] === task.key.slice('en.qa/'.length)) || null;

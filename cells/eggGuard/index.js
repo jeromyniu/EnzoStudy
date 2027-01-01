@@ -33,6 +33,7 @@ cells.eggGuard = {
     try { storage = win.localStorage; } catch { storage = null; }
     const loaded = EggGuardProfile.load(storage);
     const profile = loaded.profile;
+    const sharedReview = GuardReviewStore.open(win);
     let readOnly = loaded.readOnly;
     // 坏字段已局部回退并清洗，仍可继续写盘；只有遇到未知新版本才只读保留。
     let memoryOnly = readOnly;
@@ -320,7 +321,7 @@ cells.eggGuard = {
         battle: EggGuardBattle.initial({durationMs: DURATION, travelMs: replay.eggMs(replayLevel)}),
         clock: {origin: performance.now(), pausedAt: null, pauseGameMs: 0},
         deck, schedule: deck.createSchedule(profile.settings, profile),
-        current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
+        reviewStarted: new Set(), current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
         read: null, readToken: 0, readInterrupted: false,
         fx: {swap: false, hitAt: null, hitStar: false, shieldAt: null},
         report: {rows: {}, independent: 0, starWins: 0, waveDowns: 0}
@@ -353,6 +354,14 @@ cells.eggGuard = {
       pump([{type: 'questionChange', qid: null}]);
       if (session !== s || s.phase !== 'playing' || s.battle.phase !== 'playing') return;
       const skill = s.schedule.next();
+      if (skill === 'en.spelling') sharedReview.syncSpelling(profile.spelling);
+      else {
+        const state = AdaptivePractice.skillState(profile, skill);
+        sharedReview.syncEgg(skill, state);
+        // 每种能力首次出现时可用一次复习位，调度器继续检查档位和待办。
+        if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
+        s.reviewStarted.add(skill);
+      }
       const task = s.deck.plan(profile, skill);
       const card = s.deck.draw(task, profile);
       card.qid = 'r' + s.runId + '-' + (++s.qSeq);
@@ -454,7 +463,8 @@ cells.eggGuard = {
         icon.className = 'egg-bigicon';
         icon.setAttribute('role', 'img');
         icon.setAttribute('aria-label', describeCard(card));
-        icon.textContent = card.prompt.icon;
+        if (card.answer === '田') icon.innerHTML = guardIllustration(card.answer);
+        else icon.textContent = card.prompt.icon;
         el.prompt.replaceChildren(icon);
       }
     }
@@ -569,6 +579,8 @@ cells.eggGuard = {
       if (bonus) s.report.starWins += 1;
       s.deck.noteReview(profile, cur.task, cur.card.key);
       AdaptivePractice.record(profile, cur.skill, cur.task, {type: 'first', first, key: cur.card.key});
+      sharedReview.record(cur.card.key, first === 'independent',
+        a.spellingErrorAt >= 0 ? a.spellingErrorAt : cur.card.holes?.[0], cur.card.holes);
       reportFirst(cur.skill, cur.task.purpose, first);
       save();
     }

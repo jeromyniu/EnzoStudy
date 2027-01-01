@@ -100,13 +100,16 @@ const AdaptivePractice = (() => {
     const keys = [];
     for (const [key, stage] of keyLevels(skill)) {
       if (stage === level) keys.push(key);
-      if (keys.length >= WINDOW) return null;
+      // 语文单主题最多六个单字，保持逐字过关；全主题仍用五题窗口。
+      if (keys.length > (skill.startsWith('zh.') ? 6 : WINDOW - 1)) return null;
     }
     return keys.length ? keys : null;
   }
 
   function reviewLevel(skill, level, key) {
     if (skill === 'en.spelling') return null;
+    // 只在已进入进阶档的问答复习位接收星球独有的进阶题，不扩大常规题池。
+    if (skill.startsWith('en.qa.') && level === 1 && GuardReviewStore.reviewOnly(key)) return 1;
     const min = keyLevels(skill).get(key);
     if (min == null || min > level) return null;
     return skill === 'en.meaning' ? level : min;
@@ -150,6 +153,21 @@ const AdaptivePractice = (() => {
         if (!canDraw(candidate)) continue;
         state.reviewSlot -= 1;
         return {...candidate, skill, entryId: 'review', reservedReview: true};
+      }
+    }
+
+    // 旧存档可能已到词语档。借用空闲复习位，错题优先，不改变当前档位。
+    if (skill.startsWith('zh.') && state.level >= 2 && state.reviewSlot > 0) {
+      const missing = [...keyLevels(skill)].filter(([key, stage]) =>
+        stage === 1 && Bank().isExtraChineseKey(key) &&
+        !state.extraPassed?.includes(key) && !options.avoidKeys?.includes(key) && !state.wrong[key]);
+      if (missing.length) {
+        const [key, level] = Bank().pick(missing, rng);
+        const candidate = {purpose:'support', reason:'character', key, level};
+        if (canDraw(candidate)) {
+          state.reviewSlot -= 1;
+          return {...candidate, skill, entryId:'review', reservedReview:true};
+        }
       }
     }
 
@@ -201,6 +219,12 @@ const AdaptivePractice = (() => {
     const independent = first === 'independent';
     if (first === 'difficult' && skill !== 'en.spelling') recordWrong(state, key);
     if (independent) clearWrong(state, key);
+    if (skill.startsWith('zh.') && key && Bank().isExtraChineseKey(key)) {
+      const passed = new Set(state.extraPassed);
+      if (independent) passed.add(key);
+      else passed.delete(key);
+      state.extraPassed = [...passed];
+    }
     // 口算的降难只影响新题选择。预订、中止和原题订正均不消耗练习机会。
     if (isMath(skill)) {
       if (!independent) state.easyLeft = Math.max(math.errorEasy, state.easyLeft || 0);

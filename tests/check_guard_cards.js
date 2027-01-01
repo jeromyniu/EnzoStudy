@@ -1,9 +1,10 @@
 // Run the actual exercise factories without a browser or saved progress.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
+const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','guard-chinese','game-math','practice-bank','guard-review'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice-assets','voice','english','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice-assets','voice','english','guard-chinese','game-math','practice-bank','guard-review','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
+const sharedReview = vm.runInContext('GuardReviewStore',ctx);
 const expected = process.argv.includes('--stdin')
   ? JSON.parse(fs.readFileSync(0,'utf8'))
   : JSON.parse(require('node:child_process').execFileSync(process.env.PYTHON || 'python3',
@@ -11,7 +12,7 @@ const expected = process.argv.includes('--stdin')
       {cwd:__dirname+'/../scripts',encoding:'utf8'}));
 assert.ok(Array.isArray(expected) && expected.length,'empty catalog');
 const examples = vm.runInContext('guardChineseExamples',ctx);
-assert.equal(Object.keys(examples).length,48);
+assert.equal(Object.keys(examples).length,60);
 for (const [lang,word] of expected) {
   if (lang !== 'zh-CN') continue;
   if (word.length !== 1) { assert.equal(examples[word],undefined); continue; }
@@ -19,6 +20,27 @@ for (const [lang,word] of expected) {
   assert.ok(example.includes(word) && example.length === 2);
   assert.equal(ctx.guardVoicePath(lang,word+'，'+example+'。'),
     'cells/starGuard/audio/examples/'+word.codePointAt(0).toString(16)+'.mp3');
+}
+const pool = vm.runInContext('guardChinesePool',ctx);
+assert.equal(pool.length,156);
+assert.equal(new Set(pool.flatMap(w=>[...w.answer])).size,159);
+const oldLevels = Object.fromEntries(pool.filter(w=>!w.extra).map(w=>[w.answer,2]));
+const returning = {localStorage:{getItem:()=>JSON.stringify(oldLevels), setItem(){}}};
+const oldDraw = decks[2].create({win:returning,topic:'身边动物'});
+const batch = Array.from({length:6},()=>oldDraw()[0]);
+assert.ok(batch.some(c=>c.solution==='羊') && batch.some(c=>c.solution.length===2));
+for(const word of pool.filter(w=>w.extra)){
+  const levels={...oldLevels};
+  const win={localStorage:{getItem:()=>JSON.stringify(levels),setItem:(_,json)=>Object.assign(levels,JSON.parse(json))}};
+  const review=['识字/'+word.answer];
+  for(const clean of [false,true,true,true]){
+    const [card]=decks[2].create({topic:word.topic,win,review})();
+    assert.equal(card.solution,word.answer);
+    assert.equal(card.symbols.length,levels[word.answer]===2 ? 4 : 2);
+    assert.equal(card.illustrated,word.answer==='田'||levels[word.answer]===2);
+    assert.ok(!card.reportPrompt.includes(word.answer));
+    card.settle(clean);
+  }
 }
 const clips = vm.runInContext('guardQaAudio',ctx);
 const sentences = new Set();
@@ -28,6 +50,7 @@ const drawQa = decks[1].create({focus});
 const allQa = Array.from({length:214},() => drawQa()[0]);
 for (const card of allQa) {
   assert.equal(card.kind,'问答');
+  assert.equal(sharedReview.keyFor(card.prompt),'en.qa/'+card.id);
   assert.ok(!ids.has(card.id) && !prompts.has(card.prompt),card.id);
   ids.add(card.id);
   prompts.add(card.prompt);
@@ -156,6 +179,7 @@ for (const focus of ['meaning','spelling','zh']) {
         assert.equal(card.kind,focus==='meaning'?'单词含义':'拼写');
         assert.equal(word,focus==='meaning'?card.prompt:card.solution,'题卡与朗读词不一致');
       }
+      if (!zh) assert.equal(sharedReview.keyFor(card.prompt),'en.'+focus+'/'+word);
       const path = ctx.guardVoicePath(zh?'zh-CN':'en-US',word);
       assert.ok(all.has(path),focus+' unexpected '+word);
       missing.delete(path);

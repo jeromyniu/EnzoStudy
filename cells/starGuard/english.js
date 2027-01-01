@@ -1,5 +1,5 @@
 // 优先出不同长度的新词，未掌握的词按上次作答顺序轮换。存档只记录已结算的状态，未答完就离开不降级。
-function guardSpellingPractice(words, win, review) {
+function guardSpellingPractice(words, win, review, spellingErrors) {
   // level 表示已通过的补空等级，等于词长时已完成全拼。
   const key = 'star-guard-spelling-v2';
   const pool = shuffleExerciseItems(words.slice());
@@ -19,6 +19,12 @@ function guardSpellingPractice(words, win, review) {
       states.set(state.name, state);
     }
   } catch {}
+  if (spellingErrors) {
+    // 同步错位，不复制另一款游戏的补空等级、连对次数和复习间隔。
+    for (const state of states.values()) state.error = spellingErrors.get(state.name) ?? -1;
+    for (const [name,error] of spellingErrors) if (byName.has(name) && !states.has(name))
+      states.set(name,{name,level:0,clean:0,error});
+  }
   const promptFor = ([,icon,zh]) => '拼写 ' + icon + ' ' + zh;
   const active = [], repairs = [];
   let turn = 0;
@@ -82,7 +88,7 @@ function guardSpellingPractice(words, win, review) {
         if (!hit || error >= 0) {
           state.clean = 0;
           state.error = error >= 0 ? error : holes[input.length];
-          state.level = Math.max(0,level - 1 - (hit ? 0 : 1));
+          if (!repair) state.level = Math.max(0,level - 1 - (hit ? 0 : 1));
         } else if (repair) {
           state.error = -1;
         } else if (count === name.length) {

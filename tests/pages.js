@@ -4307,6 +4307,10 @@ async function testPages() {
     check(el('report').hidden, '新一局隐藏旧报告');
     check(el('prompt').textContent === retryWord, '拼写开局复习错题');
     leaveBattle();
+    // 切换到独立的全拼样本，先完成上一用例的共享错位。
+    const sharedSpelling = GuardReviewStore.open(window);
+    for (const [name,index] of sharedSpelling.spellingErrors())
+      sharedSpelling.record('en.spelling/' + name,true,null,[index]);
     localStorage.removeItem(v2);
     seedApple();
     el('start').click();
@@ -4408,6 +4412,12 @@ async function testPages() {
       d.tick(2000);
       check(d.state==='0,0,1','提前命中不被迟到的演示回调放行');
       d.turn.close();
+    }
+    // 本用例固定首题为运动演示，先清掉前面守蛋局随机留下的问答错题。
+    const sharedQa = GuardReviewStore.open(window);
+    for (const [prompt] of sharedQa.starQueue()) {
+      const key = GuardReviewStore.keyFor(prompt);
+      if (key.startsWith('en.qa/')) sharedQa.record(key,true);
     }
     game.querySelector('[data-focus="qa"]').click();
     await withGuardAudio(async clips => {
@@ -4539,7 +4549,7 @@ async function testPages() {
     leaveBattle();
     {
       const chinese = guardDecks.find(deck => deck.topics);
-      const answers = new Map();
+      const answers = new Map(), reviewKeys = new Set();
       const easy = chinese.create({});
       for (let i = 0; i < 30; i++) {
         const [card] = easy();
@@ -4559,12 +4569,13 @@ async function testPages() {
             !guardChineseConflicts.some(pair => pair.includes(item.solution) && pair.every(w => item.symbols.includes(w))) &&
             item.symbols.filter(w => item.judge(w) === 'hit').length === 1, '语文选项等长、分级且答案唯一');
           progress.set(item.solution,count+1);
-          answers.set(item.prompt,item.solution);
+          answers.set(item.reportPrompt,item.solution);
+          reviewKeys.add(item.prompt);
           item.settle(true);
         }
-        check(progress.size === 12,'主题内单字和双字词均可抽到');
+        check(progress.size === guardChineseTopics[topic].split(' ').filter(token=>token!=='|').length,'主题内单字和双字词均可抽到');
       }
-      check(answers.size === 144,'字词复习标识不能冲突');
+      check(reviewKeys.size === 156,'字词复习标识不能冲突');
       el('decks').children[2].click();
       check(!el('chineseOptions').hidden && el('englishOptions').hidden && el('mathOptions').hidden,'语文独立选题');
       el('topic').value = '身边动物';
