@@ -1,8 +1,8 @@
 // Run the actual exercise factories without a browser or saved progress.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
+const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning','guard-qa'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice-assets','voice','english','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice-assets','voice','english','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning','guard-qa','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
 const sharedReview = vm.runInContext('GuardReviewStore',ctx);
 const expected = process.argv.includes('--stdin')
@@ -49,8 +49,12 @@ const clips = vm.runInContext('guardQaAudio',ctx);
 const sentences = new Set();
 const ids = new Set(), prompts = new Set();
 const focus = 'qa';
-const drawQa = decks[1].create({focus});
-const allQa = Array.from({length:214},() => drawQa()[0]);
+const allQa = vm.runInContext('guardQaRows.map(row=>guardQaView(GuardQa.cardFor(row)))',ctx);
+assert.equal(allQa.length,214);
+function firstRound(review) {
+  const draw=decks[1].create({focus,review});
+  return Array.from({length:12},()=>draw()[0]);
+}
 for (const card of allQa) {
   assert.equal(card.kind,'问答');
   assert.equal(sharedReview.keyFor(card.prompt),'en.qa/'+card.id);
@@ -67,7 +71,7 @@ for (const card of allQa) {
   sentences.add(card.speech);
   sentences.add(card.solution);
 }
-assert.notEqual(drawQa()[0].prompt,allQa.at(-1).prompt);
+
 assert.equal(allQa.filter(card=>card.id.startsWith('adv')).length,48);
 const nouns = allQa.filter(card => card.id.startsWith('noun'));
 assert.equal(nouns.length,32);
@@ -91,7 +95,7 @@ for (const card of nouns) {
   if (n > 1) pluralWords.add(word);
 }
 assert.deepEqual(pluralWords,new Set(forms.keys()));
-assert.equal(decks[1].create({focus,review:[nouns[0].prompt]})()[0].id,nouns[0].id);
+assert.equal(firstRound([nouns[0].prompt]).find(c=>c.skill==='en.qa.noun').id,nouns[0].id);
 const special = allQa.filter(card => card.id.startsWith('form'));
 assert.equal(special.length,26);
 const agreement = special.filter(card => card.speech.endsWith('Is or are?'));
@@ -124,13 +128,13 @@ for (const card of prep) {
   assert.notEqual(pair[0].prep,pair[1].prep);
   assert.notEqual(pair[0].correctKey,pair[1].correctKey);
 }
-assert.equal(decks[1].create({focus,review:[prep[1].prompt]})()[0].id,prep[1].id);
+assert.equal(firstRound([prep[1].prompt]).find(c=>c.skill==='en.qa.prep').id,prep[1].id);
 const oldKeys = ['听问答 advStory03 · 1 × duck duck fish · One duck leaves. How many animals now?',
                  '听问答 num01 · 3 × fish · How many fish do you see?'];
-const priority = decks[1].create({focus,review:['apple',...oldKeys]});
-assert.equal(priority()[0].prompt,oldKeys[0]);
-priority(); priority();
-assert.equal(priority()[0].prompt,oldKeys[1]);
+const priority = firstRound(['apple',...oldKeys]);
+assert.equal(new Set(priority.map(c=>c.skill)).size,12);
+assert.ok(priority.every(c=>c.level===0));
+assert.equal(priority.find(c=>c.skill==='en.qa.num').prompt,oldKeys[1]);
 console.log(focus,allQa.length);
 assert.equal(ids.size,vm.runInContext('guardQaRows.length',ctx));
 assert.equal(sentences.size,clips.length);
@@ -149,7 +153,7 @@ const combined = decks[1].create({focus:'all',review:oldKeys,
 const counts = {'单词含义':0,'拼写':0,'问答':0};
 const kinds = [];
 const seenQa = new Set();
-for (let i=0; i<642; i++) {
+for (let i=0; i<3600; i++) {
   const batch = combined();
   assert.equal(batch.length,1);
   const [card] = batch;
@@ -158,12 +162,12 @@ for (let i=0; i<642; i++) {
   assert.ok(Math.max(...Object.values(counts))-Math.min(...Object.values(counts)) <= 2);
   if (i%6 === 5) assert.ok(Object.values(counts).every(n=>n===(i+1)/3));
   if (i>=2) assert.ok(new Set(kinds.slice(-3)).size>1);
-  if (card.qa) seenQa.add(card.id);
+  if (card.qa) { seenQa.add(card.id); card.settle(true); }
   if (card.holes) card.complete(true,card.holes.map(j=>card.solution[j]).join(''));
 }
 assert.equal(seenQa.size,214);
 assert.equal(kinds[0],kinds[1]);
-assert.equal(group,107);
+assert.equal(group,600);
 ctx.shuffleExerciseItems = originalShuffle;
 console.log('English mix',counts);
 for (const focus of ['meaning','spelling','zh']) {

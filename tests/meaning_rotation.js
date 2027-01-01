@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const ctx=vm.createContext({console,shuffleExerciseItems:items=>items});
 for (const name of ['shared/game-difficulty','shared/game-math','shared/generated/zh-bank','shared/guard-chinese',
   'shared/literacy-session','shared/generated/policy-config','shared/literacy-policy','shared/generated/en-words','shared/generated/en-qa',
-  'shared/practice-bank','shared/guard-review','shared/adaptive-practice','shared/guard-literacy','shared/guard-meaning',
+  'shared/practice-bank','shared/guard-review','shared/adaptive-practice','shared/guard-literacy','shared/guard-meaning','shared/guard-qa',
   'shared/guard-progress','cells/starGuard/english','cells/starGuard/chinese','cells/starGuard/qaAudio',
   'shared/prepositions','cells/starGuard/qa','cells/starGuard/questions','cells/eggGuard/deck','cells/eggGuard/profile']) {
   const source=name.endsWith('en-words') && process.argv.includes('--stdin') ? fs.readFileSync(0,'utf8') :

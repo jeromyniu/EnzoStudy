@@ -36,6 +36,7 @@ const EggGuardProfile = (() => {
       if (typeof topic === 'string' && (topic === '' || Object.prototype.hasOwnProperty.call(PracticeBank.chineseTopics, topic))) base.settings.topic = topic; else recovered = true;
     }
     base.chinese = GuardLiteracy.restore(raw.chinese);
+    if (raw.qaRotation) base.qaRotation=GuardQa.restore(raw.qaRotation);
     if (raw.skills && typeof raw.skills === 'object') {
       for (const [name, value] of Object.entries(raw.skills)) {
         if (!validSkillName(name)) { recovered = true; continue; }

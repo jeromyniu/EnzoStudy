@@ -157,8 +157,6 @@ const AdaptivePractice = (() => {
 
   function reviewLevel(skill, level, key) {
     if (skill === 'en.spelling') return null;
-    // 只在已进入进阶档的问答复习位接收星球独有的进阶题，不扩大常规题池。
-    if (skill.startsWith('en.qa.') && level === 1 && GuardReviewStore.reviewOnly(key)) return 1;
     const min = keyLevels(skill).get(key);
     if (min == null || min > level) return null;
     return skill === 'en.meaning' ? level : min;
@@ -181,7 +179,7 @@ const AdaptivePractice = (() => {
     // 先看显式待办。低优先级任务顺延，高优先级先出。
     const order = state.pending.slice().sort((a, b) => (PRIORITY[a.kind] - PRIORITY[b.kind]) || (a.id - b.id));
     for (const entry of order) {
-      if (skill==='en.meaning' && entry.key &&
+      if ((skill==='en.meaning' || skill.startsWith('en.qa.')) && entry.key &&
           (options.avoidKeys?.includes(entry.key) || (entry.kind==='review' && !state.wrong[entry.key]))) continue;
       if (entry.active || (easing && entry.kind === 'review')) continue;
       if (entry.kind === 'review' && (reviewLevel(skill, state.level, entry.key) == null ||
@@ -463,6 +461,10 @@ const AdaptivePractice = (() => {
     let dropped = false;
     let kept = false;
     if (Number.isInteger(raw.level) && raw.level >= -1 && raw.level <= 4) { state.level = raw.level; kept = true; } else dropped = true;
+    if (name.startsWith('en.qa.') && (state.level<0 || state.level>maxLevel(name))) {
+      state.level=0;
+      dropped=true;
+    }
     const bodyUpgrade = name.startsWith('zh.') && guardChineseTopics[name.slice(3)]==='t003' && state.level===0;
     if (name.startsWith('zh.') && !stages(name).includes(state.level) && !bodyUpgrade) {
       state.level = initialLevel(name);
@@ -523,6 +525,8 @@ const AdaptivePractice = (() => {
         const weight = Number.isInteger(value.weight) ? Math.max(0, Math.min(MAX_WEIGHT, value.weight)) : 1;
         const seq = Number.isInteger(value.seq) ? value.seq : 0;
         result[key] = {weight, seq:name==='en.meaning' ? Math.max(0,seq) : seq};
+        if (name.startsWith('en.qa.') && Number.isSafeInteger(value.reviews) && value.reviews>0)
+          result[key].reviews=value.reviews;
       }
       return result;
     }

@@ -80,7 +80,7 @@ const guardDecks = (() => {
     {id:'spelling', name:'单词拼写', create:({win,review = [],spellingErrors}) => guardSpellingPractice(spellingWords,win,review,spellingErrors)}
   ];
   const englishLessons = [...wordLessons,
-    {id:'qa',name:'问答',create:({review}) => guardQaDeck(words,review)}
+    {id:'qa',name:'问答',create:guardQaDeck}
   ];
   function english(settings = {}) {
     const lesson = englishLessons.find(item => item.id === settings.focus);

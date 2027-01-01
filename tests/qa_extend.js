@@ -10,7 +10,7 @@ load('shared/exercise-batch.js');
 for (const file of files) load('shared/'+file);
 for (const file of ['starGuard/qa','eggGuard/deck','eggGuard/profile']) load('cells/'+file+'.js');
 const [bank,star,egg,profile] = vm.runInContext(
-  '[PracticeBank,guardQaDeck(PracticeBank.words),EggGuardDeck.create({rng:()=>0.5}),EggGuardProfile.defaults()]',ctx);
+  '[PracticeBank,guardQaDeck(),EggGuardDeck.create({rng:()=>0.5}),EggGuardProfile.defaults()]',ctx);
 assert.equal(bank.spellingWords.length,350);
 const stars = Array.from(bank.qaRows,()=>star()[0]);
 const skill = 'en.qa.obj';

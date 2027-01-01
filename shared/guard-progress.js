@@ -2,7 +2,7 @@
 const GuardProgress = (() => {
   const STAR='star-guard-chinese-v1', EGG='egg-guard-progress-v1', REVIEW='guard-shared-review-v1';
   const snapshot='guard-progress-v2', marker='guard-progress-active';
-  const slots=new Map([[STAR,'star'],['star-guard-meaning-v1','starMeaning'],[EGG,'egg'],[REVIEW,'review']]);
+  const slots=new Map([[STAR,'star'],['star-guard-meaning-v1','starMeaning'],['star-guard-qa-v1','starQa'],[EGG,'egg'],[REVIEW,'review']]);
   const sessions=new WeakMap();
   const legacy=GuardZhData.legacy;
   const current=Object.fromEntries(GuardZhData.topics.map(t=>[t.id,t.name]));
@@ -126,16 +126,22 @@ const GuardProgress = (() => {
           records[slot]=convert(slot,input,'legacy',unresolved);
         }
         data={version:2,records};
+      }
+      const qa=data.records.starQa;
+      const object=v=>v && typeof v==='object' && !Array.isArray(v);
+      if (qa!=null && (!object(qa) || !object(qa.skills) || !object(qa.qaRotation))) {
+        data.records.starQa=null;
+        degrade(Error('星球问答进度格式异常'));
+      } else if (!validMeaning(data.records.starMeaning)) {
+        data.records.starMeaning=null;
+        degrade(Error('星球词义进度格式异常'));
+      } else writable=true;
+      if (writable && !active) {
         raw=JSON.stringify(data);
         storage.setItem(snapshot,raw);
         if (storage.getItem(snapshot)!==raw) throw Error('迁移回读失败');
         storage.setItem(marker,'2');
         active=true;
-      }
-      if (validMeaning(data.records.starMeaning)) writable=true;
-      else {
-        data.records.starMeaning=null;
-        degrade(Error('星球词义进度格式异常'));
       }
     } catch (error) {
       degrade(error);

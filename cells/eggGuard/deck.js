@@ -3,25 +3,6 @@ const EggGuardDeck = (() => {
   'use strict';
   const Bank = PracticeBank;
 
-  const COLOR_WORDS = {red: '🔴', blue: '🔵', green: '🟢'};
-
-  function qaVisual([id, picture, count]) {
-    if (picture.startsWith('@')) return {type: 'icons', icons: Array(count).fill(picture.slice(1))};
-    if (id.startsWith('prep')) {
-      if (!Object.hasOwn(guardPrepScenes, picture)) throw new Error('未知介词场景 ' + picture);
-      return {type: 'scene', key: picture};
-    }
-    if (id.startsWith('pos')) return {type: 'position', where: picture};
-    if (id.startsWith('col')) return {type: 'color', dots: [COLOR_WORDS[picture]]};
-    // 第三列是整组的重复次数。顺序题和条件计数题保留组内顺序与重复项。
-    const group = picture.split(' ').map(name => {
-      const icon = Bank.wordMap.get(name)?.[1];
-      if (!icon) throw new Error(id + ' 缺少题图 ' + name);
-      return icon;
-    });
-    return {type: 'icons', icons: Array.from({length: count}, () => group).flat()};
-  }
-
   // 只在本页跨局复用，不把抽题顺序写进学习存档。
   function createHistory() {
     return {rounds: new Map(), recent: new Map(), reviewCounts: new WeakMap(), units: new Map()};
@@ -67,18 +48,19 @@ const EggGuardDeck = (() => {
     }
     const policyId=scenario ? GuardScenario.resolve({subject:'zh',scenario}) : 'default';
     const literacy = GuardLiteracy.create({rng, policyId, policies, reviewCounts, avoidList, noteKey, pickRound});
+    const qa = GuardQa.create(rng);
     let meaning;
     function meaningEngine() {
       return meaning ||= GuardMeaning.create(meaningScenario || 'meaning',rng,reviewCounts);
     }
     function plan(profile, skill) {
+      if (skill.startsWith('en.qa.')) return qa.plan(profile,skill);
       if (skill==='en.meaning') return meaningEngine().plan(profile);
       if (skill.startsWith('zh.')) return literacy.plan(profile,skill);
       // 小池先看完本轮，再复习近期错题。
       const level = AdaptivePractice.skillState(profile, skill).level;
       const pool = AdaptivePractice.smallPool(skill, level);
       const avoidKeys = avoidList(skill).slice(-Math.max(1, (pool?.length || 0) - 1));
-      if (skill.startsWith('en.qa.')) avoidKeys.push(...avoidList('qa').slice(-1));
       return AdaptivePractice.plan(profile, skill, rng, {avoidKeys, reviewCounts});
     }
     function noteReview(profile, task, key) {
@@ -88,6 +70,7 @@ const EggGuardDeck = (() => {
     }
 
     function recordFirst(profile, task, card, first) {
+      if (card.kind==='qa') return qa.recordFirst(profile,task,card,first);
       if (card.kind==='meaning') return meaningEngine().recordFirst(profile,task,card,first);
       if (card.kind === 'chinese') return literacy.recordFirst(profile,task,card,first === 'independent');
       noteReview(profile,task,card.key);
@@ -225,64 +208,6 @@ const EggGuardDeck = (() => {
       }
     }
 
-    /* ---------- 英语问答 ---------- */
-    function qaCard(task) {
-      const extra = task.reason === 'review' && task.level === 1 && GuardReviewStore.reviewOnly(task.key);
-      const rows = extra ? Bank.qaRows.filter(row => Bank.qaKey(row[0]) === task.key)
-        : Bank.qaRowsFor(task.skill, task.level);
-      const fallback = rows.length ? rows : Bank.qaRowsFor(task.skill, 0);
-      let row = null;
-      if (task.key && task.key.startsWith('en.qa/')) row = fallback.find(item => item[0] === task.key.slice('en.qa/'.length)) || null;
-      // pos 与 prep 的进阶题共用 advOrder，按实际题池共用一轮。
-      const poolId = 'qa:' + fallback[0][0];
-      if (!row) row = pickRound(poolId, fallback, item => Bank.qaKey(item[0]), poolId);
-      noteKey(poolId, Bank.qaKey(row[0]));
-      const correct = row[4];
-      const wrong = row[5];
-      const noun = row[0].startsWith('noun');
-      const form = row[0].startsWith('form') || row[0].startsWith('same');
-      const agreement = form && row[3].endsWith('Is or are?');
-      // 选项只给英文短答文本：不附带色块、题图或动物图标，避免直接照抄题干图景。
-      const options = Bank.shuffle([correct, wrong], rng).map(value => ({value, label: value}));
-      return base(task, {
-        kind: 'qa', key: Bank.qaKey(row[0]),
-        prompt: row[3], speech: {text: row[3], lang: 'en-US', rate: 0.85},
-        visual: qaVisual(row), options, answer: correct,
-        instruction: agreement ? '选 is 或 are' : form ? '听问题，选词形' : noun ? '看数量，选词形' : '听问题，选答案',
-        hint: {
-          text: form ? formHint(row) : noun ? nounHint(row) : `再听一遍问题，注意关键词「${keyWord(row[3])}」`,
-          speech: row[3], lang: 'en-US', highlight: true, picture: '🔎'
-        },
-        solution: row[6],
-        explain: row[6] + ' 答案：' + correct
-      });
-    }
-    function formHint([id,,, question, answer]) {
-      if (id.startsWith('same')) {
-        if (answer === 'yuan') return '人民币的单位，数量变了，写法不变';
-        if (question.startsWith('People')) return '表示这些国家的人，词尾不用加 s';
-        return '名词写法不变，看开头是 one 还是 two';
-      }
-      if (question.startsWith('This pair of')) return '看 this pair，说的是一对或一件';
-      if (question.endsWith('Is or are?')) return '这里的名词按复数用';
-      if (answer === 'pence') return '问的是总金额，想想便士的复数';
-      return '现在有两个，想想这个词特殊的复数形式';
-    }
-    function nounHint([, word, count,, answer]) {
-      if (count === 1) return '只有一个，选单数形式';
-      if (word === answer) return '这种动物有好几只，名字也不变';
-      if (answer === word + 's') return '有好几个，给单词加 s';
-      if (answer === word + 'es') return '有好几个，给单词加 es';
-      if (answer.endsWith('ies')) return '把末尾的 y 换成 ies';
-      if (answer.endsWith('ves')) return '把末尾的 f 或 fe 换成 ves';
-      return '这个词的复数要换掉中间的字母';
-    }
-    function keyWord(question) {
-      const stop = new Set(['what', 'is', 'it', 'the', 'a', 'an', 'do', 'you', 'see', 'are', 'there', 'who', 'which', 'does', 'can', 'have', 'has', 'how', 'many', 'in', 'on', 'at', 'of', 'to', 'be', 'no', 'not', 'with', 'and', 'or', 'this', 'that', 'these', 'those', 'for']);
-      const word = question.replace(/[?!.]/g, '').toLowerCase().split(/\s+/).find(item => !stop.has(item));
-      return word || question.split(' ')[0];
-    }
-
     function base(task, card) {
       return {
         qid: null, skill: task.skill, level: task.level,
@@ -296,11 +221,10 @@ const EggGuardDeck = (() => {
       if (task.skill === 'math.add' || task.skill === 'math.sub') card = mathCard(task, profile);
       else if (task.skill === 'en.meaning') card = base(task, meaningEngine().draw(task,profile));
       else if (task.skill === 'en.spelling') card = spellingCard(task, profile);
-      else if (task.skill.startsWith('en.qa.')) card = qaCard(task);
+      else if (task.skill.startsWith('en.qa.')) card = base(task,qa.draw(task,profile));
       else if (task.skill.startsWith('zh.')) card = base(task, literacy.draw(task,profile,deferShown));
       else throw new Error('未知能力 ' + task.skill);
       noteKey(task.skill, card.key);
-      if (card.kind === 'qa') noteKey('qa', card.key);
       return card;
     }
 
@@ -335,11 +259,7 @@ const EggGuardDeck = (() => {
         }
         const unit = state.bag.shift();
         state.last = unit;
-        if (unit === 'qa') {
-          const group = pickRound('qaGroups', Bank.qaSkills, name => name, 'qaGroups');
-          noteKey('qaGroups', group);
-          return 'en.qa.' + group;
-        }
+        if (unit === 'qa') return qa.next(profile);
         if (unit === 'math') {
           if (mathNext === null) mathNext = rng() < 0.5 ? 'math.add' : 'math.sub';
           const skill = mathNext;
@@ -354,5 +274,5 @@ const EggGuardDeck = (() => {
     return {view:literacy.view, beginRun:literacy.beginRun, draw, recordFirst, finishSpelling, spellingState, avoidList, plan, noteReview, createSchedule};
   }
 
-  return {create, createHistory, qaVisual};
+  return {create, createHistory, qaVisual:GuardQa.qaVisual};
 })();

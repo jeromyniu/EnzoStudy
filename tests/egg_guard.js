@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/generated/policy-config.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/generated/en-qa.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js','shared/guard-meaning.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/generated/policy-config.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/generated/en-qa.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js','shared/guard-meaning.js','shared/guard-qa.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -120,10 +120,12 @@ function near(actual, expected, message, tolerance = 1) {
     egg.record(key,false);
     const prompt=star.start().find(p=>p.startsWith('听问答 '+row[0]+' '));
     unique.add(R.keyFor(prompt));
-    if(R.reviewOnly(key)) {
-      ok(draw('en.qa.pos',0).key!==key,'未进阶不跨档复习 '+key);
-      const advanced=draw('en.qa.pos',1);
-      ok(advanced.key===key && advanced.reason==='review' && advanced.answer===row[4],'可复习常规池外进阶问答 '+key);
+    if(row[0].startsWith('adv')) {
+      const group=PracticeBank.qaSkills.find(g=>PracticeBank.qaRowsFor(g,1).includes(row));
+      const skill='en.qa.'+group;
+      ok(draw(skill,0).key!==key,'未进阶不跨档复习 '+key);
+      const advanced=draw(skill,1);
+      ok(advanced.key===key && advanced.reason==='review' && advanced.answer===row[4],'本组解锁后可复习进阶问答 '+key);
     }
     star.record({prompt},true);
   }
@@ -676,11 +678,11 @@ for (const skill of ['math.add','math.sub']) {
   const schedule = (mode, englishFocus = 'all', topic = '') => deck.createSchedule({mode,englishFocus,topic},profile);
   for (const [mode, focus, size] of [['english','all',6], ['english','qa',12], ['mixed','all',4]]) {
     // 综合与专项共用问答组进度。每个配比测试从独立页面的第一轮起算。
-    const page = EggGuardDeck.create({rng});
+    const page = EggGuardDeck.create({rng}), pageProfile = EggGuardProfile.defaults();
     const unit = name => focus === 'qa' ? name : name.startsWith('math.') ? 'math' : name.replace(/^en\.qa\..+$/, 'qa');
     let last;
     for (let i = 0; i < 50; i++) {
-      const run = page.createSchedule({mode,englishFocus:focus},profile);
+      const run = page.createSchedule({mode,englishFocus:focus},pageProfile);
       const group = Array.from({length:size}, () => unit(run.next()));
       const types = new Set(group);
       ok(group[0] !== last && types.size === (size === 6 ? 3 : size) &&
@@ -877,7 +879,7 @@ for (const skill of ['math.add','math.sub']) {
     }
   }
   // D3 问答：基础组两项二选一，进阶层只取配对的 adv 题，未配对能力不开放 1 档。
-  ok(!PracticeBank.qaStarAvailable('en.qa.obj') && PracticeBank.qaStarAvailable('en.qa.num') &&
+  ok(!PracticeBank.qaStarAvailable('en.qa.noun') && PracticeBank.qaStarAvailable('en.qa.obj') && PracticeBank.qaStarAvailable('en.qa.num') &&
     PracticeBank.qaStarAvailable('en.qa.prep') && PracticeBank.qaStarAvailable('en.qa.pos'), 'D3 问答进阶映射');
   for (const [skill, advance] of [['en.qa.num', 'advCount'], ['en.qa.prep', 'advOrder'], ['en.qa.pos', 'advOrder']]) {
     const card = deck.draw(task(skill, 1), profile);
@@ -928,7 +930,7 @@ for (const skill of ['math.add','math.sub']) {
       ok(card.options.every(option => option.picture === undefined), id + ' 选项只显示文字，不重复题干色块或题图');
     }
   }
-  ok(seen.size === 178, '守蛋局当前开放 166 道基础题及 12 道进阶题');
+  ok(seen.size === 214, '守蛋局当前开放 166 道基础题及 48 道进阶题');
   for (const [word] of PracticeBank.words) for (const level of [0,1]) {
     const card = deck.draw(task('en.meaning',level,{key:'en.meaning/'+word}),fresh());
     ok(card.prompt === word && ['label','value','picture'].every(key =>

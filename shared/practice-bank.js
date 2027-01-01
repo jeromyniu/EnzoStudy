@@ -53,18 +53,17 @@ const PracticeBank = (() => {
     const prefix = qaPrefix(id);
     return prefix.startsWith('prep') ? 'qa.prep' : 'qa.' + prefix;
   }
-  const qaSkills = ['obj', 'yn', 'num', 'col', 'animal', 'use', 'weather', 'pos', 'prep', 'noun', 'form', 'same'];
-  // 只有存在内容对应进阶题的能力组开放 1 档。未配对进阶题暂不抽。
-  const qaStar = {num: 'advCount', prep: 'advOrder', pos: 'advOrder'};
+  // 前缀映射由离线题库生成。pos 与 prep 共用同一个进阶池。
+  const qaSkills = Object.keys(GuardQaGroups);
   function qaSkillName(skill) { return String(skill).replace(/^(?:en\.)?qa\./, ''); }
   function qaRowsFor(skill, level) {
     const base = qaSkillName(skill);
     if (level === 0) return qaRows.filter(row => qaSkillOf(row[0]) === 'qa.' + base);
-    const advance = qaStar[base];
-    return advance ? qaRows.filter(row => qaPrefix(row[0]) === advance) : [];
+    const advance = GuardQaGroups[base];
+    return advance ? qaRows.filter(row => advance.includes(qaPrefix(row[0]))) : [];
   }
   function qaStarAvailable(skill) {
-    return Boolean(qaStar[qaSkillName(skill)]);
+    return Boolean(GuardQaGroups[qaSkillName(skill)]?.length);
   }
   function qaKey(id) { return 'en.qa/' + id; }
   function qaPrompt(row) {

@@ -363,7 +363,7 @@ cells.eggGuard = {
         const state = AdaptivePractice.skillState(profile, skill);
         sharedReview.syncSkill(skill, state);
         // 每种能力首次出现时可用一次复习位，调度器继续检查档位和待办。
-        if (!skill.startsWith('zh.') && skill!=='en.meaning') {
+        if (!skill.startsWith('zh.') && !skill.startsWith('en.qa.') && skill!=='en.meaning') {
           if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
           s.reviewStarted.add(skill);
         }
@@ -384,7 +384,7 @@ cells.eggGuard = {
       s.current = {skill, task, card, literacy, attempt: newAttempt()};
       renderQuestion(card);
       literacy?.shown(card.attemptId);
-      if (skill==='en.meaning') save();
+      if (skill==='en.meaning' || card.kind==='qa') save();
       renderFrame();
       announce((card.star ? '挑战题。' : '') + describeCard(card));
       if (card.speech && card.speech.text) startFirstRead(card);

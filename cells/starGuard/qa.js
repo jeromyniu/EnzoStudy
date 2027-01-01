@@ -25,42 +25,68 @@ function drawQaPicture(svg, picture) {
   task.after(group);
 }
 
-function guardQaDeck(words, review = []) {
-  const icons = new Map(words.map(([name,pic]) => [name,pic]));
-  const positions = {inside:'球在盒内',on:'球在盒上',under:'球在盒下'};
-  // 两组旧错题都使用“听问答”前缀。显示名称改变时保留原存档键。
-  const pool = new Map(guardQaRows.map(row => {
-    const [id,word,count,question] = row;
-    return ['听问答 ' + id + ' · ' + count + ' × ' + word + ' · ' + question,row];
-  }));
-  const priority = review.filter(key => pool.has(key));
-  let previous, bag = [], turn = 0;
-  return () => {
-    if (!bag.length) {
-      bag = shuffleExerciseItems([...pool.keys()]);
-      if (bag[0] === previous) bag.push(bag.shift());
+// 题面键沿用旧报告格式，学习进度只读写星球自己的问答区。
+function guardQaView(card) {
+  const {visual,answer:correctKey,solution,instruction}=card;
+  const id=card.key.slice('en.qa/'.length);
+  const speech=card.prompt, symbols=card.options.map(o=>o.value);
+  const prep=visual.type==='scene' ? visual.key : null;
+  const picture=visual.type==='position' ? visual.where : visual.type==='color' ? visual.color : null;
+  const positions={inside:'球在盒内',on:'球在盒上',under:'球在盒下'};
+  const icon=prep ? guardPrepScenes[prep] : positions[picture] || (visual.dots || visual.icons).join('');
+  return {qa:true,picture,prep,id,kind:'问答',prompt:GuardReviewStore.promptForKey(card.key),icon,
+    reportPrompt:icon+' · '+speech,speech,solution,correctKey,symbols,labels:symbols.slice(),describe:String,
+    instruction,hint:'看看正确答案',judge:key=>key===correctKey?'hit':'retry'};
+}
+
+function guardQaDeck({win,progressStorage,reviewStore,review=[],rng=Math.random}={}) {
+  const key='star-guard-qa-v1', A=AdaptivePractice;
+  let storage=progressStorage, raw;
+  try {
+    storage ||= win?.localStorage;
+    raw=JSON.parse(storage?.getItem(key) || 'null');
+  } catch {}
+  const profile={skills:{},qaRotation:GuardQa.restore(raw?.qaRotation)};
+  for (const group of PracticeBank.qaSkills) {
+    const skill='en.qa.'+group;
+    const restored=A.restoreSkill(skill,raw?.skills?.[skill]);
+    if (restored) profile.skills[skill]=restored.state;
+    if (!reviewStore && review.length) {
+      const state=A.skillState(profile,skill);
+      const keys=new Set([0,1].flatMap(level=>PracticeBank.qaRowsFor(skill,level).map(row=>PracticeBank.qaKey(row[0]))));
+      for (const prompt of review) {
+        const id=GuardReviewStore.keyFor(prompt);
+        if (keys.has(id)) A.recordWrong(state,id);
+      }
     }
-    const urgent = turn++ % 3 === 0 && priority.find(key => bag.includes(key) && key !== previous);
-    const prompt = urgent || bag[0];
-    bag.splice(bag.indexOf(prompt),1);
-    if (priority.includes(prompt)) priority.splice(priority.indexOf(prompt),1);
-    previous = prompt;
-    const [id,word,count,speech,correctKey,other,solution] = pool.get(prompt);
-    const symbols = shuffleExerciseItems([correctKey,other]);
-    const picture = id.startsWith('pos') || id.startsWith('col') ? word : null;
-    const prep = id.startsWith('prep') ? word : null;
-    if (prep && !Object.hasOwn(guardPrepScenes,prep)) throw new Error('未知介词场景 ' + prep);
-    // @ 后是独立的主题图标，不加入词义、拼写题库。
-    const form = id.startsWith('form') || id.startsWith('same');
-    const icon = word.startsWith('@') ? word.slice(1).repeat(count)
-      : prep ? guardPrepScenes[prep] : positions[word] || word.split(' ').map(key => icons.get(key)).join('').repeat(count);
-    return [{qa:true, picture, prep, id, kind:'问答', prompt, icon,
-      reportPrompt:icon + ' · ' + speech,
-      speech, solution, correctKey, symbols,
-      // 图示只出现在题干，避免按图配对猜中答案。
-      labels:symbols.slice(), describe:String,
-      instruction:form ? (speech.endsWith('Is or are?') ? '选 is 或 are' : '听问题，选词形') : id.startsWith('noun') ? '看数量，选词形' : '听问题，选答案', hint:'看看正确答案',
-      judge:key => key === correctKey ? 'hit' : 'retry'}];
+  }
+  const engine=GuardQa.create(rng);
+  function save() {
+    try { storage?.setItem(key,JSON.stringify(profile)); } catch {}
+  }
+  return () => {
+    const skill=engine.next(profile);
+    reviewStore?.syncSkill(skill,A.skillState(profile,skill));
+    const task=engine.plan(profile,skill);
+    const card=engine.draw(task,profile);
+    save();
+    function first(hit) {
+      engine.recordFirst(profile,task,card,hit?'independent':'difficult');
+    }
+    function end(result) {
+      A.record(profile,skill,task,{type:'end',end:result});
+      save();
+    }
+    return [{...guardQaView(card),skill,level:task.level,reason:task.reason,challenge:task.purpose==='challenge',
+      mistake(){ first(false); save(); },
+      settle(clean){ first(clean); end(task.first==='independent'?'independent':'corrected'); },
+      timeout(){ first(false); end('timeout'); },
+      cancel(){
+        if (task.end) return;
+        if (task.first) end('unfinished');
+        else { A.release(profile,skill,task); save(); }
+      }
+    }];
   };
 }
 

@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-from build_literacy import compile_bank, compile_english, generate, load, policy_script
+from build_literacy import compile_bank, compile_english, compile_qa, generate, load, policy_script
 
 class BankTest(unittest.TestCase):
     def setUp(self):
@@ -18,6 +18,20 @@ class BankTest(unittest.TestCase):
 
     def build(self,db,check=False):
         return compile_bank(db,self.legacy,self.audio,verify_audio=check)
+
+    def test_qa(self):
+        rows=load(ROOT/'data/english/qa.json')
+        groups=load(ROOT/'data/english/qa-groups.json')
+        self.assertEqual(compile_qa(rows,groups),(ROOT/'shared/generated/en-qa.js').read_bytes())
+        for bad, message in [
+            ({**groups,'obj':[]},'未配对'),
+            ({**groups,'num':['advCount','advCount']},'分组无效'),
+            ({**groups,'prep':['advOrder','advLogic']},'完全共享'),
+            ({k:v for k,v in groups.items() if k!='noun'},'未配对'),
+        ]:
+            with self.subTest(groups=bad), self.assertRaisesRegex(ValueError,message):
+                compile_qa(rows,bad)
+        subprocess.run(['node',str(ROOT/'tests/qa_rotation.js')],check=True)
 
     def test_bank(self):
         generate()

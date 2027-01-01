@@ -4422,11 +4422,22 @@ async function testPages() {
     }
     game.querySelector('[data-focus="qa"]').click();
     await withGuardAudio(async clips => {
-      const shuffle = shuffleExerciseItems;
-      shuffleExerciseItems = items => items.length===guardQaRows.length
-        ? items.sort((a,b)=>Number(b.includes('prepInto0'))-Number(a.includes('prepInto0'))) : shuffle(items);
+      const create = GuardQa.create;
+      GuardQa.create = (...args) => {
+        const engine=create(...args);
+        let first=true;
+        return {...engine,next(profile) {
+          if (!first) return engine.next(profile);
+          first=false;
+          AdaptivePractice.skillState(profile,'en.qa.prep');
+          return 'en.qa.prep';
+        },plan(profile,skill) {
+          if (skill==='en.qa.prep') return {skill,level:0,purpose:'regular',key:'en.qa/prepInto01'};
+          return engine.plan(profile,skill);
+        }};
+      };
       try { el('start').click(); }
-      finally { shuffleExerciseItems = shuffle; }
+      finally { GuardQa.create=create; }
       check(el('prepScene').querySelector('[data-actor]'), '动作题显示路径和运动对象');
       const sky = el('battlefield').getBoundingClientRect();
       const field = el('space').getBoundingClientRect();
@@ -4437,10 +4448,8 @@ async function testPages() {
       check(diagramRect.right<shipRect.left || diagramRect.left>shipRect.right,'图示与飞碟分列两侧');
       const qaOptions = () => [...game.querySelectorAll('.op-key')];
       const q = el('prompt').textContent;
-      const draw = guardDecks[1].create({focus:'qa'});
-      const task = Array.from({length:guardQaRows.length},()=>draw()[0]).find(c =>
-        c.speech === q && c.id === el('space').dataset.qaId);
-      const row = guardQaRows.find(r => r[0] === task.id);
+      const row = guardQaRows.find(r=>r[0]===el('space').dataset.qaId && r[3]===q);
+      check(row?.[0]==='prepInto01','星球问答使用共享题卡');
       check(qaOptions().length === 2 && !el('keys').inert && el('voice').disabled &&
         clips[0].playbackRate === 1 && clips[0].src.includes('/audio/qa/'), '整句首读原速、允许抢答');
       check(qaOptions().every(b=>b.textContent===b.dataset.symbol && b.getAttribute('aria-label')===b.dataset.symbol),

@@ -68,7 +68,15 @@ const GuardReviewStore = (() => {
       if (Array.isArray(saved)) {
         // 不认识的条目不参加调度，也不能在保存其他题目时被清空。
         unknownRows=[];
+        let migrated=false;
         for (const pair of saved) if (Array.isArray(pair)) {
+          const qa=typeof pair[0]==='string' && pair[0].startsWith('听问答 ') && keyFor(pair[0]);
+          const weight=pair[1]?.weight ?? pair[1];
+          if (qa && Number.isSafeInteger(weight) && weight>0) {
+            add(qa,weight);
+            migrated=true;
+            continue;
+          }
           if (!describe(pair[0])) {
             unknownRows.push(pair);
             if (typeof pair[0]==='string' && pair[0].startsWith('en.') && !reported.has(pair[0])) {
@@ -78,6 +86,7 @@ const GuardReviewStore = (() => {
           }
           else add(pair[0], pair[1]?.weight, pair[1]?.index);
         }
+        if (migrated) save(rows);
         return rows;
       }
       // 只迁移一次。旧共享语文表即使为空也优先，防止已清除的题被旧档恢复。
@@ -147,7 +156,7 @@ const GuardReviewStore = (() => {
       if (skill.startsWith('zh.') || skill==='en.meaning') rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
       for (const [key, {weight}] of rows) {
         const {skills} = describe(key);
-        if (!skills.includes(skill) && !(skill.startsWith('en.qa.') && !skills.length && state.level === 1)) continue;
+        if (!skills.includes(skill)) continue;
         const rank = state.wrong[key] || {seq:++state.seq};
         rank.weight = weight;
         wrong[key] = rank;
@@ -158,5 +167,5 @@ const GuardReviewStore = (() => {
     sessions.set(win, store);
     return store;
   }
-  return {open, promptFor, keyFor, reviewOnly:key => byKey.get(key)?.skills.length === 0};
+  return {open, promptFor, keyFor, promptForKey:key=>describe(key)?.prompt};
 })();

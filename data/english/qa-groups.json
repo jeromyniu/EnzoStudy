@@ -1,0 +1,14 @@
+{
+  "obj": ["advChange", "advStory"],
+  "yn": ["advLogic"],
+  "num": ["advCount"],
+  "col": [],
+  "animal": ["advClue"],
+  "use": ["advCompare", "advTime"],
+  "weather": [],
+  "pos": ["advOrder"],
+  "prep": ["advOrder"],
+  "noun": [],
+  "form": [],
+  "same": []
+}

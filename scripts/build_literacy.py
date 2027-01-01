@@ -148,8 +148,17 @@ def compile_english(db):
     return ('const GuardEnglishWords = '+payload+';\n').encode()
 
 
-def compile_qa(rows):
+def compile_qa(rows, groups):
     require(isinstance(rows, list) and rows, '问答题库不能为空')
+    require(isinstance(groups, dict) and groups, '问答分组无效')
+    advanced = {}
+    for group, prefixes in groups.items():
+        require(re.fullmatch('[a-z]+', group) and isinstance(prefixes, list) and
+                all(isinstance(p, str) and re.fullmatch('adv[A-Za-z]+', p) for p in prefixes)
+                and len(prefixes) == len(set(prefixes)), f'问答分组无效 {group}')
+        for prefix in prefixes:
+            require(advanced.setdefault(prefix, set(prefixes)) == set(prefixes),
+                    f'问答进阶题池只允许完全共享 {group}')
     ids = set()
     for i, row in enumerate(rows, 1):
         require(isinstance(row, list) and len(row) == 7, f'问答第 {i} 行需要七列')
@@ -161,7 +170,11 @@ def compile_qa(rows):
         require(type(count) is int and count > 0, f'问答图示数量无效 {uid}')
         require(answer.strip() != distractor.strip(), f'问答选项重复 {uid}')
     payload = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
-    return ('const GuardEnglishQa = ' + payload + ';\n').encode()
+    prefixes = {re.sub('[0-9]+$', '', uid) for uid in ids}
+    basic = {'prep' if p.startswith('prep') else p for p in prefixes if not p.startswith('adv')}
+    require(basic == set(groups) and set(advanced) == {p for p in prefixes if p.startswith('adv')},
+            '问答能力组或进阶题未配对')
+    return (f'const GuardEnglishQa = {payload};\nconst GuardQaGroups = {json.dumps(groups)};\n').encode()
 
 
 def generate(root=ROOT, check=True, prepare=False):
@@ -188,7 +201,8 @@ def generate(root=ROOT, check=True, prepare=False):
         writer.writerow([ZH,text,names[item['topicId']],f"看图识字词・组{item['difficulty']+1}",VOICES[ZH],voice_path(ZH,text)])
     policy = policy_script((source/"policy-config.json").read_text(encoding="utf8"), root)
     outputs = {root/'shared/generated/en-words.js':english,
-               root/'shared/generated/en-qa.js':compile_qa(load(root/'data/english/qa.json')),
+               root/'shared/generated/en-qa.js':compile_qa(load(root/'data/english/qa.json'),
+                                                          load(root/'data/english/qa-groups.json')),
                root/'shared/generated/policy-config.js':policy, target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
                source/'manifest.json':(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n').encode()}
     for path,data in outputs.items():
