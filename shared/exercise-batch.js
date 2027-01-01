@@ -23,11 +23,8 @@ function makeCrossTenProblems() {
   return problems;
 }
 
-function makeAddends(carryRate) {
-  if (carryRate === undefined) return [exerciseRandomInt(1, 9), exerciseRandomInt(1, 9)];
-  const carry = Math.random() < carryRate;
-  const first = exerciseRandomInt(carry ? 2 : 1, 9);
-  return [first, carry ? exerciseRandomInt(11 - first, 9) : exerciseRandomInt(1, 10 - first)];
+function makeAddends() {
+  return [exerciseRandomInt(1, 9), exerciseRandomInt(1, 9)];
 }
 
 function exerciseCalculation(left, op, right, result, missingOperand) {
@@ -37,19 +34,29 @@ function exerciseCalculation(left, op, right, result, missingOperand) {
     : [left, op, right, '=', {answer: result}];
 }
 
-// 加减法各 7 或 8 道，求得数和求左操作数也各占约一半。
-function makeCalculationBatch(carryRate) {
-  const questions = [];
-  for (const missingOperand of [false, true]) {
-    for (let i = 0; i < 4; i++) {
-      const [first, second] = makeAddends(carryRate);
-      questions.push(exerciseCalculation(first, '+', second, first + second, missingOperand));
-      const left = exerciseRandomInt(2, 10);
-      const right = exerciseRandomInt(1, left);
-      questions.push(exerciseCalculation(left, '−', right, left - right, missingOperand));
+// 用无序加数对表示同一组加减关系，先抽取再决定运算方向与挖空位置。
+function makeCalculationBatch() {
+  const basic = [];
+  const carry = [];
+  for (let a = 1; a <= 9; a++) {
+    for (let b = a; b <= 9; b++) {
+      (a + b <= 10 ? basic : carry).push([a, b]);
     }
   }
-  return shuffleExerciseItems(questions).slice(0, 15);
+
+  const questions = [];
+  const basicPlus = exerciseRandomInt(1, 2);
+  function append(pool, count, plusCount) {
+    shuffleExerciseItems(pool).slice(0, count).forEach(([a, b], index) => {
+      if (exerciseRandomInt(0, 1)) [a, b] = [b, a];
+      questions.push(index < plusCount ? [a, '+', b, a + b] : [a + b, '−', b, a]);
+    });
+  }
+  append(basic, 3, basicPlus);
+  append(carry, 12, 6);
+  const missingCount = exerciseRandomInt(7, 8);
+  const batch = shuffleExerciseItems(questions).map((args, i) => exerciseCalculation(...args, i < missingCount));
+  return shuffleExerciseItems(batch);
 }
 
 // 同一道题的空格一起判定。求和题的两个空共享一分，固定答案仍按原有计分单位汇总。

@@ -213,6 +213,23 @@ async function testPages() {
   }
 
   const add = await visit('addsub');
+  for (let round = 0; round < 100; round++) {
+    const batch = cellContent.addsub.questions();
+    const facts = new Set();
+    let basic = 0, plus = 0, missing = 0;
+    for (const question of batch) {
+      const [left, op, right, , result] = question.map(value => value.answer ?? value);
+      const a = op === '+' ? left : result;
+      const sum = op === '+' ? result : left;
+      check(a > 0 && a <= 9 && right > 0 && right <= 9 && a + right === sum, '加减法算式有效且无零');
+      facts.add([Math.min(a, right), Math.max(a, right)].join(','));
+      if (sum <= 10) basic++;
+      if (op === '+') plus++;
+      if (question[0].answer !== undefined) missing++;
+    }
+    check(batch.length === 15 && facts.size === 15 && basic === 3, '同组加减关系不重复，10 以内占两成');
+    check([7, 8].includes(plus) && [7, 8].includes(missing), '加减法与填空位置均衡');
+  }
   {
     const [lecture, practice, games] = nav.querySelectorAll('.group-title');
     const listFor = title => document.getElementById(title.getAttribute('aria-controls'));

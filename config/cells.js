@@ -11,7 +11,7 @@ const CELL_CONFIG = {
   "sequenceLesson": {"page": "sequence", "icon": "🔢", "title": "找规律填数字", "desc": "看台阶 · 找差值 · 列算式"},
   "clockIntro": {"icon": "🕐", "title": "认识钟表", "desc": "自由拨针 · 时针分针秒针都能拖"},
   "shapeIntro": {"icon": "🔷", "title": "认识图形", "desc": "分一分 · 摸一摸 · 描一描 · 拼一拼", "dependencies": ["lessons.js"]},
-  "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 10以内减法"},
+  "addsub": {"page": "exercise", "icon": "➕", "title": "加减法练习", "desc": "进位加法 · 跨十减法"},
   "makeTenPractice": {"page": "exercise", "icon": "🔟", "title": "凑十填空", "desc": "填一填 · 两个数凑成 10", "hidden": true},
   "subtractTenPractice": {"page": "exercise", "icon": "➖", "title": "跨十减法", "desc": "直接算 · 每组 15 题"},
   "timedAddsub": {"icon": "⏱️", "title": "加减法 · 计时", "desc": "每组 10 题 · 自动换题"},
