@@ -1,8 +1,8 @@
 // Run the actual exercise factories without a browser or saved progress.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
+const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice-assets','voice','english','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice-assets','voice','english','generated/zh-bank','guard-chinese','literacy-session','generated/policy-config','literacy-policy','game-difficulty','game-math','generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-meaning','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
 const sharedReview = vm.runInContext('GuardReviewStore',ctx);
 const expected = process.argv.includes('--stdin')

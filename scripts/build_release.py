@@ -124,8 +124,8 @@ def validate_guard_audio(site):
     base = site / "cells/starGuard"
     folder = base / "audio/qa"
     check_tree(base / "audio")
-    def table(filename, name):
-        code = (base / filename).read_text(encoding="utf-8")
+    def table(path, name):
+        code = path.read_text(encoding="utf-8")
         data = code.split("const " + name + " = ", 1)[1]
         return json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(data)[0]
     bank = literacy_data(site)
@@ -144,14 +144,14 @@ def validate_guard_audio(site):
         check_frames(data, path)
         if len(data)//6 != clip["ms"] or hashlib.sha256(data).hexdigest() != clip["sha256"]:
             raise ValueError(f"组词录音时长或摘要不符 {c}")
-    rows = table("qa.js", "guardQaRows")
+    rows = table(site / "shared/generated/en-qa.js", "GuardEnglishQa")
     words = {w['word'] for w in english_data(site)['items'] if w['icon']}
     for uid, picture, *_ in rows:
         if picture.startswith('@') or uid.startswith('prep') or picture in ('inside','on','under'):
             continue
         if not set(picture.split()) <= words:
             raise ValueError(f'问答缺词图 {uid} {picture}')
-    clips = table("qaAudio.js", "guardQaAudio")
+    clips = table(base / "qaAudio.js", "guardQaAudio")
     expected = {text for row in rows for text in (row[3], row[6])}
     if len(expected) != len(clips) or expected != {c["text"] for c in clips}:
         raise ValueError("听问答音频与题库不一致")

@@ -40,7 +40,7 @@ assert(session.next().ignored);
 assert.deepEqual(log.splice(0),['reserve','shown',false,'unfinished']);
 console.log('题次状态、提示、订正、超时、取消与幂等通过');
 for(const file of ['generated/zh-bank','guard-chinese','literacy-policy','game-difficulty','game-math',
-  'generated/en-words','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-progress']) load('shared/'+file);
+  'generated/en-words','generated/en-qa','practice-bank','guard-review','adaptive-practice','guard-literacy','guard-progress']) load('shared/'+file);
 const {GuardProgress:P,GuardReviewStore:R,GuardZhData:bank,GuardLiteracy:L,LiteracyPolicy:Policy,AdaptivePractice:A}=
   vm.runInContext('({GuardProgress,GuardReviewStore,GuardZhData,GuardLiteracy,LiteracyPolicy,AdaptivePractice})',ctx);
 const STAR='star-guard-chinese-v1',EGG='egg-guard-progress-v1',REVIEW='guard-shared-review-v1';

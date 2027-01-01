@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/generated/policy-config.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js','shared/guard-meaning.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/generated/policy-config.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/generated/en-qa.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js','shared/guard-meaning.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -893,9 +893,9 @@ for (const skill of ['math.add','math.sub']) {
     const card = deck.draw(task('en.qa.prep', 0, {key: 'en.qa/' + prepId}), profile);
     ok(card.key === 'en.qa/' + prepId && card.visual.type === 'scene' && card.visual.key === 'basketA', 'D3 介词题还原复习键并带场景图示');
   }
-  // 用独立题表对照实际生成的卡片，避免只验证出题器自己的答案。
-  const original = vm.runInNewContext(fs.readFileSync(path.join(root,'cells/starGuard/qa.js'),'utf8') + '\nguardQaRows');
-  ok(JSON.stringify(original) === JSON.stringify(PracticeBank.qaRows), '两套问答行、选项与解答一致');
+  // 从源数据独立读取，逐行核对生成物。
+  const original = JSON.parse(fs.readFileSync(path.join(root,'data/english/qa.json'),'utf8'));
+  ok(JSON.stringify(original) === JSON.stringify(PracticeBank.qaRows), '共享问答行、选项与解答和源数据一致');
   const scenes = new Set(), seen = new Set();
   for (const row of original) {
     const [id, picture, count, question, correct, wrong, solution] = row;

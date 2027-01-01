@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx=vm.createContext({console,GuardZhData:JSON.parse(fs.readFileSync(0,'utf8'))});
 for (const name of ['shared/guard-chinese','shared/literacy-session','shared/generated/policy-config','shared/literacy-policy','shared/game-difficulty',
-  'shared/game-math','shared/generated/en-words','shared/practice-bank','shared/guard-review','shared/adaptive-practice','shared/guard-literacy','shared/guard-meaning',
+  'shared/game-math','shared/generated/en-words','shared/generated/en-qa','shared/practice-bank','shared/guard-review','shared/adaptive-practice','shared/guard-literacy','shared/guard-meaning',
   'cells/starGuard/chinese','cells/eggGuard/deck','cells/eggGuard/profile']) {
   vm.runInContext(fs.readFileSync(__dirname+'/../'+name+'.js','utf8'),ctx);
 }

@@ -81,7 +81,7 @@
 
 1. **冻结题稿**。按第 3 节建立 34 行清单，记录考点、对照题号、场景键、问句、正确键、干扰键、完整答句及场景摘要。按第 2 节双向核对。确认句子后再制作录音。
 2. **验证原型**。用原生 SVG、共享颜色令牌和本地脚本完成全部 24 个场景原型，可先用花丛、穿门和横渡三例验证布局，在真实战斗界面留存窄屏及平板截图、动作起中终三帧。先评审可辨性，再批量复用场景。
-3. **接题库**。按 [英语题库说明](star-guard-english.md) 在 [qa.js](../cells/starGuard/qa.js) 的 guardQaRows 追加七列数据。建议用独立 prep 前缀，配套场景表保存对应关系及描述。guardQaDeck 当前只为 pos、col 生成 picture，须显式接入新场景，drawQaPicture 遇到未知键应在校验阶段报错，不能误画成旧盒子。新题固定存档格式为 `听问答 <id> · 1 × <场景键> · <问句>`。发布后不改以上字段，必要变更先迁移。旧键保持原样。新场景表直接提供非空 icon 摘要和 reportPrompt（摘要加问句），不经词库拆词，测试按 ID 定位。
+3. **接题库**。按 [英语题库说明](star-guard-english.md) 在 [qa.json](../data/english/qa.json) 追加七列数据。建议用独立 prep 前缀，配套场景表保存对应关系及描述。guardQaDeck 当前只为 pos、col 生成 picture，须显式接入新场景，drawQaPicture 遇到未知键应在校验阶段报错，不能误画成旧盒子。新题固定存档格式为 `听问答 <id> · 1 × <场景键> · <问句>`。发布后不改以上字段，必要变更先迁移。旧键保持原样。新场景表直接提供非空 icon 摘要和 reportPrompt（摘要加问句），不经词库拆词，测试按 ID 定位。
 4. **实现交互**。在 [index.js](../cells/starGuard/index.js) 的 beginQa、clearQa 和 [qa.js](../cells/starGuard/qa.js) 的 createQaTurn 接入演示及取消逻辑。沿用一题一个生命周期和原有播放器。若分拆脚本，按需更新 config/cells.js 的 dependencies 和测试脚本加载清单，核对构建校验，不在 main.html 重复注册按需脚本。横竖屏重绘保持当前题和进度。
 5. **录音与打包**。问句和答句按全文去重，复用已有录音。新增整句按现行 en-US-AriaNeural、速率 -12%、24 kHz 单声道 48 kbps MP3 制作，放入 cells/starGuard/audio/qa/，登记 [qaAudio.js](../cells/starGuard/qaAudio.js) 的编号、文本、时长、摘要和音色信息。逐条听首尾，尤其是 out of、away from。无需为此把短语加入拼写词库。
 6. **回归与交接**。更新题库说明、[题卡测试](../tests/check_guard_cards.js)、[页面测试](../tests/pages.js) 和受影响的音频检查。仅在 A8 验收和交付时用 [构建脚本](../scripts/build_release.py) 加 `--output dist` 生成完整版本目录。日常校验省略该参数。交付代码、题表、素材、测试日志和设备证据。实际上传发布另行执行，不能只上传 main.html。

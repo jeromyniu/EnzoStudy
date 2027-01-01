@@ -100,6 +100,24 @@ class SpeechTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '组词录音文件集合'):
             build_release.validate_guard_audio(self.root)
 
+    def test_extend_qa(self):
+        source = self.root/'data/english/qa.json'
+        rows = load(source)
+        def rebuild():
+            source.write_text(json.dumps(rows), encoding='utf8')
+            build_release.generate(self.root, check=False, prepare=True)
+        rows.append(['obj99', 'apple', 1, 'What is it?', 'apple', 'dog', "It's an apple."])
+        rebuild()
+        build_release.validate_guard_audio(self.root)
+        subprocess.run(['node', ROOT/'tests/qa_extend.js'], cwd=self.root, check=True)
+        rows[-1][3] = 'Missing recording?'
+        rebuild()
+        with self.assertRaisesRegex(ValueError, '听问答音频'):
+            build_release.validate_guard_audio(self.root)
+        rows[-1][0] = rows[0][0]
+        with self.assertRaisesRegex(ValueError, '问答 ID'):
+            rebuild()
+
     def test_qa_audio(self):
         folder = self.root/'cells/starGuard/audio/qa'
         clip = folder/'qa00.mp3'
