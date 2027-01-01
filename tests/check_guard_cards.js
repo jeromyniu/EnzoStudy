@@ -1,8 +1,8 @@
 // Run the actual exercise factories without a browser or saved progress.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','guard-chinese','game-math','practice-bank','guard-review'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
+const source = name => fs.readFileSync(__dirname + (['prepositions','voice-assets','generated/zh-bank','guard-chinese','literacy-session','literacy-policy','game-difficulty','game-math','practice-bank','guard-review','adaptive-practice','guard-literacy'].includes(name) ? '/../shared/' : '/../cells/starGuard/') + name + '.js','utf8');
 const ctx = vm.createContext({shuffleExerciseItems:items => items});
-for (const name of ['voice-assets','voice','english','guard-chinese','game-math','practice-bank','guard-review','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
+for (const name of ['voice-assets','voice','english','generated/zh-bank','guard-chinese','literacy-session','literacy-policy','game-difficulty','game-math','practice-bank','guard-review','adaptive-practice','guard-literacy','chinese','qaAudio','prepositions','qa','questions']) vm.runInContext(source(name),ctx);
 const decks = vm.runInContext('guardDecks',ctx);
 const sharedReview = vm.runInContext('GuardReviewStore',ctx);
 const expected = process.argv.includes('--stdin')
@@ -11,8 +11,8 @@ const expected = process.argv.includes('--stdin')
       ['-B','-c','import json, speech_assets; print(json.dumps(list(speech_assets.catalog().values())))'],
       {cwd:__dirname+'/../scripts',encoding:'utf8'}));
 assert.ok(Array.isArray(expected) && expected.length,'empty catalog');
-const examples = vm.runInContext('guardChineseExamples',ctx);
-assert.equal(Object.keys(examples).length,60);
+const {examples,stats} = vm.runInContext('GuardZhData',ctx);
+assert.equal(Object.keys(examples).length,expected.filter(([lang,word])=>lang==='zh-CN' && word.length===1).length);
 for (const [lang,word] of expected) {
   if (lang !== 'zh-CN') continue;
   if (word.length !== 1) { assert.equal(examples[word],undefined); continue; }
@@ -22,18 +22,21 @@ for (const [lang,word] of expected) {
     'cells/starGuard/audio/examples/'+word.codePointAt(0).toString(16)+'.mp3');
 }
 const pool = vm.runInContext('guardChinesePool',ctx);
-assert.equal(pool.length,156);
-assert.equal(new Set(pool.flatMap(w=>[...w.answer])).size,159);
+assert.equal(pool.length,stats.items);
+assert.equal(new Set(pool.flatMap(w=>[...w.answer])).size,stats.characters);
 const oldLevels = Object.fromEntries(pool.filter(w=>!w.extra).map(w=>[w.answer,2]));
 const returning = {localStorage:{getItem:()=>JSON.stringify(oldLevels), setItem(){}}};
-const oldDraw = decks[2].create({win:returning,topic:'身边动物'});
-const batch = Array.from({length:6},()=>oldDraw()[0]);
+const oldDraw = decks[2].create({win:returning,topic:'身边动物',rng:()=>0});
+const batch = Array.from({length:6},()=>{const [card]=oldDraw(); card.settle(true); return card;});
 assert.ok(batch.some(c=>c.solution==='羊') && batch.some(c=>c.solution.length===2));
 for(const word of pool.filter(w=>w.extra)){
   const levels={...oldLevels};
   const win={localStorage:{getItem:()=>JSON.stringify(levels),setItem:(_,json)=>Object.assign(levels,JSON.parse(json))}};
   const review=['识字/'+word.answer];
   for(const clean of [false,true,true,true]){
+    // 单独验证指定题的分级；连续出题间隔由 guard_rotation.js 检查。
+    delete levels.rotations;
+    levels.skills = {['zh.'+word.topic]:{level:word.stage}};
     const [card]=decks[2].create({topic:word.topic,win,review})();
     assert.equal(card.solution,word.answer);
     assert.equal(card.symbols.length,levels[word.answer]===2 ? 4 : 2);

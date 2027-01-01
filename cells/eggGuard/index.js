@@ -29,23 +29,24 @@ cells.eggGuard = {
     const chargeCells = Array.from(el.charge.children);
 
     /* ---------- 存档 ---------- */
-    let storage = null;
-    try { storage = win.localStorage; } catch { storage = null; }
+    const storage = GuardProgress.open(win);
     const loaded = EggGuardProfile.load(storage);
     const profile = loaded.profile;
-    const sharedReview = GuardReviewStore.open(win);
+    const sharedReview = GuardReviewStore.open(win,storage);
     let readOnly = loaded.readOnly;
     // 坏字段已局部回退并清洗，仍可继续写盘；只有遇到未知新版本才只读保留。
-    let memoryOnly = readOnly;
+    let memoryOnly = readOnly || !storage.persistent;
     function showSaveNote() {
-      if (readOnly) el.saveNote.textContent = '存档版本较新，本次进度仅在本页保留';
+      if (storage.reason) el.saveNote.textContent = storage.reason+'，本次进度仅在本页保留';
+      else if (readOnly) el.saveNote.textContent = '存档版本较新，本次进度仅在本页保留';
       else el.saveNote.textContent = '本次进度仅在本页保留';
       el.saveNote.hidden = !memoryOnly;
     }
+    storage.onMemoryOnly(() => { memoryOnly = true; showSaveNote(); });
     function save() {
       if (readOnly) { memoryOnly = true; showSaveNote(); return false; }
       const ok = EggGuardProfile.save(storage, profile);
-      if (!ok) memoryOnly = true;
+      if (!ok || !storage.persistent) memoryOnly = true;
       showSaveNote();
       return ok;
     }
@@ -357,18 +358,27 @@ cells.eggGuard = {
       if (skill === 'en.spelling') sharedReview.syncSpelling(profile.spelling);
       else {
         const state = AdaptivePractice.skillState(profile, skill);
-        sharedReview.syncEgg(skill, state);
+        sharedReview.syncSkill(skill, state);
         // 每种能力首次出现时可用一次复习位，调度器继续检查档位和待办。
         if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
         s.reviewStarted.add(skill);
       }
-      const task = s.deck.plan(profile, skill);
-      const card = s.deck.draw(task, profile);
+      let task, card, literacy;
+      if (skill.startsWith('zh.')) {
+        literacy=GuardLiteracy.open({gameId:'eggGuard',profile,skill,engine:s.deck,save,
+          onFirst:hit=>recordFirst(hit?'independent':'difficult'),onEnd:recordEnd});
+        card=literacy.next();
+        task=card.task;
+      } else {
+        task=s.deck.plan(profile,skill);
+        card=s.deck.draw(task,profile);
+      }
       card.qid = 'r' + s.runId + '-' + (++s.qSeq);
       card.runId = s.runId;
       card.star = task.purpose === 'challenge';
-      s.current = {skill, task, card, attempt: newAttempt()};
+      s.current = {skill, task, card, literacy, attempt: newAttempt()};
       renderQuestion(card);
+      literacy?.shown(card.attemptId);
       renderFrame();
       announce((card.star ? '挑战题。' : '') + describeCard(card));
       if (card.speech && card.speech.text) startFirstRead(card);
@@ -463,7 +473,10 @@ cells.eggGuard = {
         icon.className = 'egg-bigicon';
         icon.setAttribute('role', 'img');
         icon.setAttribute('aria-label', describeCard(card));
-        if (card.answer === '田') icon.innerHTML = guardIllustration(card.answer);
+        if (card.reverse) {
+          icon.textContent = card.answer;
+          if (card.answer.length === 2) icon.classList.add('egg-bigicon--word');
+        } else if (card.answer === '田') icon.innerHTML = guardIllustration(card.answer);
         else icon.textContent = card.prompt.icon;
         el.prompt.replaceChildren(icon);
       }
@@ -518,7 +531,8 @@ cells.eggGuard = {
           let html = '';
           if (option.picture && card.kind !== 'chinese') html += '<span class="pic" aria-hidden="true">' + esc(option.picture) + '</span>';
           html += '<span class="label">' + esc(option.label) + '</span>';
-          button.innerHTML = html;
+          if (card.reverse) guardPictureChoice(button, option.value);
+          else button.innerHTML = html;
           button.setAttribute('aria-label', option.label);
           button.setAttribute('aria-keyshortcuts', card.kind === 'qa' && /^\d$/.test(option.value) ? option.value : String(index + 1));
           button.addEventListener('click', event => onChoice(index, button, event));
@@ -577,8 +591,7 @@ cells.eggGuard = {
       a.first = first;
       const bonus = a.first === 'independent' && cur.card.star ? 1 : 0;
       if (bonus) s.report.starWins += 1;
-      s.deck.noteReview(profile, cur.task, cur.card.key);
-      AdaptivePractice.record(profile, cur.skill, cur.task, {type: 'first', first, key: cur.card.key});
+      s.deck.recordFirst(profile,cur.task,cur.card,first);
       sharedReview.record(cur.card.key, first === 'independent',
         a.spellingErrorAt >= 0 ? a.spellingErrorAt : cur.card.holes?.[0], cur.card.holes);
       reportFirst(cur.skill, cur.task.purpose, first);
@@ -620,7 +633,8 @@ cells.eggGuard = {
       a.explained = true;
       updateDangerHint();
       a.locked = true;
-      recordEnd('explained');
+      if (cur.literacy) cur.literacy.explain(card.attemptId);
+      else recordEnd('explained');
       if (card.kind === 'spelling') finishSpellingOnce(false);
       el.hintPic.hidden = true; el.hintPic.textContent = '';
       el.hintText.innerHTML = '<span class="egg-explain"><span class="sol">' + esc(card.solution) + '</span><span>' + esc(card.explain || '') + '</span></span>';
@@ -758,8 +772,11 @@ cells.eggGuard = {
       const independent = correct && a.first === null;
       pump([{type:'answer', qid:card.qid, independent, correct, difficult:!correct,
         star:Boolean(card.star) && independent, at:inputTime(event)}], () => {
-        recordFirst(correct ? 'independent' : 'difficult');
-        if (correct) recordEnd(independent ? 'independent' : 'corrected');
+        if (cur.literacy) cur.literacy.submit(card.attemptId,{type:'choose',optionId:choice.option.optionId});
+        else {
+          recordFirst(correct ? 'independent' : 'difficult');
+          if (correct) recordEnd(independent ? 'independent' : 'corrected');
+        }
       });
       if (session !== s || s.phase !== 'playing') return;
       if (correct) {
@@ -814,7 +831,10 @@ cells.eggGuard = {
       if (!s || s.phase !== 'playing' || !cur || cur.attempt.explained || cur.attempt.solved) return;
       const card = cur.card, a = cur.attempt;
       if (card.kind === 'spelling' && !a.started) a.started = true;
-      pump([{type:'hint', qid:card.qid, at:inputTime(event)}], () => recordFirst('difficult'));
+      pump([{type:'hint', qid:card.qid, at:inputTime(event)}], () => {
+        if (cur.literacy) cur.literacy.hint(card.attemptId);
+        else recordFirst('difficult');
+      });
       if (!accepting()) return;
       a.helpCount += 1;
       if (a.helpCount >= 2) showExplain();
@@ -1029,6 +1049,7 @@ cells.eggGuard = {
       const cur = s.current;
       if (!cur || cur.task.end) return;
       const a = cur.attempt;
+      if (cur.literacy) return cur.literacy.close();
       if (!cur.task.first) AdaptivePractice.release(profile, cur.skill, cur.task);
       else {
         if (a.spellingErrorAt >= 0) finishSpellingOnce(false);

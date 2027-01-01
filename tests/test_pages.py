@@ -71,6 +71,12 @@ class SpeechPolicyTests(unittest.TestCase):
 
 
 class PageRegressionTests(unittest.TestCase):
+    def test_literacy_contract(self):
+        subprocess.run([sys.executable, '-B', str(ROOT / 'tests/test_literacy.py')], check=True)
+
+    def test_guard_rotation(self):
+        subprocess.run(['node', str(ROOT / 'tests/guard_rotation.js')], check=True)
+
     def test_pages(self):
         with tempfile.TemporaryDirectory() as folder:
             if PREVIEW == 'installed':
@@ -87,17 +93,19 @@ class PageRegressionTests(unittest.TestCase):
                 )
                 site = Path(index.strip()).parent
             self.run_browser_checks(site, folder)
+            self.run_browser_checks(site, folder, 'literacy_upgrade')
+            self.run_browser_checks(site, folder, 'literacy_deadlines')
 
-    def run_browser_checks(self, site, folder):
+    def run_browser_checks(self, site, folder, script='pages'):
         chrome = (os.environ.get("CHROME_BIN") or shutil.which("chromium")
                   or shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
         main = (site / "main.html").read_text(encoding="utf-8")
-        shutil.copyfile(Path(__file__).with_name("pages.js"), site / "pages.js")
+        shutil.copyfile(Path(__file__).with_name(script+".js"), site / "pages.js")
         runner = site / "test.html"
         runner.write_text(main.replace("</body>", '<script src="pages.js"></script></body>'), encoding="utf-8")
         page = subprocess.run([
             chrome, "--headless", "--no-first-run", "--disable-background-networking",
-            f"--user-data-dir={folder}/profile", "--virtual-time-budget=220000",
+            f"--user-data-dir={folder}/{script}-profile", "--virtual-time-budget=220000",
             "--dump-dom", runner.as_uri(),
         ], check=True, timeout=60, capture_output=True, text=True)
         self.assertIn('data-tests="passed"', page.stdout, page.stdout[-800:])

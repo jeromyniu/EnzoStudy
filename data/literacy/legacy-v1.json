@@ -1,0 +1,954 @@
+{
+  "topics": {
+    "t001": "自然",
+    "t002": "天气",
+    "t003": "身体",
+    "t004": "植物",
+    "t005": "身边动物",
+    "t006": "野生动物",
+    "t007": "小动物",
+    "t008": "果蔬",
+    "t009": "食物",
+    "t010": "校园",
+    "t011": "运动",
+    "t012": "出行"
+  },
+  "items": {
+    "zh000001": {
+      "text": "山",
+      "topicId": "t001",
+      "prompt": "字 ⛰️",
+      "supplement": false
+    },
+    "zh000002": {
+      "text": "月",
+      "topicId": "t001",
+      "prompt": "字 🌙",
+      "supplement": false
+    },
+    "zh000003": {
+      "text": "水",
+      "topicId": "t001",
+      "prompt": "字 💧",
+      "supplement": false
+    },
+    "zh000004": {
+      "text": "火",
+      "topicId": "t001",
+      "prompt": "字 🔥",
+      "supplement": false
+    },
+    "zh000005": {
+      "text": "星",
+      "topicId": "t001",
+      "prompt": "识字/星",
+      "supplement": true
+    },
+    "zh000006": {
+      "text": "日",
+      "topicId": "t001",
+      "prompt": "识字/日",
+      "supplement": true
+    },
+    "zh000007": {
+      "text": "石",
+      "topicId": "t001",
+      "prompt": "识字/石",
+      "supplement": true
+    },
+    "zh000008": {
+      "text": "火山",
+      "topicId": "t001",
+      "prompt": "词 🌋",
+      "supplement": false
+    },
+    "zh000009": {
+      "text": "高山",
+      "topicId": "t001",
+      "prompt": "词 ⛰️",
+      "supplement": false
+    },
+    "zh000010": {
+      "text": "月亮",
+      "topicId": "t001",
+      "prompt": "词 🌙",
+      "supplement": false
+    },
+    "zh000011": {
+      "text": "太阳",
+      "topicId": "t001",
+      "prompt": "词 ☀️",
+      "supplement": false
+    },
+    "zh000012": {
+      "text": "水滴",
+      "topicId": "t001",
+      "prompt": "词 💧",
+      "supplement": false
+    },
+    "zh000013": {
+      "text": "火苗",
+      "topicId": "t001",
+      "prompt": "词 🔥",
+      "supplement": false
+    },
+    "zh000014": {
+      "text": "星星",
+      "topicId": "t001",
+      "prompt": "词 ⭐",
+      "supplement": false
+    },
+    "zh000015": {
+      "text": "地球",
+      "topicId": "t001",
+      "prompt": "词 🌏",
+      "supplement": false
+    },
+    "zh000016": {
+      "text": "风",
+      "topicId": "t002",
+      "prompt": "字 🌬️",
+      "supplement": false
+    },
+    "zh000017": {
+      "text": "伞",
+      "topicId": "t002",
+      "prompt": "字 ☂️",
+      "supplement": false
+    },
+    "zh000018": {
+      "text": "雨",
+      "topicId": "t002",
+      "prompt": "字 🌧️",
+      "supplement": false
+    },
+    "zh000019": {
+      "text": "雪",
+      "topicId": "t002",
+      "prompt": "字 ❄️",
+      "supplement": false
+    },
+    "zh000020": {
+      "text": "云",
+      "topicId": "t002",
+      "prompt": "识字/云",
+      "supplement": true
+    },
+    "zh000021": {
+      "text": "白云",
+      "topicId": "t002",
+      "prompt": "词 ☁️",
+      "supplement": false
+    },
+    "zh000022": {
+      "text": "下雨",
+      "topicId": "t002",
+      "prompt": "词 🌧️",
+      "supplement": false
+    },
+    "zh000023": {
+      "text": "雪人",
+      "topicId": "t002",
+      "prompt": "词 ⛄",
+      "supplement": false
+    },
+    "zh000024": {
+      "text": "雨伞",
+      "topicId": "t002",
+      "prompt": "词 ☂️",
+      "supplement": false
+    },
+    "zh000025": {
+      "text": "雪花",
+      "topicId": "t002",
+      "prompt": "词 ❄️",
+      "supplement": false
+    },
+    "zh000026": {
+      "text": "闪电",
+      "topicId": "t002",
+      "prompt": "词 ⚡",
+      "supplement": false
+    },
+    "zh000027": {
+      "text": "彩虹",
+      "topicId": "t002",
+      "prompt": "词 🌈",
+      "supplement": false
+    },
+    "zh000028": {
+      "text": "晴天",
+      "topicId": "t002",
+      "prompt": "词 🌞",
+      "supplement": false
+    },
+    "zh000029": {
+      "text": "口",
+      "topicId": "t003",
+      "prompt": "字 👄",
+      "supplement": false
+    },
+    "zh000030": {
+      "text": "手",
+      "topicId": "t003",
+      "prompt": "字 ✋",
+      "supplement": false
+    },
+    "zh000031": {
+      "text": "耳",
+      "topicId": "t003",
+      "prompt": "字 👂",
+      "supplement": false
+    },
+    "zh000032": {
+      "text": "足",
+      "topicId": "t003",
+      "prompt": "字 🦶",
+      "supplement": false
+    },
+    "zh000033": {
+      "text": "脚",
+      "topicId": "t003",
+      "prompt": "识字/脚",
+      "supplement": true
+    },
+    "zh000034": {
+      "text": "牙",
+      "topicId": "t003",
+      "prompt": "识字/牙",
+      "supplement": true
+    },
+    "zh000035": {
+      "text": "小脚",
+      "topicId": "t003",
+      "prompt": "词 🦶",
+      "supplement": false
+    },
+    "zh000036": {
+      "text": "耳朵",
+      "topicId": "t003",
+      "prompt": "词 👂",
+      "supplement": false
+    },
+    "zh000037": {
+      "text": "舌头",
+      "topicId": "t003",
+      "prompt": "词 👅",
+      "supplement": false
+    },
+    "zh000038": {
+      "text": "牙齿",
+      "topicId": "t003",
+      "prompt": "词 🦷",
+      "supplement": false
+    },
+    "zh000039": {
+      "text": "手掌",
+      "topicId": "t003",
+      "prompt": "词 ✋",
+      "supplement": false
+    },
+    "zh000040": {
+      "text": "嘴巴",
+      "topicId": "t003",
+      "prompt": "词 👄",
+      "supplement": false
+    },
+    "zh000041": {
+      "text": "眼睛",
+      "topicId": "t003",
+      "prompt": "词 👀",
+      "supplement": false
+    },
+    "zh000042": {
+      "text": "鼻子",
+      "topicId": "t003",
+      "prompt": "词 👃",
+      "supplement": false
+    },
+    "zh000043": {
+      "text": "叶",
+      "topicId": "t004",
+      "prompt": "字 🍁",
+      "supplement": false
+    },
+    "zh000044": {
+      "text": "花",
+      "topicId": "t004",
+      "prompt": "字 🌷",
+      "supplement": false
+    },
+    "zh000045": {
+      "text": "草",
+      "topicId": "t004",
+      "prompt": "字 🌱",
+      "supplement": false
+    },
+    "zh000046": {
+      "text": "树",
+      "topicId": "t004",
+      "prompt": "字 🌳",
+      "supplement": false
+    },
+    "zh000047": {
+      "text": "竹",
+      "topicId": "t004",
+      "prompt": "识字/竹",
+      "supplement": true
+    },
+    "zh000048": {
+      "text": "田",
+      "topicId": "t004",
+      "prompt": "识字/田",
+      "supplement": true
+    },
+    "zh000049": {
+      "text": "木",
+      "topicId": "t004",
+      "prompt": "识字/木",
+      "supplement": true
+    },
+    "zh000050": {
+      "text": "竹子",
+      "topicId": "t004",
+      "prompt": "词 🎋",
+      "supplement": false
+    },
+    "zh000051": {
+      "text": "小草",
+      "topicId": "t004",
+      "prompt": "词 🌿",
+      "supplement": false
+    },
+    "zh000052": {
+      "text": "大树",
+      "topicId": "t004",
+      "prompt": "词 🌳",
+      "supplement": false
+    },
+    "zh000053": {
+      "text": "枫叶",
+      "topicId": "t004",
+      "prompt": "词 🍁",
+      "supplement": false
+    },
+    "zh000054": {
+      "text": "玫瑰",
+      "topicId": "t004",
+      "prompt": "词 🌹",
+      "supplement": false
+    },
+    "zh000055": {
+      "text": "稻谷",
+      "topicId": "t004",
+      "prompt": "词 🌾",
+      "supplement": false
+    },
+    "zh000056": {
+      "text": "蘑菇",
+      "topicId": "t004",
+      "prompt": "词 🍄",
+      "supplement": false
+    },
+    "zh000057": {
+      "text": "红薯",
+      "topicId": "t004",
+      "prompt": "词 🍠",
+      "supplement": false
+    },
+    "zh000058": {
+      "text": "马",
+      "topicId": "t005",
+      "prompt": "字 🐴",
+      "supplement": false
+    },
+    "zh000059": {
+      "text": "牛",
+      "topicId": "t005",
+      "prompt": "字 🐮",
+      "supplement": false
+    },
+    "zh000060": {
+      "text": "狗",
+      "topicId": "t005",
+      "prompt": "字 🐶",
+      "supplement": false
+    },
+    "zh000061": {
+      "text": "猫",
+      "topicId": "t005",
+      "prompt": "字 🐱",
+      "supplement": false
+    },
+    "zh000062": {
+      "text": "羊",
+      "topicId": "t005",
+      "prompt": "识字/羊",
+      "supplement": true
+    },
+    "zh000063": {
+      "text": "鸭",
+      "topicId": "t005",
+      "prompt": "识字/鸭",
+      "supplement": true
+    },
+    "zh000064": {
+      "text": "小马",
+      "topicId": "t005",
+      "prompt": "词 🐴",
+      "supplement": false
+    },
+    "zh000065": {
+      "text": "小猫",
+      "topicId": "t005",
+      "prompt": "词 🐱",
+      "supplement": false
+    },
+    "zh000066": {
+      "text": "小狗",
+      "topicId": "t005",
+      "prompt": "词 🐶",
+      "supplement": false
+    },
+    "zh000067": {
+      "text": "公鸡",
+      "topicId": "t005",
+      "prompt": "词 🐓",
+      "supplement": false
+    },
+    "zh000068": {
+      "text": "奶牛",
+      "topicId": "t005",
+      "prompt": "词 🐄",
+      "supplement": false
+    },
+    "zh000069": {
+      "text": "绵羊",
+      "topicId": "t005",
+      "prompt": "词 🐑",
+      "supplement": false
+    },
+    "zh000070": {
+      "text": "小鸭",
+      "topicId": "t005",
+      "prompt": "词 🦆",
+      "supplement": false
+    },
+    "zh000071": {
+      "text": "兔子",
+      "topicId": "t005",
+      "prompt": "词 🐰",
+      "supplement": false
+    },
+    "zh000072": {
+      "text": "虎",
+      "topicId": "t006",
+      "prompt": "字 🐯",
+      "supplement": false
+    },
+    "zh000073": {
+      "text": "鹿",
+      "topicId": "t006",
+      "prompt": "字 🦌",
+      "supplement": false
+    },
+    "zh000074": {
+      "text": "象",
+      "topicId": "t006",
+      "prompt": "字 🐘",
+      "supplement": false
+    },
+    "zh000075": {
+      "text": "猴",
+      "topicId": "t006",
+      "prompt": "字 🐵",
+      "supplement": false
+    },
+    "zh000076": {
+      "text": "大象",
+      "topicId": "t006",
+      "prompt": "词 🐘",
+      "supplement": false
+    },
+    "zh000077": {
+      "text": "老虎",
+      "topicId": "t006",
+      "prompt": "词 🐯",
+      "supplement": false
+    },
+    "zh000078": {
+      "text": "小鹿",
+      "topicId": "t006",
+      "prompt": "词 🦌",
+      "supplement": false
+    },
+    "zh000079": {
+      "text": "猴子",
+      "topicId": "t006",
+      "prompt": "词 🐵",
+      "supplement": false
+    },
+    "zh000080": {
+      "text": "熊猫",
+      "topicId": "t006",
+      "prompt": "词 🐼",
+      "supplement": false
+    },
+    "zh000081": {
+      "text": "松鼠",
+      "topicId": "t006",
+      "prompt": "词 🐿️",
+      "supplement": false
+    },
+    "zh000082": {
+      "text": "狮子",
+      "topicId": "t006",
+      "prompt": "词 🦁",
+      "supplement": false
+    },
+    "zh000083": {
+      "text": "斑马",
+      "topicId": "t006",
+      "prompt": "词 🦓",
+      "supplement": false
+    },
+    "zh000084": {
+      "text": "鸟",
+      "topicId": "t007",
+      "prompt": "字 🐦",
+      "supplement": false
+    },
+    "zh000085": {
+      "text": "虫",
+      "topicId": "t007",
+      "prompt": "字 🐛",
+      "supplement": false
+    },
+    "zh000086": {
+      "text": "鱼",
+      "topicId": "t007",
+      "prompt": "字 🐟",
+      "supplement": false
+    },
+    "zh000087": {
+      "text": "虾",
+      "topicId": "t007",
+      "prompt": "字 🦐",
+      "supplement": false
+    },
+    "zh000088": {
+      "text": "小鱼",
+      "topicId": "t007",
+      "prompt": "词 🐟",
+      "supplement": false
+    },
+    "zh000089": {
+      "text": "青蛙",
+      "topicId": "t007",
+      "prompt": "词 🐸",
+      "supplement": false
+    },
+    "zh000090": {
+      "text": "蚂蚁",
+      "topicId": "t007",
+      "prompt": "词 🐜",
+      "supplement": false
+    },
+    "zh000091": {
+      "text": "蜗牛",
+      "topicId": "t007",
+      "prompt": "词 🐌",
+      "supplement": false
+    },
+    "zh000092": {
+      "text": "螃蟹",
+      "topicId": "t007",
+      "prompt": "词 🦀",
+      "supplement": false
+    },
+    "zh000093": {
+      "text": "瓢虫",
+      "topicId": "t007",
+      "prompt": "词 🐞",
+      "supplement": false
+    },
+    "zh000094": {
+      "text": "蝴蝶",
+      "topicId": "t007",
+      "prompt": "词 🦋",
+      "supplement": false
+    },
+    "zh000095": {
+      "text": "蜜蜂",
+      "topicId": "t007",
+      "prompt": "词 🐝",
+      "supplement": false
+    },
+    "zh000096": {
+      "text": "瓜",
+      "topicId": "t008",
+      "prompt": "字 🍉",
+      "supplement": false
+    },
+    "zh000097": {
+      "text": "桃",
+      "topicId": "t008",
+      "prompt": "字 🍑",
+      "supplement": false
+    },
+    "zh000098": {
+      "text": "梨",
+      "topicId": "t008",
+      "prompt": "字 🍐",
+      "supplement": false
+    },
+    "zh000099": {
+      "text": "橙",
+      "topicId": "t008",
+      "prompt": "字 🍊",
+      "supplement": false
+    },
+    "zh000100": {
+      "text": "西瓜",
+      "topicId": "t008",
+      "prompt": "词 🍉",
+      "supplement": false
+    },
+    "zh000101": {
+      "text": "玉米",
+      "topicId": "t008",
+      "prompt": "词 🌽",
+      "supplement": false
+    },
+    "zh000102": {
+      "text": "桃子",
+      "topicId": "t008",
+      "prompt": "词 🍑",
+      "supplement": false
+    },
+    "zh000103": {
+      "text": "苹果",
+      "topicId": "t008",
+      "prompt": "词 🍎",
+      "supplement": false
+    },
+    "zh000104": {
+      "text": "梨子",
+      "topicId": "t008",
+      "prompt": "词 🍐",
+      "supplement": false
+    },
+    "zh000105": {
+      "text": "香蕉",
+      "topicId": "t008",
+      "prompt": "词 🍌",
+      "supplement": false
+    },
+    "zh000106": {
+      "text": "葡萄",
+      "topicId": "t008",
+      "prompt": "词 🍇",
+      "supplement": false
+    },
+    "zh000107": {
+      "text": "草莓",
+      "topicId": "t008",
+      "prompt": "词 🍓",
+      "supplement": false
+    },
+    "zh000108": {
+      "text": "饭",
+      "topicId": "t009",
+      "prompt": "字 🍚",
+      "supplement": false
+    },
+    "zh000109": {
+      "text": "面",
+      "topicId": "t009",
+      "prompt": "字 🍜",
+      "supplement": false
+    },
+    "zh000110": {
+      "text": "蛋",
+      "topicId": "t009",
+      "prompt": "字 🥚",
+      "supplement": false
+    },
+    "zh000111": {
+      "text": "糖",
+      "topicId": "t009",
+      "prompt": "字 🍬",
+      "supplement": false
+    },
+    "zh000112": {
+      "text": "米饭",
+      "topicId": "t009",
+      "prompt": "词 🍚",
+      "supplement": false
+    },
+    "zh000113": {
+      "text": "面条",
+      "topicId": "t009",
+      "prompt": "词 🍜",
+      "supplement": false
+    },
+    "zh000114": {
+      "text": "牛奶",
+      "topicId": "t009",
+      "prompt": "词 🥛",
+      "supplement": false
+    },
+    "zh000115": {
+      "text": "面包",
+      "topicId": "t009",
+      "prompt": "词 🍞",
+      "supplement": false
+    },
+    "zh000116": {
+      "text": "鸡蛋",
+      "topicId": "t009",
+      "prompt": "词 🥚",
+      "supplement": false
+    },
+    "zh000117": {
+      "text": "糖果",
+      "topicId": "t009",
+      "prompt": "词 🍬",
+      "supplement": false
+    },
+    "zh000118": {
+      "text": "汉堡",
+      "topicId": "t009",
+      "prompt": "词 🍔",
+      "supplement": false
+    },
+    "zh000119": {
+      "text": "饺子",
+      "topicId": "t009",
+      "prompt": "词 🥟",
+      "supplement": false
+    },
+    "zh000120": {
+      "text": "书",
+      "topicId": "t010",
+      "prompt": "字 📖",
+      "supplement": false
+    },
+    "zh000121": {
+      "text": "尺",
+      "topicId": "t010",
+      "prompt": "字 📏",
+      "supplement": false
+    },
+    "zh000122": {
+      "text": "包",
+      "topicId": "t010",
+      "prompt": "字 🎒",
+      "supplement": false
+    },
+    "zh000123": {
+      "text": "笔",
+      "topicId": "t010",
+      "prompt": "字 ✏️",
+      "supplement": false
+    },
+    "zh000124": {
+      "text": "门",
+      "topicId": "t010",
+      "prompt": "识字/门",
+      "supplement": true
+    },
+    "zh000125": {
+      "text": "书本",
+      "topicId": "t010",
+      "prompt": "词 📖",
+      "supplement": false
+    },
+    "zh000126": {
+      "text": "尺子",
+      "topicId": "t010",
+      "prompt": "词 📏",
+      "supplement": false
+    },
+    "zh000127": {
+      "text": "书包",
+      "topicId": "t010",
+      "prompt": "词 🎒",
+      "supplement": false
+    },
+    "zh000128": {
+      "text": "剪刀",
+      "topicId": "t010",
+      "prompt": "词 ✂️",
+      "supplement": false
+    },
+    "zh000129": {
+      "text": "铅笔",
+      "topicId": "t010",
+      "prompt": "词 ✏️",
+      "supplement": false
+    },
+    "zh000130": {
+      "text": "画笔",
+      "topicId": "t010",
+      "prompt": "词 🖌️",
+      "supplement": false
+    },
+    "zh000131": {
+      "text": "闹钟",
+      "topicId": "t010",
+      "prompt": "词 ⏰",
+      "supplement": false
+    },
+    "zh000132": {
+      "text": "地图",
+      "topicId": "t010",
+      "prompt": "词 🗺️",
+      "supplement": false
+    },
+    "zh000133": {
+      "text": "弓",
+      "topicId": "t011",
+      "prompt": "字 🏹",
+      "supplement": false
+    },
+    "zh000134": {
+      "text": "球",
+      "topicId": "t011",
+      "prompt": "字 ⚽",
+      "supplement": false
+    },
+    "zh000135": {
+      "text": "泳",
+      "topicId": "t011",
+      "prompt": "字 🏊",
+      "supplement": false
+    },
+    "zh000136": {
+      "text": "跑",
+      "topicId": "t011",
+      "prompt": "字 🏃",
+      "supplement": false
+    },
+    "zh000137": {
+      "text": "足球",
+      "topicId": "t011",
+      "prompt": "词 ⚽",
+      "supplement": false
+    },
+    "zh000138": {
+      "text": "跑步",
+      "topicId": "t011",
+      "prompt": "词 🏃",
+      "supplement": false
+    },
+    "zh000139": {
+      "text": "棒球",
+      "topicId": "t011",
+      "prompt": "词 ⚾",
+      "supplement": false
+    },
+    "zh000140": {
+      "text": "骑车",
+      "topicId": "t011",
+      "prompt": "词 🚴",
+      "supplement": false
+    },
+    "zh000141": {
+      "text": "篮球",
+      "topicId": "t011",
+      "prompt": "词 🏀",
+      "supplement": false
+    },
+    "zh000142": {
+      "text": "游泳",
+      "topicId": "t011",
+      "prompt": "词 🏊",
+      "supplement": false
+    },
+    "zh000143": {
+      "text": "滑雪",
+      "topicId": "t011",
+      "prompt": "词 ⛷️",
+      "supplement": false
+    },
+    "zh000144": {
+      "text": "举重",
+      "topicId": "t011",
+      "prompt": "词 🏋️",
+      "supplement": false
+    },
+    "zh000145": {
+      "text": "车",
+      "topicId": "t012",
+      "prompt": "字 🚗",
+      "supplement": false
+    },
+    "zh000146": {
+      "text": "船",
+      "topicId": "t012",
+      "prompt": "字 🚢",
+      "supplement": false
+    },
+    "zh000147": {
+      "text": "路",
+      "topicId": "t012",
+      "prompt": "字 🛣️",
+      "supplement": false
+    },
+    "zh000148": {
+      "text": "锚",
+      "topicId": "t012",
+      "prompt": "字 ⚓",
+      "supplement": false
+    },
+    "zh000149": {
+      "text": "汽车",
+      "topicId": "t012",
+      "prompt": "词 🚗",
+      "supplement": false
+    },
+    "zh000150": {
+      "text": "火车",
+      "topicId": "t012",
+      "prompt": "词 🚂",
+      "supplement": false
+    },
+    "zh000151": {
+      "text": "飞机",
+      "topicId": "t012",
+      "prompt": "词 ✈️",
+      "supplement": false
+    },
+    "zh000152": {
+      "text": "卡车",
+      "topicId": "t012",
+      "prompt": "词 🚚",
+      "supplement": false
+    },
+    "zh000153": {
+      "text": "轮船",
+      "topicId": "t012",
+      "prompt": "词 🚢",
+      "supplement": false
+    },
+    "zh000154": {
+      "text": "帆船",
+      "topicId": "t012",
+      "prompt": "词 ⛵",
+      "supplement": false
+    },
+    "zh000155": {
+      "text": "火箭",
+      "topicId": "t012",
+      "prompt": "词 🚀",
+      "supplement": false
+    },
+    "zh000156": {
+      "text": "地铁",
+      "topicId": "t012",
+      "prompt": "词 🚇",
+      "supplement": false
+    }
+  }
+}

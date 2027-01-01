@@ -1,7 +1,7 @@
 // 题目按题面去重。仅保留本局的作答明细，跨局只保存待复习题面与优先级。
-function createGuardReview(win, root) {
+function createGuardReview(win, root, storage) {
   const get = id => root.getElementById(id);
-  const shared = GuardReviewStore.open(win);
+  const shared = GuardReviewStore.open(win,storage);
   const rows = new Map();
   let errors, attempts, recovered, missed, ambiguous, recorded;
   function reset() {

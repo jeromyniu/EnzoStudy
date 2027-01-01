@@ -4,7 +4,8 @@ const GuardReviewStore = (() => {
   const spellingPrefix = 'en.spelling/';
   const byPrompt = new Map(), byKey = new Map();
   function promptFor(word) {
-    return word.extra ? '识字/' + word.answer : (word.length === 1 ? '字 ' : '词 ') + word.icon;
+    // 老题沿用原报告键。新题使用唯一键，允许复用相同的图标。
+    return GuardZhData.legacy.items[word.id]?.prompt || '识字/' + word.answer;
   }
   function register(key, prompt, skills) {
     byPrompt.set(prompt, key);
@@ -39,16 +40,16 @@ const GuardReviewStore = (() => {
   }
 
   const sessions = new WeakMap();
-  function open(win) {
+  function open(win, progressStorage) {
     if (sessions.has(win)) return sessions.get(win);
-    let storage, memory;
-    try { storage = win.localStorage; } catch {}
+    let storage, memory, unknownRows=[];
+    try { storage = progressStorage || win.localStorage; } catch {}
     function read(name) {
       try { return JSON.parse(storage?.getItem(name) || 'null'); } catch { return null; }
     }
     function save(rows) {
       memory = rows;
-      try { storage?.setItem(storageKey, JSON.stringify([...rows])); }
+      try { storage?.setItem(storageKey, JSON.stringify([...rows,...unknownRows])); }
       catch { storage = null; }
     }
     function load() {
@@ -64,7 +65,12 @@ const GuardReviewStore = (() => {
         rows.set(key, row);
       }
       if (Array.isArray(saved)) {
-        for (const pair of saved) if (Array.isArray(pair)) add(pair[0], pair[1]?.weight, pair[1]?.index);
+        // 不认识的条目不参加调度，也不能在保存其他题目时被清空。
+        unknownRows=[];
+        for (const pair of saved) if (Array.isArray(pair)) {
+          if (!describe(pair[0])) unknownRows.push(pair);
+          else add(pair[0], pair[1]?.weight, pair[1]?.index);
+        }
         return rows;
       }
       // 只迁移一次。旧共享语文表即使为空也优先，防止已清除的题被旧档恢复。
@@ -127,9 +133,12 @@ const GuardReviewStore = (() => {
           spelling.repairs.push({name,due:spelling.turn});
       }
     }
-    function syncEgg(skill, state) {
+    function syncSkill(skill, state) {
       const wrong = {};
-      for (const [key, {weight}] of load()) {
+      const rows=[...load()];
+      // 新引入的同权重错题不继承另一款游戏的插入顺序。
+      if (skill.startsWith('zh.')) rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
+      for (const [key, {weight}] of rows) {
         const {skills} = describe(key);
         if (!skills.includes(skill) && !(skill.startsWith('en.qa.') && !skills.length && state.level === 1)) continue;
         const rank = state.wrong[key] || {seq:++state.seq};
@@ -138,7 +147,7 @@ const GuardReviewStore = (() => {
       }
       state.wrong = wrong;
     }
-    const store = {record, starQueue, spellingErrors, syncEgg, syncSpelling};
+    const store = {record, starQueue, spellingErrors, syncSkill, syncEgg:syncSkill, syncSpelling};
     sessions.set(win, store);
     return store;
   }

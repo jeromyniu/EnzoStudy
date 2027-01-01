@@ -324,3 +324,4 @@
   font-size:clamp(32px,min(14cqw,12cqh),96px);
   white-space:nowrap;
 }
+.egg-bigicon--word {font-size:min(1em,44cqw,84cqh);white-space:nowrap}

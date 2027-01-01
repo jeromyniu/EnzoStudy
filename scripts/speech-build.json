@@ -1,8 +1,8 @@
 {
   "scope": "full",
   "sources": {
-    "cells/starGuard/questions.js": "4319e58f11ec7c177800813c96ea8329a58e5c8d3bc7ebdf9acb6f4cea9187e0",
-    "shared/guard-chinese.js": "9d87465d7b317be19a32bb4e24771abb644d79f74ace07e2100889f1075fd0f4",
+    "cells/starGuard/questions.js": "61a9849844f79b51ef4449bd0a260dc6ef0a7d2fed694c9827585babf9adc556",
+    "shared/generated/zh-bank.js": "f86279e631f7f52beea8e836750e236739d37192a506634e85fa47e21d5433c9",
     "scripts/expected-speech.csv": "6737ef695027159e0792265a4790cc684989506ad00f478f96b4f130b76e4260",
     "readingRules": "541898440ec5929764e9f227d20c89233f40f7e922faf2592bfa52e744196fa0"
   },

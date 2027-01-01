@@ -1,0 +1,115 @@
+"""Compile the offline Chinese question bank. No network or third-party packages."""
+import argparse
+import csv
+import io
+import json
+import re
+from pathlib import Path
+
+if __package__:
+    from .speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames
+else:
+    from speech_assets import ROOT, ZH, VOICES, load, require, voice_path, digest, check_frames
+
+
+def compile_bank(db, legacy, audio, root=ROOT, verify_audio=True, prepare=False):
+    require(db['schemaVersion'] == 1 and db['subject'] == 'zh' and
+            type(db['revision']) is int and db['revision'] > 0, '题库版本无效')
+    topics, names, texts, items, examples = {}, set(), set(), {}, {}
+    for topic in db['topics']:
+        tid, name = topic['id'], topic['name']
+        require(re.fullmatch('t[0-9]+', tid) and tid not in topics and name not in names and
+                re.fullmatch('[一-龥]+', name), f'主题重复或无效 {topic}')
+        topics[tid] = name
+        names.add(name)
+    svg = (root/'shared/guard-illustrations.js').read_text(encoding='utf8')
+    for row in db['items']:
+        uid, text, kind, d, pics = (row[k] for k in ('id','text','kind','difficulty','pictures'))
+        require(re.fullmatch('zh[0-9]{6}',uid) and uid not in items, f'题目 ID 重复或无效 {uid}')
+        require(text not in texts and re.fullmatch('[一-龥]{1,2}',text), f'字词重复或无效 {text}')
+        require(row['topicId'] in topics, f'未知主题 {uid}')
+        single = len(text) == 1
+        require(kind == ('character' if single else 'word') and type(d) is int and
+                d in ((0,1) if single else (2,3)), f'题型或评级无效 {uid}')
+        require(type(row.get('starter',False)) is bool and (not row.get('starter') or d == 0), f'起步标记无效 {uid}')
+        require(isinstance(pics,list) and pics and pics[0].startswith('emoji:') and
+                len(set(pics)) == len(pics), f'缺少题图或重复 {uid}')
+        for pic in pics:
+            require(re.fullmatch(r'emoji:[^\s<>]+',pic) or
+                    (pic == 'svg:'+text and f"case '{text}':" in svg), f'图片无效 {uid} {pic}')
+        if single:
+            example = row.get('example','')
+            require(re.fullmatch('[一-龥]{2}',example) and text in example, f'例词无效 {uid}')
+            if verify_audio:
+                info = audio.get(uid, {})
+                require(info.get('spoken') == text+'，'+example+'。', f'缺组词录音登记 {uid} {text}')
+                path = root/'cells/starGuard/audio/examples'/f'{ord(text):x}.mp3'
+                require(path.is_file(), f'组词录音文件集合不一致 {uid} {text}')
+                data = path.read_bytes()
+                check_frames(data,path)
+                require(info['sha256']==digest(data) and info['ms']==len(data)//6, f'组词录音时长或摘要不符 {uid}')
+                examples[text] = dict(word=example,ms=info['ms'],sha256=info['sha256'])
+        else:
+            require('example' not in row, f'词条不得填写例词 {uid}')
+        if verify_audio and not prepare:
+            require((root/voice_path(ZH,text)).is_file(), f'录音清单缺字词录音 {uid} {text}')
+        texts.add(text)
+        items[uid] = row
+    require(sum(bool(r.get('starter')) for r in items.values()) >= 2, '起步池至少两个字')
+    conflicts = set()
+    for a,b in db['conflicts']:
+        require(a in items and b in items and a != b, f'冲突引用错误 {a} {b}')
+        conflicts.add(tuple(sorted((a,b))))
+    for a,x in items.items():
+        for b,y in items.items():
+            if a < b and set(x['pictures']).intersection(y['pictures']):
+                conflicts.add((a,b))
+    for a,x in items.items():
+        require(any(y['topicId']==x['topicId'] and y['kind']==x['kind'] and a!=b and
+                    tuple(sorted((a,b))) not in conflicts for b,y in items.items()),
+                f'不足两个无歧义选项 {a} {x["text"]}')
+    counts = {tid:sum(r['topicId']==tid for r in items.values()) for tid in topics}
+    require(counts and min(counts.values()) >= 2, '主题题量不足')
+    stats = dict(items=len(items),characters=len(set(''.join(texts))),topics=counts,
+                 starters=sum(bool(r.get('starter')) for r in items.values()))
+    return {**db,'conflicts':sorted(conflicts),'stats':stats,'legacy':legacy,'examples':examples}
+
+
+def generate(root=ROOT, check=True, prepare=False):
+    source = root/'data/literacy'
+    db = load(source/'zh.json')
+    legacy = load(source/'legacy-v1.json')
+    bank = compile_bank(db,legacy,load(source/'example-audio.json'),root,prepare=prepare)
+    manifest = {'revision':db['revision'], **bank['stats'],
+                'starterIds':sorted(r['id'] for r in db['items'] if r.get('starter')),
+                'ids':sorted(r['id'] for r in db['items'])}
+    script = 'const GuardZhData = '+json.dumps(bank,ensure_ascii=False,separators=(',',':'))+';\n'
+    target = root/'shared/generated/zh-bank.js'
+    csv_path = root/'scripts/expected-speech.csv'
+    rows = list(csv.reader(io.StringIO(csv_path.read_text(encoding='utf-8-sig'))))
+    buf = io.StringIO()
+    writer = csv.writer(buf,quoting=csv.QUOTE_ALL)
+    writer.writerows(row for row in rows if row[0]!=ZH)
+    names = {t['id']:t['name'] for t in db['topics']}
+    # 保持旧清单的基础词与增补字顺序，分组由评级字段给出。
+    for item in sorted(db['items'], key=lambda r: legacy['items'].get(r['id'],{}).get('supplement',False)):
+        text = item['text']
+        writer.writerow([ZH,text,names[item['topicId']],f"看图识字词・组{item['difficulty']+1}",VOICES[ZH],voice_path(ZH,text)])
+    outputs = {target:script.encode(), csv_path:buf.getvalue().encode('utf-8-sig'),
+               source/'manifest.json':(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n').encode()}
+    for path,data in outputs.items():
+        if check:
+            require(path.is_file() and path.read_bytes()==data, f'请运行 python3 -B scripts/build_literacy.py 更新 {path.name}')
+        else:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(data)
+    return bank['stats']
+
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check',action='store_true')
+    mode.add_argument('--prepare',action='store_true',help='为生成字词语音准备清单，仍须先登记单字组词录音')
+    args=parser.parse_args()
+    print(generate(check=args.check, prepare=args.prepare))

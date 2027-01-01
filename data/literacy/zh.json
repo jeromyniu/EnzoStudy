@@ -1,0 +1,1755 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "subject": "zh",
+  "topics": [
+    {
+      "id": "t001",
+      "name": "自然"
+    },
+    {
+      "id": "t002",
+      "name": "天气"
+    },
+    {
+      "id": "t003",
+      "name": "身体"
+    },
+    {
+      "id": "t004",
+      "name": "植物"
+    },
+    {
+      "id": "t005",
+      "name": "身边动物"
+    },
+    {
+      "id": "t006",
+      "name": "野生动物"
+    },
+    {
+      "id": "t007",
+      "name": "小动物"
+    },
+    {
+      "id": "t008",
+      "name": "果蔬"
+    },
+    {
+      "id": "t009",
+      "name": "食物"
+    },
+    {
+      "id": "t010",
+      "name": "校园"
+    },
+    {
+      "id": "t011",
+      "name": "运动"
+    },
+    {
+      "id": "t012",
+      "name": "出行"
+    }
+  ],
+  "items": [
+    {
+      "id": "zh000001",
+      "text": "山",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:⛰️"
+      ],
+      "example": "高山",
+      "starter": true
+    },
+    {
+      "id": "zh000002",
+      "text": "月",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🌙",
+        "emoji:🌛"
+      ],
+      "example": "月亮",
+      "starter": true
+    },
+    {
+      "id": "zh000003",
+      "text": "水",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:💧"
+      ],
+      "example": "水滴"
+    },
+    {
+      "id": "zh000004",
+      "text": "火",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🔥"
+      ],
+      "example": "火苗"
+    },
+    {
+      "id": "zh000005",
+      "text": "星",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:⭐",
+        "svg:星"
+      ],
+      "example": "星星"
+    },
+    {
+      "id": "zh000006",
+      "text": "日",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:☀️",
+        "svg:日"
+      ],
+      "example": "日出"
+    },
+    {
+      "id": "zh000007",
+      "text": "石",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🪨",
+        "svg:石"
+      ],
+      "example": "石头"
+    },
+    {
+      "id": "zh000008",
+      "text": "火山",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌋"
+      ]
+    },
+    {
+      "id": "zh000009",
+      "text": "高山",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:⛰️"
+      ]
+    },
+    {
+      "id": "zh000010",
+      "text": "月亮",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌙"
+      ]
+    },
+    {
+      "id": "zh000011",
+      "text": "太阳",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:☀️"
+      ]
+    },
+    {
+      "id": "zh000012",
+      "text": "水滴",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:💧"
+      ]
+    },
+    {
+      "id": "zh000013",
+      "text": "火苗",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🔥"
+      ]
+    },
+    {
+      "id": "zh000014",
+      "text": "星星",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:⭐"
+      ]
+    },
+    {
+      "id": "zh000015",
+      "text": "地球",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🌏"
+      ]
+    },
+    {
+      "id": "zh000016",
+      "text": "风",
+      "kind": "character",
+      "topicId": "t002",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🌬️"
+      ],
+      "example": "大风",
+      "starter": true
+    },
+    {
+      "id": "zh000017",
+      "text": "伞",
+      "kind": "character",
+      "topicId": "t002",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:☂️"
+      ],
+      "example": "雨伞"
+    },
+    {
+      "id": "zh000018",
+      "text": "雨",
+      "kind": "character",
+      "topicId": "t002",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🌧️"
+      ],
+      "example": "下雨"
+    },
+    {
+      "id": "zh000019",
+      "text": "雪",
+      "kind": "character",
+      "topicId": "t002",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:❄️"
+      ],
+      "example": "雪花"
+    },
+    {
+      "id": "zh000020",
+      "text": "云",
+      "kind": "character",
+      "topicId": "t002",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:☁️",
+        "svg:云"
+      ],
+      "example": "白云"
+    },
+    {
+      "id": "zh000021",
+      "text": "白云",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:☁️"
+      ]
+    },
+    {
+      "id": "zh000022",
+      "text": "下雨",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌧️"
+      ]
+    },
+    {
+      "id": "zh000023",
+      "text": "雪人",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:⛄"
+      ]
+    },
+    {
+      "id": "zh000024",
+      "text": "雨伞",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:☂️"
+      ]
+    },
+    {
+      "id": "zh000025",
+      "text": "雪花",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:❄️"
+      ]
+    },
+    {
+      "id": "zh000026",
+      "text": "闪电",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:⚡"
+      ]
+    },
+    {
+      "id": "zh000027",
+      "text": "彩虹",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🌈"
+      ]
+    },
+    {
+      "id": "zh000028",
+      "text": "晴天",
+      "kind": "word",
+      "topicId": "t002",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🌞"
+      ]
+    },
+    {
+      "id": "zh000029",
+      "text": "口",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:👄"
+      ],
+      "example": "张口",
+      "starter": true
+    },
+    {
+      "id": "zh000030",
+      "text": "手",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:✋"
+      ],
+      "example": "小手",
+      "starter": true
+    },
+    {
+      "id": "zh000031",
+      "text": "耳",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:👂"
+      ],
+      "example": "耳朵"
+    },
+    {
+      "id": "zh000032",
+      "text": "足",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🦶"
+      ],
+      "example": "足迹"
+    },
+    {
+      "id": "zh000033",
+      "text": "脚",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🦶",
+        "svg:脚"
+      ],
+      "example": "小脚"
+    },
+    {
+      "id": "zh000034",
+      "text": "牙",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🦷",
+        "svg:牙"
+      ],
+      "example": "牙齿"
+    },
+    {
+      "id": "zh000035",
+      "text": "小脚",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🦶"
+      ]
+    },
+    {
+      "id": "zh000036",
+      "text": "耳朵",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:👂"
+      ]
+    },
+    {
+      "id": "zh000037",
+      "text": "舌头",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:👅"
+      ]
+    },
+    {
+      "id": "zh000038",
+      "text": "牙齿",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🦷"
+      ]
+    },
+    {
+      "id": "zh000039",
+      "text": "手掌",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:✋"
+      ]
+    },
+    {
+      "id": "zh000040",
+      "text": "嘴巴",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:👄"
+      ]
+    },
+    {
+      "id": "zh000041",
+      "text": "眼睛",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:👀"
+      ]
+    },
+    {
+      "id": "zh000042",
+      "text": "鼻子",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:👃"
+      ]
+    },
+    {
+      "id": "zh000043",
+      "text": "叶",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🍁",
+        "emoji:🍃"
+      ],
+      "example": "枫叶"
+    },
+    {
+      "id": "zh000044",
+      "text": "花",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🌷",
+        "emoji:🌻"
+      ],
+      "example": "花朵"
+    },
+    {
+      "id": "zh000045",
+      "text": "草",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🌱"
+      ],
+      "example": "小草"
+    },
+    {
+      "id": "zh000046",
+      "text": "树",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🌳"
+      ],
+      "example": "大树"
+    },
+    {
+      "id": "zh000047",
+      "text": "竹",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🎋",
+        "svg:竹"
+      ],
+      "example": "竹子"
+    },
+    {
+      "id": "zh000048",
+      "text": "田",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🌾",
+        "svg:田"
+      ],
+      "example": "田地"
+    },
+    {
+      "id": "zh000049",
+      "text": "木",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🪵",
+        "svg:木"
+      ],
+      "example": "木头"
+    },
+    {
+      "id": "zh000050",
+      "text": "竹子",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🎋"
+      ]
+    },
+    {
+      "id": "zh000051",
+      "text": "小草",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌿"
+      ]
+    },
+    {
+      "id": "zh000052",
+      "text": "大树",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌳"
+      ]
+    },
+    {
+      "id": "zh000053",
+      "text": "枫叶",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍁"
+      ]
+    },
+    {
+      "id": "zh000054",
+      "text": "玫瑰",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🌹"
+      ]
+    },
+    {
+      "id": "zh000055",
+      "text": "稻谷",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🌾"
+      ]
+    },
+    {
+      "id": "zh000056",
+      "text": "蘑菇",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍄"
+      ]
+    },
+    {
+      "id": "zh000057",
+      "text": "红薯",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍠"
+      ]
+    },
+    {
+      "id": "zh000058",
+      "text": "马",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🐴",
+        "emoji:🐎"
+      ],
+      "example": "小马",
+      "starter": true
+    },
+    {
+      "id": "zh000059",
+      "text": "牛",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🐮",
+        "emoji:🐂"
+      ],
+      "example": "奶牛",
+      "starter": true
+    },
+    {
+      "id": "zh000060",
+      "text": "狗",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐶",
+        "emoji:🐕"
+      ],
+      "example": "小狗"
+    },
+    {
+      "id": "zh000061",
+      "text": "猫",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐱",
+        "emoji:🐈"
+      ],
+      "example": "小猫"
+    },
+    {
+      "id": "zh000062",
+      "text": "羊",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐑",
+        "svg:羊"
+      ],
+      "example": "绵羊"
+    },
+    {
+      "id": "zh000063",
+      "text": "鸭",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🦆",
+        "svg:鸭"
+      ],
+      "example": "小鸭"
+    },
+    {
+      "id": "zh000064",
+      "text": "小马",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐴"
+      ]
+    },
+    {
+      "id": "zh000065",
+      "text": "小猫",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐱"
+      ]
+    },
+    {
+      "id": "zh000066",
+      "text": "小狗",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐶"
+      ]
+    },
+    {
+      "id": "zh000067",
+      "text": "公鸡",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐓"
+      ]
+    },
+    {
+      "id": "zh000068",
+      "text": "奶牛",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐄"
+      ]
+    },
+    {
+      "id": "zh000069",
+      "text": "绵羊",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐑"
+      ]
+    },
+    {
+      "id": "zh000070",
+      "text": "小鸭",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦆"
+      ]
+    },
+    {
+      "id": "zh000071",
+      "text": "兔子",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐰"
+      ]
+    },
+    {
+      "id": "zh000072",
+      "text": "虎",
+      "kind": "character",
+      "topicId": "t006",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🐯",
+        "emoji:🐅"
+      ],
+      "example": "老虎"
+    },
+    {
+      "id": "zh000073",
+      "text": "鹿",
+      "kind": "character",
+      "topicId": "t006",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🦌"
+      ],
+      "example": "小鹿"
+    },
+    {
+      "id": "zh000074",
+      "text": "象",
+      "kind": "character",
+      "topicId": "t006",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐘"
+      ],
+      "example": "大象"
+    },
+    {
+      "id": "zh000075",
+      "text": "猴",
+      "kind": "character",
+      "topicId": "t006",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐵",
+        "emoji:🐒"
+      ],
+      "example": "猴子"
+    },
+    {
+      "id": "zh000076",
+      "text": "大象",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐘"
+      ]
+    },
+    {
+      "id": "zh000077",
+      "text": "老虎",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐯"
+      ]
+    },
+    {
+      "id": "zh000078",
+      "text": "小鹿",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🦌"
+      ]
+    },
+    {
+      "id": "zh000079",
+      "text": "猴子",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐵"
+      ]
+    },
+    {
+      "id": "zh000080",
+      "text": "熊猫",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐼"
+      ]
+    },
+    {
+      "id": "zh000081",
+      "text": "松鼠",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐿️"
+      ]
+    },
+    {
+      "id": "zh000082",
+      "text": "狮子",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦁"
+      ]
+    },
+    {
+      "id": "zh000083",
+      "text": "斑马",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦓"
+      ]
+    },
+    {
+      "id": "zh000084",
+      "text": "鸟",
+      "kind": "character",
+      "topicId": "t007",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🐦"
+      ],
+      "example": "小鸟",
+      "starter": true
+    },
+    {
+      "id": "zh000085",
+      "text": "虫",
+      "kind": "character",
+      "topicId": "t007",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🐛"
+      ],
+      "example": "小虫",
+      "starter": true
+    },
+    {
+      "id": "zh000086",
+      "text": "鱼",
+      "kind": "character",
+      "topicId": "t007",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐟",
+        "emoji:🐠"
+      ],
+      "example": "小鱼"
+    },
+    {
+      "id": "zh000087",
+      "text": "虾",
+      "kind": "character",
+      "topicId": "t007",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🦐"
+      ],
+      "example": "小虾"
+    },
+    {
+      "id": "zh000088",
+      "text": "小鱼",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐟"
+      ]
+    },
+    {
+      "id": "zh000089",
+      "text": "青蛙",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐸"
+      ]
+    },
+    {
+      "id": "zh000090",
+      "text": "蚂蚁",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐜"
+      ]
+    },
+    {
+      "id": "zh000091",
+      "text": "蜗牛",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐌"
+      ]
+    },
+    {
+      "id": "zh000092",
+      "text": "螃蟹",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦀"
+      ]
+    },
+    {
+      "id": "zh000093",
+      "text": "瓢虫",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐞"
+      ]
+    },
+    {
+      "id": "zh000094",
+      "text": "蝴蝶",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦋"
+      ]
+    },
+    {
+      "id": "zh000095",
+      "text": "蜜蜂",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐝"
+      ]
+    },
+    {
+      "id": "zh000096",
+      "text": "瓜",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🍉"
+      ],
+      "example": "西瓜"
+    },
+    {
+      "id": "zh000097",
+      "text": "桃",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🍑"
+      ],
+      "example": "桃子"
+    },
+    {
+      "id": "zh000098",
+      "text": "梨",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🍐"
+      ],
+      "example": "梨子"
+    },
+    {
+      "id": "zh000099",
+      "text": "橙",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🍊"
+      ],
+      "example": "橙子"
+    },
+    {
+      "id": "zh000100",
+      "text": "西瓜",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍉"
+      ]
+    },
+    {
+      "id": "zh000101",
+      "text": "玉米",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌽"
+      ]
+    },
+    {
+      "id": "zh000102",
+      "text": "桃子",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍑"
+      ]
+    },
+    {
+      "id": "zh000103",
+      "text": "苹果",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍎"
+      ]
+    },
+    {
+      "id": "zh000104",
+      "text": "梨子",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍐"
+      ]
+    },
+    {
+      "id": "zh000105",
+      "text": "香蕉",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍌"
+      ]
+    },
+    {
+      "id": "zh000106",
+      "text": "葡萄",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍇"
+      ]
+    },
+    {
+      "id": "zh000107",
+      "text": "草莓",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍓"
+      ]
+    },
+    {
+      "id": "zh000108",
+      "text": "饭",
+      "kind": "character",
+      "topicId": "t009",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🍚"
+      ],
+      "example": "米饭"
+    },
+    {
+      "id": "zh000109",
+      "text": "面",
+      "kind": "character",
+      "topicId": "t009",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🍜"
+      ],
+      "example": "面条"
+    },
+    {
+      "id": "zh000110",
+      "text": "蛋",
+      "kind": "character",
+      "topicId": "t009",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🥚"
+      ],
+      "example": "鸡蛋"
+    },
+    {
+      "id": "zh000111",
+      "text": "糖",
+      "kind": "character",
+      "topicId": "t009",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🍬"
+      ],
+      "example": "糖果"
+    },
+    {
+      "id": "zh000112",
+      "text": "米饭",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍚"
+      ]
+    },
+    {
+      "id": "zh000113",
+      "text": "面条",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍜"
+      ]
+    },
+    {
+      "id": "zh000114",
+      "text": "牛奶",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🥛"
+      ]
+    },
+    {
+      "id": "zh000115",
+      "text": "面包",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🍞"
+      ]
+    },
+    {
+      "id": "zh000116",
+      "text": "鸡蛋",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🥚"
+      ]
+    },
+    {
+      "id": "zh000117",
+      "text": "糖果",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍬"
+      ]
+    },
+    {
+      "id": "zh000118",
+      "text": "汉堡",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🍔"
+      ]
+    },
+    {
+      "id": "zh000119",
+      "text": "饺子",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🥟"
+      ]
+    },
+    {
+      "id": "zh000120",
+      "text": "书",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:📖"
+      ],
+      "example": "书本",
+      "starter": true
+    },
+    {
+      "id": "zh000121",
+      "text": "尺",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:📏"
+      ],
+      "example": "尺子",
+      "starter": true
+    },
+    {
+      "id": "zh000122",
+      "text": "包",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🎒"
+      ],
+      "example": "书包"
+    },
+    {
+      "id": "zh000123",
+      "text": "笔",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:✏️"
+      ],
+      "example": "铅笔"
+    },
+    {
+      "id": "zh000124",
+      "text": "门",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🚪",
+        "svg:门"
+      ],
+      "example": "大门"
+    },
+    {
+      "id": "zh000125",
+      "text": "书本",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:📖"
+      ]
+    },
+    {
+      "id": "zh000126",
+      "text": "尺子",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:📏"
+      ]
+    },
+    {
+      "id": "zh000127",
+      "text": "书包",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🎒"
+      ]
+    },
+    {
+      "id": "zh000128",
+      "text": "剪刀",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:✂️"
+      ]
+    },
+    {
+      "id": "zh000129",
+      "text": "铅笔",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:✏️"
+      ]
+    },
+    {
+      "id": "zh000130",
+      "text": "画笔",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🖌️"
+      ]
+    },
+    {
+      "id": "zh000131",
+      "text": "闹钟",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:⏰"
+      ]
+    },
+    {
+      "id": "zh000132",
+      "text": "地图",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🗺️"
+      ]
+    },
+    {
+      "id": "zh000133",
+      "text": "弓",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🏹"
+      ],
+      "example": "弓箭",
+      "starter": true
+    },
+    {
+      "id": "zh000134",
+      "text": "球",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:⚽"
+      ],
+      "example": "足球"
+    },
+    {
+      "id": "zh000135",
+      "text": "泳",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🏊"
+      ],
+      "example": "游泳"
+    },
+    {
+      "id": "zh000136",
+      "text": "跑",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🏃"
+      ],
+      "example": "跑步"
+    },
+    {
+      "id": "zh000137",
+      "text": "足球",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:⚽"
+      ]
+    },
+    {
+      "id": "zh000138",
+      "text": "跑步",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🏃"
+      ]
+    },
+    {
+      "id": "zh000139",
+      "text": "棒球",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:⚾"
+      ]
+    },
+    {
+      "id": "zh000140",
+      "text": "骑车",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🚴"
+      ]
+    },
+    {
+      "id": "zh000141",
+      "text": "篮球",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🏀"
+      ]
+    },
+    {
+      "id": "zh000142",
+      "text": "游泳",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🏊"
+      ]
+    },
+    {
+      "id": "zh000143",
+      "text": "滑雪",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:⛷️"
+      ]
+    },
+    {
+      "id": "zh000144",
+      "text": "举重",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🏋️"
+      ]
+    },
+    {
+      "id": "zh000145",
+      "text": "车",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🚗",
+        "emoji:🚙"
+      ],
+      "example": "汽车",
+      "starter": true
+    },
+    {
+      "id": "zh000146",
+      "text": "船",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🚢"
+      ],
+      "example": "轮船"
+    },
+    {
+      "id": "zh000147",
+      "text": "路",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🛣️"
+      ],
+      "example": "马路"
+    },
+    {
+      "id": "zh000148",
+      "text": "锚",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:⚓"
+      ],
+      "example": "船锚"
+    },
+    {
+      "id": "zh000149",
+      "text": "汽车",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🚗"
+      ]
+    },
+    {
+      "id": "zh000150",
+      "text": "火车",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🚂"
+      ]
+    },
+    {
+      "id": "zh000151",
+      "text": "飞机",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:✈️"
+      ]
+    },
+    {
+      "id": "zh000152",
+      "text": "卡车",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🚚"
+      ]
+    },
+    {
+      "id": "zh000153",
+      "text": "轮船",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🚢"
+      ]
+    },
+    {
+      "id": "zh000154",
+      "text": "帆船",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:⛵"
+      ]
+    },
+    {
+      "id": "zh000155",
+      "text": "火箭",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🚀"
+      ]
+    },
+    {
+      "id": "zh000156",
+      "text": "地铁",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🚇"
+      ]
+    }
+  ],
+  "conflicts": [
+    [
+      "zh000033",
+      "zh000032"
+    ],
+    [
+      "zh000049",
+      "zh000046"
+    ],
+    [
+      "zh000009",
+      "zh000008"
+    ],
+    [
+      "zh000013",
+      "zh000008"
+    ],
+    [
+      "zh000021",
+      "zh000022"
+    ],
+    [
+      "zh000011",
+      "zh000028"
+    ],
+    [
+      "zh000012",
+      "zh000022"
+    ],
+    [
+      "zh000149",
+      "zh000152"
+    ],
+    [
+      "zh000150",
+      "zh000156"
+    ],
+    [
+      "zh000051",
+      "zh000053"
+    ]
+  ]
+}

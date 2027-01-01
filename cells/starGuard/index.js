@@ -23,7 +23,13 @@ cells.starGuard = {
         get('play').inert = false;
       }
     }
-    const review = createGuardReview(win, root);
+    const progressStorage=GuardProgress.open(win);
+    progressStorage.onMemoryOnly(reason => {
+      const note=get('saveNote');
+      note.textContent=reason+'，本次进度仅在本页保留';
+      note.hidden=false;
+    });
+    const review = createGuardReview(win, root, progressStorage);
     const scene = mountDefenseScene(get('space'));
     const combo = mountComboBadge(get('combo'));
     const session = createGameAudioSession(win, root, () => audio);
@@ -96,6 +102,7 @@ cells.starGuard = {
     const keypad = mountExerciseKeypad(get('keys'), {
       source, zeroLast: true, symbolLabel: (_, i) => card?.labels?.[i],
       renderSymbol(button, symbol) {
+        if (card?.reverse) return guardPictureChoice(button, symbol);
         if (!card?.pictures) return;
         const index = card.symbols.indexOf(symbol);
         const picture = win.document.createElement('span');
@@ -290,9 +297,10 @@ cells.starGuard = {
       hud(); draw();
     }
     function finishReview() {
+      if (phase === 'fall' && card.chinese) card.cancel();
       if (phase === 'fall' && wrong) {
         card.complete?.(true,value);
-        card.settle?.(false);
+        if (!card.chinese) card.settle?.(false);
         review.record(card, false);
       }
       review.finish();
@@ -372,6 +380,12 @@ cells.starGuard = {
       length = partner && otherAge < 0 ? -otherAge : duration - age;
       guard.classList.toggle('qa',!!card.qa);
       if (!card.qa) updatePrompt();
+      // 同一组选项可能从文字切换为图片，键盘不能沿用上次的按钮。
+      const keys = get('keys');
+      if (keys.hasAttribute('data-reverse') !== !!card.reverse) {
+        keys.toggleAttribute('data-reverse', !!card.reverse);
+        delete keys.dataset.mode;
+      }
       target.publish({symbols: card.symbols});
       get('keys').inert = false;
       const chinese = !!card.chinese;
@@ -522,7 +536,8 @@ cells.starGuard = {
       }
       get('erase').disabled = true;
       if (!get('mathInput').hidden) get('mathInput').textContent = card.solution;
-      card.settle?.(success && !wrong);
+      if (card.chinese && !success) card.timeout(age); // 倒计时回调前已清零，age 保留本题累计时长。
+      else card.settle?.(success && !wrong);
       review.record(card, success, value);
       if (bothMissed) {
         partner.settle?.(false);
@@ -619,7 +634,7 @@ cells.starGuard = {
         hp = maxHp; hits = wave = streak = best = 0;
         slowUses = 0;
         pace = replay.starMs(replayLevel);
-        nextWave = deck.create({...settings, win, review:review.start(), spellingErrors:review.spellingErrors()});
+        nextWave = deck.create({...settings, win, progressStorage, reviewStore:GuardReviewStore.open(win,progressStorage), review:review.start(), spellingErrors:review.spellingErrors()});
         spawn();
       }
       syncMusic();

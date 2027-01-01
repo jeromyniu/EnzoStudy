@@ -1,5 +1,6 @@
 cellTemplates.starGuard = `
 <section class="guard game-buttons" aria-label="星球保卫战">
+  <div id="saveNote" role="status" hidden></div>
   <header id="menuBar">
     <b>星球保卫战</b>
     <svg class="mission-badge" aria-hidden="true" viewBox="0 0 600 202">

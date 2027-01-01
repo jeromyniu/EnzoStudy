@@ -3514,7 +3514,7 @@ async function testPages() {
     game.querySelector('[data-mode="chinese"]').click();
     check(!q('chineseOptions').hidden && q('englishOptions').hidden &&
       q('topic').options.length === 13 && q('topic').options[0].value === '', '语文默认全主题并列出主题');
-    const savedEgg = JSON.parse(localStorage.getItem('egg-guard-progress-v1'));
+    const savedEgg = JSON.parse(GuardProgress.open(window).getItem('egg-guard-progress-v1'));
     check(savedEgg.settings.mode === 'chinese' && savedEgg.settings.englishFocus === 'spelling', '记住上次选择');
     game.querySelector('[data-mode="math"]').click();
     check(savedEgg.version === 1 && starKeys() === starBefore, '恐龙蛋存档独立保存且不触碰星球保卫战');
@@ -4568,14 +4568,17 @@ async function testPages() {
             item.symbols.every(w => w.length === item.solution.length) &&
             !guardChineseConflicts.some(pair => pair.includes(item.solution) && pair.every(w => item.symbols.includes(w))) &&
             item.symbols.filter(w => item.judge(w) === 'hit').length === 1, '语文选项等长、分级且答案唯一');
+          if (item.reverse) check(count >= 2 && !item.speech && !item.illustrated &&
+            item.icon === item.solution && item.instruction.endsWith('选图'), '熟字反向题只出文字，不先读答案');
           progress.set(item.solution,count+1);
           answers.set(item.reportPrompt,item.solution);
           reviewKeys.add(item.prompt);
           item.settle(true);
         }
-        check(progress.size === guardChineseTopics[topic].split(' ').filter(token=>token!=='|').length,'主题内单字和双字词均可抽到');
+        check(progress.size === GuardZhData.stats.topics[guardChineseTopics[topic]],'主题内单字和双字词均可抽到');
       }
-      check(reviewKeys.size === 156,'字词复习标识不能冲突');
+      check([...answers.keys()].some(prompt => prompt.startsWith('选图 ')), '熟字穿插看字选图');
+      check(reviewKeys.size === GuardZhData.stats.items,'字词复习标识不能冲突');
       el('decks').children[2].click();
       check(!el('chineseOptions').hidden && el('englishOptions').hidden && el('mathOptions').hidden,'语文独立选题');
       el('topic').value = '身边动物';
@@ -4611,7 +4614,7 @@ async function testPages() {
       leaveBattle();
       check(reportAtBottom() && el('reportRows').textContent.includes(wrong.textContent),'语文错题报告保留误选');
       el('start').click();
-      check(answers.get(el('prompt').textContent) === answer,'语文优先复习上局错题');
+      check(answers.get(el('prompt').textContent) !== answer,'语文重开局不能立即重复上局错题');
       leaveBattle();
     }
     game.querySelector('[data-focus="meaning"]').click();

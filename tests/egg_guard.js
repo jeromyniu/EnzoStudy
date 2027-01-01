@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/guard-chinese.js', 'shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/literacy-policy.js', 'shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -725,17 +725,19 @@ for (const skill of ['math.add','math.sub']) {
     schedule('mixed').next() !== 'zh.自然' &&
     schedule('chinese','all','自然').next() === 'zh.自然', 'R 补救限于当前模式，切回主题后续做');
 
-  const reviews = [];
+  const reviews = [], shown = [];
   const skill = 'zh.all';
   for (let i=0; i<24; i++) {
     const task = deck.plan(profile,skill);
     const card = deck.draw(task,profile);
+    shown.push(card.key);
     if (task.reason === 'review') reviews.push(card.key);
     deck.noteReview(profile,task,card.key);
     A.record(profile,skill,task,{type:'first',first:'difficult',key:card.key});
     A.record(profile,skill,task,{type:'end',end:'corrected'});
   }
-  ok(reviews.length === 6 && new Set(reviews).size === 6, 'R 连续困难的六个复习位轮换不同错题');
+  ok(shown.every((key,i)=>!shown.slice(Math.max(0,i-12),i).includes(key)) &&
+    reviews.length >= 3 && new Set(reviews).size === reviews.length, 'R 全错仍轮完起步档才复习，不丢到期错题');
 }
 
 // 小池按实际题键过关，覆盖完整的调度、出题、判分与存档流程。
@@ -748,8 +750,7 @@ for (const skill of ['math.add','math.sub']) {
     function answer(hit = true) {
       const task = page.plan(profile,skill);
       const card = page.draw(task,profile);
-      page.noteReview(profile,task,card.key);
-      A.record(profile,skill,task,{type:'first',first:hit?'independent':'difficult',key:card.key});
+      page.recordFirst(profile,task,card,hit?'independent':'difficult');
       A.record(profile,skill,task,{type:'end',end:hit?'independent':'corrected'});
       return card;
     }
@@ -778,7 +779,7 @@ for (const skill of ['math.add','math.sub']) {
       ok(cards[topic==='身体'?6:2].reason === 'star' && cards[singles].level===2 &&
         cards[singles+4].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
       const recap = run.answer();
-      ok(recap.reason==='recap' && recap.level===2 && run.state().level===3,
+      ok(recap.reason==='recap' && recap.level<3 && run.state().level===3,
         '最高档通过后穿插旧词不降档 '+skill);
     }
   }
@@ -791,23 +792,24 @@ for (const skill of ['math.add','math.sub']) {
     !returning.state().extraPassed.includes(firstExtra.key), '词语关穿插新字，提示后不通过');
   returning.state().reviewSlot=1;
   returning.reload();
-  const reviewed=returning.answer();
-  ok(reviewed.reason==='review' && reviewed.key===firstExtra.key, '已有错题优先于新字');
-  returning.state().reviewSlot=1;
-  returning.reload();
   const secondExtra=returning.answer();
   ok(secondExtra.reason==='character' && secondExtra.key!==firstExtra.key &&
-    returning.state().level===3 && returning.state().extraPassed.length===2,'重新打开后补另一个字，不降档');
+    returning.state().level===3 && returning.state().extraPassed.length===1,'上题错字暂缓，刷新后补另一个字');
+  for (let i=0;i<8;i++) ok(returning.answer().key!==firstExtra.key,'最近九题内不复现错字');
   returning.state().reviewSlot=1;
   returning.reload();
-  ok(returning.answer().level===3,'新字都通过后继续常规词语');
+  const reviewed=returning.answer();
+  ok(reviewed.reason==='review' && reviewed.key===firstExtra.key &&
+    returning.state().extraPassed.length===2, '间隔满足后优先复习，答对记入通过');
   const retry = practice('zh.自然');
   retry.answer();
   retry.answer(false);
-  ok(retry.state().passedKeys.length===1 && retry.answer().level===0,
-    '两字中有一字求助或订正不能提前挑战');
-  ok(retry.state().passedKeys.length===1, '多次通过同一字只算一题');
-  retry.answer();
+  for(let i=0;i<5;i++) {
+    const filler=retry.answer();
+    ok(filler.answer.length===1 && filler.purpose!=='challenge' && retry.state().level===0,
+      '起步字未通过时轮换其他单字，不能提前升档');
+  }
+  for(let i=0;i<10 && retry.state().passedKeys.length<2;i++) retry.answer();
   const failed = retry.answer(false);
   const support = retry.answer();
   const verify = retry.answer();
@@ -1218,6 +1220,27 @@ for (const skill of ['math.add','math.sub']) {
     VoiceAssets.createEngine(win)({text: 'apple', lang: 'en-US'}, listener(log, c.signal));
     ok(log.join() === 'unsupported' && made.length === 0, 'V 无音频能力时返回 unsupported 不抛错');
   }
+}
+
+{
+  const profile = EggGuardProfile.defaults(), deck = EggGuardDeck.create();
+  const draw = answer => deck.draw({skill:'zh.all', level:1, key:'zh/自然/' + answer}, profile);
+  profile.chinese.levels.山 = 1;
+  ok(!draw('山').reverse, '独立答对一次仍看图选字');
+  for (const answer of '山月水火') profile.chinese.levels[answer] = 2;
+  profile.chinese.turn.recent = ['山'];
+  ok(!draw('山').reverse, '刚练过的字不立即反向考');
+  const cards = Array.from('月水火山', answer => {
+    const card = draw(answer);
+    profile.chinese.turn = card.nextTurn;
+    return card;
+  });
+  ok(cards.map(c=>Number(c.reverse)).join('') === '1001', '熟题每三道反向一次');
+  ok(cards[0].prompt.icon === '月' && !cards[0].speech && cards[0].key === 'zh/自然/月' &&
+    cards[0].options.some(o=>o.value==='月'), '看字选图静音，沿用原复习键与答案');
+  const loaded = EggGuardProfile.load({getItem:()=>JSON.stringify(profile)}).profile;
+  ok(loaded.chinese.levels.山 === 2 && loaded.chinese.turn.skip === 2 && !draw('山').reverse,
+    '刷新保留熟字等级和间隔');
 }
 
 console.log(`\n${failures ? 'FAILED' : 'PASSED'}：${checks - failures}/${checks} 项通过`);

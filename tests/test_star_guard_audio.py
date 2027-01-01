@@ -27,6 +27,7 @@ class SpeechTests(unittest.TestCase):
         self.root = Path(temp.name)/'project'
         build_release.stage_site(self.root)
         shutil.copytree(ROOT/'scripts', self.root/'scripts')
+        shutil.copytree(ROOT/'data/literacy', self.root/'data/literacy')
         (self.root/'tests').mkdir()
         shutil.copy(ROOT/'tests/pilot-speech.json', self.root/'tests')
         self.manifest = self.root/'scripts/speech-build.json'
@@ -181,6 +182,7 @@ class SpeechTests(unittest.TestCase):
         build_release.stage_site(self.root/'full')
         project = self.root/'full'
         shutil.copytree(ROOT/'scripts',project/'scripts')
+        shutil.copytree(ROOT/'data/literacy',project/'data/literacy')
         path = project/'scripts/readings.json'
         rules = load(path)
         rules.pop('reviews', None)

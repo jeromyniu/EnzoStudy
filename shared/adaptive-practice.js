@@ -17,7 +17,24 @@ const AdaptivePractice = (() => {
 
   const isMath = skill => skill === 'math.add' || skill === 'math.sub';
   const windowSize = skill => isMath(skill) ? math.window : WINDOW;
-  function initialLevel(skill) { return isMath(skill) || skill === 'zh.身体' ? 1 : skill === 'zh.all' ? -1 : 0; }
+  const zhStages = new Map();
+  function stages(skill) {
+    if (!zhStages.has(skill)) {
+      const rows = Bank().chinesePoolFor(skill === 'zh.all' ? '' : skill.slice(3));
+      zhStages.set(skill,[...new Set(rows.map(w=>w.stage))].sort((a,b)=>a-b));
+    }
+    return zhStages.get(skill);
+  }
+  function initialLevel(skill) {
+    return skill.startsWith('zh.') ? stages(skill)[0] : isMath(skill) ? 1 : 0;
+  }
+  function nextLevel(skill,level) {
+    return skill.startsWith('zh.') ? stages(skill).find(x=>x>level) ?? level : level+1;
+  }
+  function previousLevel(skill,level) {
+    return skill.startsWith('zh.') ? stages(skill).filter(x=>x<level).at(-1) ?? initialLevel(skill)
+      : Math.max(initialLevel(skill),level-1);
+  }
   function skillState(profile, skill) {
     if (!profile.skills) profile.skills = {};
     if (!profile.skills[skill]) {
@@ -32,7 +49,7 @@ const AdaptivePractice = (() => {
   const MAX_LEVEL = {'math.add': 4, 'math.sub': 4, 'en.meaning': 1, 'en.spelling': 0};
   function maxLevel(skill) {
     if (skill in MAX_LEVEL) return MAX_LEVEL[skill];
-    if (skill.startsWith('zh.')) return 3;
+    if (skill.startsWith('zh.')) return stages(skill).at(-1);
     if (skill.startsWith('en.qa.')) return Bank().qaStarAvailable(skill) ? 1 : 0;
     return 0;
   }
@@ -127,7 +144,7 @@ const AdaptivePractice = (() => {
       if (entry.active || (easing && entry.kind === 'review')) continue;
       if (entry.kind === 'review' && (reviewLevel(skill, state.level, entry.key) == null ||
           options.avoidKeys?.includes(entry.key))) continue;
-      const task = toTask(entry, state);
+      const task = toTask(entry, state, skill);
       if (!task) continue;
       if (entry.kind === 'review') task.level = reviewLevel(skill, state.level, entry.key);
       if (!canDraw(task)) {
@@ -177,10 +194,10 @@ const AdaptivePractice = (() => {
     const ready = pool ? pool.every(key => state.passedKeys?.includes(key)) :
       isMath(skill) && state.level === 1
         ? state.regular.length >= math.firstStreak && state.regular.slice(-math.firstStreak).every(Boolean)
-        : state.regular.length >= windowSize(skill) && independent >= (isMath(skill) ? math.promoteCorrect : WINDOW - 1);
+        : state.regular.length >= windowSize(skill) && independent >= (isMath(skill) ? math.promoteCorrect : options.rules?.challengeAt ?? WINDOW - 1);
     if (!easing && ready && hasNextLevel(skill, state.level) &&
-        (pool || state.gap === null || state.gap >= 2)) {
-      const candidate = {purpose: 'challenge', reason: 'star', level: state.level + 1};
+        (pool || state.gap === null || state.gap >= (options.rules?.challengeGap ?? 2))) {
+      const candidate = {purpose: 'challenge', reason: 'star', level: nextLevel(skill,state.level)};
       if (canDraw(candidate)) return {...candidate, skill, entryId: 'star', reservedStar: true};
     }
 
@@ -193,9 +210,9 @@ const AdaptivePractice = (() => {
     return {...regular, skill, entryId: 'regular'};
   }
 
-  function toTask(entry, state) {
+  function toTask(entry, state, skill) {
     if (entry.kind === 'support') return {purpose: 'support', reason: entry.reason || 'repair', level: entry.level ?? state.level, key: entry.key, trial: entry.trial};
-    if (entry.kind === 'verify') return {purpose: 'challenge', reason: 'verify', level: state.level + 1, trial: 'verify'};
+    if (entry.kind === 'verify') return {purpose: 'challenge', reason: 'verify', level: nextLevel(skill,state.level), trial: 'verify'};
     if (entry.kind === 'upgrade') return {purpose: 'support', reason: 'upgrade', level: entry.level ?? state.level};
     if (entry.kind === 'review') return {purpose: 'support', reason: 'review', level: state.level, key: entry.key};
     return null;
@@ -257,9 +274,9 @@ const AdaptivePractice = (() => {
       }
       if (independent) {
         // 小池已经逐题通过，一道新档挑战成功即升档，挑战题本身也计入新档。
-        if ((pool || isMath(skill) || (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= 2)) &&
+        if ((pool || isMath(skill) || (state.stars.length >= STAR_WINDOW && state.stars.filter(Boolean).length >= (task.rules?.challengePass ?? 2))) &&
             hasNextLevel(skill, state.level)) {
-          state.level += 1;
+          state.level = nextLevel(skill,state.level);
           resetWindows(state);
           if (isMath(skill) && state.level === 2) state.easyLeft = math.crossingEasy;
           const nextPool = smallPool(skill, state.level);
@@ -281,7 +298,7 @@ const AdaptivePractice = (() => {
         for (let i = 0; i < count; i++) {
           enqueue(state, {kind: 'support', reason: 'starRepair', level: state.level, trial: 'star-repair'});
         }
-        enqueue(state, {kind: 'verify', level: state.level + 1, trial: 'star-repair'});
+        enqueue(state, {kind: 'verify', level: nextLevel(skill,state.level), trial: 'star-repair'});
       }
       return;
     }
@@ -304,8 +321,8 @@ const AdaptivePractice = (() => {
     // 按同一能力的常规窗口判断降档。
     state.regular.push(independent);
     if (state.regular.length > windowSize(skill)) state.regular.shift();
-    if (state.regular.length >= windowSize(skill) && state.regular.filter(item => !item).length >= (isMath(skill) ? math.demoteErrors : 3)) {
-      state.level = Math.max(initialLevel(skill), state.level - 1);
+    if (state.regular.length >= windowSize(skill) && state.regular.filter(item => !item).length >= (isMath(skill) ? math.demoteErrors : task.rules?.demoteErrors ?? 3)) {
+      state.level = previousLevel(skill,state.level);
       resetWindows(state);
       clearPending(state, ['support', 'verify', 'upgrade', 'star']);
       state.trial = null;
@@ -320,7 +337,7 @@ const AdaptivePractice = (() => {
         pool.every(key => state.passedKeys?.includes(key))) {
       // 最高档已没有新词可升，轮间穿插一题上一档学过的词。
       delete state.passedKeys;
-      enqueue(state, {kind:'support', reason:'recap', level:state.level - 1});
+      enqueue(state, {kind:'support', reason:'recap', level:previousLevel(skill,state.level)});
     }
     if (task.purpose === 'regular') {
       if (state.gap !== null) state.gap += 1;
@@ -333,7 +350,7 @@ const AdaptivePractice = (() => {
       }
       if (skill === 'en.spelling') return;
       state.reviewCount += 1;
-      if (state.reviewCount % 3 === 0) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
+      if (state.reviewCount % (task.rules?.reviewEvery ?? 3) === 0) state.reviewSlot = Math.min(1, state.reviewSlot + 1);
     }
   }
 
@@ -383,5 +400,73 @@ const AdaptivePractice = (() => {
     enqueue(state, {kind: 'support', reason: 'practice', level});
   }
 
-  return {emptySkill, smallPool, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
+  const boolArray = (value, max) => Array.isArray(value) && value.length <= max && value.every(item => typeof item === 'boolean');
+  function restoreSkill(name, raw) {
+    const state = emptySkill();
+    if (!raw || typeof raw !== 'object') return null;
+    // 新旧口算存档均只读取错题历史，避免旧档位和未完成的挑战影响新局。
+    if (name.startsWith('math.')) raw = {...emptySkill(), level:initialLevel(name), wrong:raw.wrong, seq:raw.seq};
+    state.level = initialLevel(name);
+    let dropped = false;
+    let kept = false;
+    if (Number.isInteger(raw.level) && raw.level >= -1 && raw.level <= 4) { state.level = raw.level; kept = true; } else dropped = true;
+    const bodyUpgrade = name.startsWith('zh.') && guardChineseTopics[name.slice(3)]==='t003' && state.level===0;
+    if (name.startsWith('zh.') && !stages(name).includes(state.level) && !bodyUpgrade) {
+      state.level = initialLevel(name);
+      dropped = true;
+    }
+    if (boolArray(raw.regular, 5)) { state.regular = raw.regular.slice(); kept = true; } else dropped = true;
+    if (boolArray(raw.stars, 3)) { state.stars = raw.stars.slice(); kept = true; } else if (raw.stars !== undefined) dropped = true;
+    if (raw.gap === null || (Number.isInteger(raw.gap) && raw.gap >= 0)) state.gap = raw.gap; else if (raw.gap !== undefined) dropped = true;
+    state.upgraded = raw.upgraded === true;
+    if (Number.isInteger(raw.upCount) && raw.upCount >= 0) state.upCount = raw.upCount;
+    if (Number.isInteger(raw.reviewCount) && raw.reviewCount >= 0) state.reviewCount = raw.reviewCount;
+    if (raw.reviewSlot === 0 || raw.reviewSlot === 1) state.reviewSlot = raw.reviewSlot;
+    if (raw.trial && Number.isInteger(raw.trial.left) && raw.trial.left >= 0 && raw.trial.left <= 2) state.trial = {left: raw.trial.left};
+    if (Array.isArray(raw.pending)) {
+      for (const entry of raw.pending) {
+        if (!entry || typeof entry !== 'object') { dropped = true; continue; }
+        if (!['support', 'verify', 'upgrade', 'review', 'star'].includes(entry.kind)) { dropped = true; continue; }
+        const clean = {...entry, active: false};
+        if (entry.kind === 'review' && typeof entry.key !== 'string') { dropped = true; continue; }
+        if (entry.level !== undefined && !Number.isInteger(entry.level)) { dropped = true; continue; }
+        state.pending.push(clean);
+      }
+    }
+    if (bodyUpgrade) {
+      // 旧档的进阶单字并入起步池，原星标不能作为双字词挑战的成绩。
+      state.level = initialLevel(name);
+      state.regular = [];
+      state.stars = [];
+      state.trial = null;
+      state.gap = null;
+      state.pending = state.pending.filter(entry => !entry.trial && entry.kind !== 'verify');
+    }
+    if (name.startsWith('zh.') && Array.isArray(raw.extraPassed)) {
+      const topic = name === 'zh.all' ? '' : name.slice(3);
+      state.extraPassed = PracticeBank.chinesePoolFor(topic).filter(item => item.extra)
+        .map(item => PracticeBank.chineseKey(item.topic, item.answer)).filter(key => raw.extraPassed.includes(key));
+    }
+    const pool = smallPool(name, state.level);
+    if (pool) {
+      state.upgraded = false;
+      state.pending = state.pending.filter(entry => entry.kind !== 'upgrade');
+      if (Array.isArray(raw.passedKeys)) state.passedKeys = pool.filter(key => raw.passedKeys.includes(key));
+    }
+    if (raw.wrong && typeof raw.wrong === 'object') {
+      for (const [key, value] of Object.entries(raw.wrong)) {
+        if (typeof key !== 'string' || !value || typeof value !== 'object') { dropped = true; continue; }
+        const weight = Number.isInteger(value.weight) ? Math.max(0, Math.min(9, value.weight)) : 1;
+        const seq = Number.isInteger(value.seq) ? value.seq : 0;
+        state.wrong[key] = {weight, seq};
+      }
+    }
+    if (name.startsWith('zh.') && raw.policyState && typeof raw.policyState==='object')
+      state.policyState = {...raw.policyState};
+    state.seq = Number.isInteger(raw.seq) && raw.seq >= 0 ? raw.seq : 0;
+    // 整个能力条目没有任何有效字段时视为损坏项丢弃，避免用空档占据能力表。
+    return kept ? {state, dropped} : null;
+  }
+
+  return {emptySkill, nextLevel, restoreSkill, smallPool, skillState, initialLevel, maxLevel, hasNextLevel, plan, record, release, beginRun, recordWrong, clearWrong, enqueuePractice};
 })();

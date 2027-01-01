@@ -11,9 +11,11 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .speech_assets import BASE, check_tree, check_frames, validate_speech
+    from .build_literacy import generate
+    from .speech_assets import literacy_data, BASE, check_tree, check_frames, validate_speech
 else:
-    from speech_assets import BASE, check_tree, check_frames, validate_speech
+    from build_literacy import generate
+    from speech_assets import literacy_data, BASE, check_tree, check_frames, validate_speech
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ENTRIES = ("index.html", "main.html", "config", "cells", "shared")
@@ -126,11 +128,9 @@ def validate_guard_audio(site):
         code = (base / filename).read_text(encoding="utf-8")
         data = code.split("const " + name + " = ", 1)[1]
         return json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(data)[0]
-    examples = table("voice.js", "guardChineseExamples")
-    characters = set()
-    topics = (site / "shared/guard-chinese.js").read_text(encoding="utf-8").split("const guardChineseTopics = {", 1)[1].split("};", 1)[0]
-    for line in re.findall(r":'([^']+)'", topics):
-        characters.update(w for w in re.findall("[一-龥]+", line) if len(w) == 1)
+    bank = literacy_data(site)
+    examples = bank['examples']
+    characters = {row['text'] for row in bank['items'] if row['kind']=='character'}
     if not characters or set(examples) != characters:
         raise ValueError("组词录音与单字不一致")
     directory = base / "audio/examples"
@@ -168,6 +168,7 @@ def stage_site(staged):
     """Copy the website for local regression or release, without publishing it."""
     staged.mkdir()
     check_tree(ROOT / BASE)
+    generate(ROOT,check=True)
     validate_guard_audio(ROOT)
     for name in SITE_ENTRIES:
         source = ROOT / name
@@ -186,6 +187,7 @@ def check_site():
         if not (ROOT / name).is_file():
             raise ValueError(f"缺少入口 {name}")
     validate_site(ROOT)
+    generate(ROOT,check=True)
     validate_guard_audio(ROOT)
     validate_speech(ROOT, ROOT)
 

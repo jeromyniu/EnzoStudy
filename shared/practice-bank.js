@@ -60,7 +60,7 @@ const PracticeBank = (() => {
     return chinesePool.filter(item => item.topic === topic)
       .map(item => {
         // 身体专项合并两组单字，保留原有词语档号和全主题分层。
-        if (topic === '身体' && item.length === 1) return {...item, stage: 1};
+        if (item.topicId === 't003' && item.length === 1) return {...item, stage: 1};
         return item.stage === -1 ? {...item, stage: 0} : item;
       });
   }

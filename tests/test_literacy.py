@@ -1,0 +1,56 @@
+"""Offline bank and migration gate. All experiments operate on copies."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
+from build_literacy import compile_bank, generate, load
+
+class BankTest(unittest.TestCase):
+    def setUp(self):
+        self.db=load(ROOT/'data/literacy/zh.json')
+        self.legacy=load(ROOT/'data/literacy/legacy-v1.json')
+        self.audio=load(ROOT/'data/literacy/example-audio.json')
+
+    def build(self,db,check=False):
+        return compile_bank(db,self.legacy,self.audio,verify_audio=check)
+
+    def test_bank(self):
+        generate()
+        data=self.build(self.db,True)
+        self.assertEqual(data['stats']['starters'],13)
+        ids={r['text']:r['id'] for r in data['items']}
+        self.assertIn(tuple(sorted((ids['羊'],ids['绵羊']))),data['conflicts'])
+        self.assertIn(tuple(sorted((ids['木'],ids['树']))),data['conflicts'])
+
+    def test_reject(self):
+        for patch in [{'difficulty':-1},{'pictures':[]},{'topicId':'missing'},
+                      {'id':self.db['items'][1]['id']},{'text':'月'},{'kind':'word'}]:
+            bad=copy.deepcopy(self.db)
+            bad['items'][0].update(patch)
+            with self.assertRaises(ValueError): self.build(bad)
+        word=next(r for r in self.db['items'] if r['kind']=='word')
+        word['example']='例子'
+        with self.assertRaisesRegex(ValueError,'不得填写'): self.build(self.db)
+
+    def test_extend(self):
+        new=dict(id='zh999999',text='灯',kind='character',difficulty=1,topicId='t010',pictures=['emoji:💡'],example='电灯')
+        self.db['items'].append(new)
+        with self.assertRaisesRegex(ValueError,'灯'): self.build(self.db,True)
+        data=self.build(self.db)
+        # 仅替换内存题库。正式发布仍必须通过录音检查。
+        subprocess.run(['node',str(ROOT/'tests/literacy_extend.js')],
+                       input=json.dumps(data,ensure_ascii=False).encode(),check=True)
+        new['topicId']='t999'
+        self.db['topics'].append(dict(id='t999',name='新主题'))
+        with self.assertRaisesRegex(ValueError,'不足两个'): self.build(self.db)
+
+    def test_contract(self):
+        subprocess.run(['node',str(ROOT/'tests/literacy_contract.js')],check=True)
+
+if __name__=='__main__':
+    unittest.main()

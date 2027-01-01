@@ -41,7 +41,7 @@ PY
 3. 运行 `python scripts/generate_star_guard_audio.py plan`。此命令只核对题卡和数量，不写 CSV、不合成。从目前 598 条基线新增 sloth 应得到含义 443、拼写 351、中文 156，合计 599 条。实际增量以本次基线为准。
 4. 同步 `tests/pages.js` 的覆盖断言和抽题次数。当前含义测试只抽 26 × 17 次，示例可改为 27 × 17 次并断言 443 个不同词。拼写的首轮不重复、词面和题面总数都要改为 351，确保练习轮数足够。不要删掉覆盖断言。若测试已改为动态计数，只核对运行结果。
 
-中文分支改 `shared/guard-chinese.js` 的 guardChineseTopics，保持四组分隔和题卡难度规则。CSV 使用主题、组号和 Xiaoxiao 音色，路径以小写十六进制码点连接，如「苹果」为 `zh-CN/82f9-679c.mp3`。同步核对每主题题量、总数和初始可选字断言。按 0.9 倍速预计时长不能超过 1100 ms，保留现有四条 108 ms 特例。
+中文分支改 `data/literacy/zh.json`，按[题库维护流程](guard-literacy-design.md)生成离线脚本和语音清单。CSV 使用主题、组号和 Xiaoxiao 音色，路径以小写十六进制码点连接，如「苹果」为 `zh-CN/82f9-679c.mp3`。同步核对每主题题量、总数和初始可选字断言。按 0.9 倍速预计时长不能超过 1100 ms，保留现有四条 108 ms 特例。
 
 ### 3. 在工程外生成，安装前检查差异
 
@@ -192,4 +192,4 @@ python3 -B tests/preview_speech.py --full --site "$HOME/Desktop/EnzoStudy-local-
 
 单字题结算时显示“山 · 高山”，有声时以 0.9 倍速播放“山，高山。”。双字题沿用单词录音。例词只用于反馈，不进入抽题、判分或复习记录。原有 144 条中文录音继续保留。
 
-60 个单字各配一条连读录音。新增或替换时，在工程外用 edge-tts 的 zh-CN-XiaoxiaoNeural、默认语速，按“单字，例词。”合成一整条原生 48 kbps MP3。核对图意、单字读音和词尾后，以单字的小写十六进制码点命名，放入 cells/starGuard/audio/examples/。同步更新 cells/starGuard/voice.js 中 guardChineseExamples 的 word、ms 和 sha256。题量变化时同步 tests/check_guard_cards.js。打包校验覆盖单字集合、例词是否含目标字、文件集合、音频帧、时长及摘要。
+60 个单字各配一条连读录音。新增或替换时，在工程外用 edge-tts 的 zh-CN-XiaoxiaoNeural、默认语速，按“单字，例词。”合成一整条原生 48 kbps MP3。核对图意、单字读音和词尾后，以单字的小写十六进制码点命名，放入 cells/starGuard/audio/examples/。同步更新 data/literacy/example-audio.json 中的 spoken、ms 和 sha256，运行题库生成器。打包校验覆盖单字集合、例词是否含目标字、文件集合、音频帧、时长及摘要。

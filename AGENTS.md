@@ -20,6 +20,12 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 3. 缺音与播放失败分开处理。默认不自动调用系统朗读。已有明确兜底的页面保留其策略，新增例外须记录原因、触发条件和回归用例。依赖声音才能答题时保留进度，提示重试，暂停计时。
 4. 交付时说明音源、缺音处理、测试结果和未验证设备。执行 `python3 tests/test_pages.py`，仅检查朗读依赖可执行 `python3 tests/test_pages.py SpeechPolicyTests`。
 
+## 两款保卫战的识字低重复率是硬指标
+
+汉字内容只改 [zh.json](data/literacy/zh.json)，按[汉字接口和迁移验收](docs/guard-literacy-design.md)生成并验证。不得重排稳定 ID、按当前文字重建旧键映射或手改生成脚本的产物。存储修改先用副本跑 `python3 -B tests/test_literacy.py` 和浏览器旧档验收，未通过不得启用。
+
+修改星球保卫战或恐龙蛋保卫战的语文题库、选题、复习、难度、混合练习或存档前，先读[识字低重复率验收](docs/adaptive-learning-games.md#识字低重复率验收)。同字词换图、换方向、换选项仍算重复。新档全对首轮必须覆盖整套才可重复，错题和挑战也必须遵守间隔。不得因重新开局、刷新或新玩法绕过去重。运行 `node tests/guard_rotation.js`、`node tests/egg_guard.js`、`node tests/check_guard_cards.js` 和 `python3 -B tests/test_pages.py`，任何一款未达标都不能交付。新增场景要用实际出题与存档流程补回归用例。
+
 ## 英语出题
 
 新增或修改英语单词、拼写、问答或抽题规则前，先读[英语出题范围、逻辑与加题清单](docs/star-guard-english.md)。按题型核对复习键、离线语音和回归测试。题量、覆盖范围或规则变化时，同步更新该文档。
@@ -53,6 +59,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 | 练习布局、键盘与选格 | [布局](shared/exercise-layout.css)、[mountExerciseKeypad](shared/exercise-keypad.js)、[mountExerciseAnswers](shared/exercise-answers.js) | 综合练习用 `continuous: true` 滚动时显示整题，计时口算组合使用三者。 |
 | 英语空间题图 | [prepositions.js](shared/prepositions.js) 的 drawGuardPrep(svg, key) 绘制 280 × 116 场景。动作题返回按 0～1 进度更新的函数，终点保留方向线。两款守护游戏共用。 |
 | 自适应游戏难度 | [game-difficulty.js](shared/game-difficulty.js) | 新接入游戏先读[全局难度配置与调节顺序](docs/adaptive-learning-games.md#全局难度配置与调节顺序)，在调度器之前加载。共用口算规则和思考时间，玩法独有参数按游戏分组，调整后同步文档与回归测试 |
+| 保卫战汉字学习 | [guard-literacy.js](shared/guard-literacy.js)、[guard-chinese.js](shared/guard-chinese.js) | 两款游戏共用 `GuardLiteracy.create` 的 `plan / draw / recordFirst`，结束时调用 `AdaptivePractice.record`。选题、方向、档位和复习统一维护，各自保存学习进度，错题本通过 `GuardReviewStore` 共享。禁在游戏层另写升降档规则 |
 | 只读题库与自适应调度 | [practice-bank.js](shared/practice-bank.js)、[adaptive-practice.js](shared/adaptive-practice.js) | 星球保卫战与恐龙蛋保卫战共用 [game-math.js](shared/game-math.js) 的口算池和档内简化，以及 `AdaptivePractice` 的口算调度。恐龙蛋保卫战的 `PracticeBank` 提供词表、语文主题与冲突、问答行、口算池和只读生成器；`AdaptivePractice` 以 `plan / record / release / beginRun / recordWrong / clearWrong / enqueuePractice` 维护各能力的档位窗口、待办和错题，无 DOM 与计时依赖，可在 Node 中单测 |
 | 防守游戏场景 | [defense-scene.js](shared/defense-scene.js) 的 `mountDefenseScene(svg)` | 参考 starGuard，按进度绘制下落和命中，暂停时停止刷新。连击调用 `mountComboBadge(badge).show(count)`，独立弹出并在 900ms 内上浮淡出，切页调用 `clear()`。 |
 | 语音播放 | [播放器](shared/speech.js)、[引擎选择与适配](shared/speech-engines.js)、[已有录音播放](shared/voice-assets.js) | 星球保卫战中英文朗读、听声拼火车用 `VoiceAssets.decodeDigit(context, text)` 解码共享数字录音，见[音频接入](docs/audio-playback.md)。恐龙蛋保卫战经 `VoiceAssets.createEngine` 只播放已有 MP3 录音，无录音的题面与提示静默，不回退系统朗读。每页创建独立播放器，统一停止、超时和状态通知 |
