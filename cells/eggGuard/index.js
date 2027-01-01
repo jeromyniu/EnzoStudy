@@ -66,7 +66,7 @@ cells.eggGuard = {
     let lastStatus = '';
     function emptyView() { return {slot: null, maskSlots: [], optionButtons: [], padButtons: [], practiceBtn: null}; }
 
-    const speaker = createSpeechPlayer(win, {engine: VoiceAssets.createEngine(win), onState: onSpeechState});
+    const speaker = createSpeechPlayer(win, {engine: VoiceAssets.createEngine(win, {exampleContext:sound.context}), onState: onSpeechState});
 
     function announce(text) {
       if (!text || text === lastStatus) return;

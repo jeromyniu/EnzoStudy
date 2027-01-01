@@ -186,15 +186,65 @@ const VoiceAssets = (() => {
     return null;
   }
 
+  async function playBuffer(win, path, request, events, options, next) {
+    const {signal} = events;
+    if (signal.aborted) return;
+    let context;
+    try { context = options.context(); } catch { return next(); }
+    if (!context) return next();
+    const controller = new AbortController();
+    async function load() {
+      const response = await win.fetch(path, {signal:controller.signal});
+      if (!response.ok || controller.signal.aborted) return null;
+      const bytes = await response.arrayBuffer();
+      return new Promise((resolve, reject) => {
+        context.decodeAudioData(bytes, resolve, reject)?.then(resolve, reject);
+      });
+    }
+    // 解码本身无法取消，超时或切题后忽略迟到的结果。
+    let timer, cancel;
+    const cancelled = new Promise(resolve => {
+      cancel = () => {
+        resolve(null);
+        controller.abort();
+      };
+      signal.addEventListener('abort', cancel, {once:true});
+      timer = win.setTimeout(cancel, options.startTimeout || 1000);
+    });
+    const buffer = await Promise.race([load(), cancelled]).catch(() => null);
+    win.clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
+    if (signal.aborted) return;
+    if (buffer && context.state === 'running') {
+      try {
+        return playSpeechClip({...request, clip:{context, buffer, time:context.currentTime}}, events);
+      } catch { /* 部分内核能解码但无法启动音源 */ }
+    }
+    return next();
+  }
+
   // 一个页卡复用一个媒体元素，首题在点击手势内启动，后续自动换题沿用已解锁的元素。
   function createEngine(win, options = {}) {
+    // 只有明确接入的游戏在安卓 vivo 自带浏览器上改用已解锁的音频通道。
+    const ua = win.navigator?.userAgent || '';
+    const useBuffer = options.exampleContext && /Android/i.test(ua) && /vivo\s*browser/i.test(ua)
+      && win.fetch && win.location?.protocol !== 'file:';
     let audio = null;
     return (request, events) => {
       const src = (options.path && options.path(request)) || path(request);
       const {signal} = events;
       if (signal.aborted) return;
-      if (!win.Audio) return events.unsupported();
       if (!src) return events.unsupported();
+      if (useBuffer && request.clip === 'chineseExample') {
+        return playBuffer(win, src, request, events, {context:options.exampleContext, startTimeout:2000},
+          () => media(src, request, events));
+      }
+      return media(src, request, events);
+    };
+    function media(src, request, events) {
+      const {signal} = events;
+      if (signal.aborted) return;
+      if (!win.Audio) return events.unsupported();
       if (!audio) {
         try { audio = new win.Audio(); } catch { return events.fail(); }
         audio.preload = 'auto';
@@ -236,8 +286,8 @@ const VoiceAssets = (() => {
         else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
         Promise.resolve(audio.play()).catch(unavailable);
       } catch { unavailable(); }
-    };
+    }
   }
 
-  return {path, qaPath, createEngine, qaClips, registerDigits, decodeDigit};
+  return {path, qaPath, createEngine, playBuffer, qaClips, registerDigits, decodeDigit};
 })();

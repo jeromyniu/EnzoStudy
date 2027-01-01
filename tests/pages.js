@@ -3977,6 +3977,35 @@ async function testPages() {
           done:()=>log.push('done'),fail:()=>log.push('error')});
         return {audio,timeout,controller,log,reject};
       }
+      // 手机品牌与浏览器分开判断，只有 vivo 自带浏览器的单字连读走缓冲源。
+      {
+        const example = {text:'山',lang:'zh-CN',clip:'chineseExample',rate:.9};
+        const expected = 'cells/starGuard/audio/examples/5c71.mp3';
+        async function route(ua, req=example, protocol='https:', fail=false) {
+          const log = [], ctrl = new AbortController();
+          class Media {
+            play() { log.push('media:'+this.src); this.onplaying(); }
+            pause() {}
+          }
+          const env = {navigator:{userAgent:ua},location:{protocol},Audio:Media,setTimeout:setTimeout.bind(window),clearTimeout:clearTimeout.bind(window),
+            async fetch(src) {log.push(src); return {ok:!fail,arrayBuffer:async()=>new ArrayBuffer(1)};}};
+          const ctx = {state:'running',currentTime:0,decodeAudioData(bytes,ready){ready({});},
+            createBufferSource(){return {playbackRate:{},connect(){},disconnect(){},
+              start(){log.push('buffer:'+this.playbackRate.value);},stop(){log.push('stop');}};}};
+          const engine = VoiceAssets.createEngine(env,{exampleContext:()=>ctx});
+          await engine(req,{signal:ctrl.signal,started(){log.push('start');}});
+          ctrl.abort();
+          return log.join();
+        }
+        const vivo = 'Android 12; vivo X80 Chrome/100 Mobile VivoBrowser/19';
+        check(await route(vivo) === expected+',buffer:0.9,start,stop','vivo 单字连读可播放和取消');
+        check(await route('Android 12; vivo X80 Chrome/100 Mobile') === 'media:'+expected+',start' &&
+          await route(vivo,example,'file:') === 'media:'+expected+',start','安卓 Chrome 和本地直开沿用媒体元素');
+        check(await route(vivo,{...example,clip:undefined}) === 'media:shared/audio/tts/zh-CN/5c71.mp3,start',
+          'vivo 普通朗读不改通道');
+        check(await route(vivo,example,'https:',true) === expected+',media:'+expected+',start',
+          'vivo 连读请求失败只回退一次');
+      }
       // 模拟 vivo 自动换题时不能播放新媒体元素，且系统没有朗读服务。
       {
         const log = [];

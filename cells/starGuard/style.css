@@ -469,3 +469,27 @@
   .ready #saturn { transform:translate(14%,20%) rotate(-24deg) scale(.35); }
   .ready #settings #englishOptions button { font-size:14px; padding-inline:0; }
 }
+
+/* 旧内核不解析动态视口或容器查询时，窄屏仍需给开始按钮单独留一行。 */
+@supports not (height: 100dvh) {
+  .guard.ready { --menu-height:calc(100vh - 116px); --deck-height:215px; }
+  .ready .mission-badge { height:min(22vh,180px); }
+  @media (orientation:portrait) {
+    #play { height:clamp(182px,20vh,230px); }
+    #keys .key, #keys .op-key { height:clamp(49px,5.8vh,68px); }
+  }
+  @media (orientation:landscape) {
+    #play { --key-height:clamp(46px,8.6vh,78px); --gap:clamp(6px,1.2vh,12px); }
+    .ready #battlefield { height:max(90px,calc(100vh - 240px)); }
+  }
+}
+@supports not (container-type: inline-size) {
+  @media (max-width:640px) and (orientation:portrait) {
+    .ready #settings { grid-template-columns:1fr; padding:12px 3vw 16px; gap:14px; }
+    .ready #settings #start { grid-area:3/1; width:80%; justify-self:center; height:50px; }
+    .ready #missionNote { display:none; }
+    .ready #decks { gap:6px; }
+    .ready #decks button { height:62px; font-size:16px; }
+    .ready #menuBar { padding-top:52px; }
+  }
+}

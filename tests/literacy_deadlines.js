@@ -7,7 +7,14 @@ window.addEventListener('load',async()=>{
     return mounted.get(id).host.shadowRoot;
   };
   try {
-    const star=await game('starGuard');
+    const observer=window.ResizeObserver;
+    let star;
+    try {
+      window.ResizeObserver=undefined;
+      star=await game('starGuard');
+      window.dispatchEvent(new Event('resize'));
+      check(star.getElementById('space').clientWidth>0,'无布局观察器仍能打开星球选关');
+    } finally {window.ResizeObserver=observer;}
     const records=()=>JSON.parse(localStorage.getItem(GuardProgress.snapshot)).records;
     check(star.getElementById('saveNote').hidden,'可存档时不提示');
     const open=LiteracySession.open, timeouts=[];

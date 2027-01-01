@@ -189,5 +189,5 @@ function createEggSound(win, root) {
       case 'lost': pulse(395,260,0,.35,.071); pulse(295,215,.27,.45,.065); break;
     }
   }
-  return {start, stop, play, speech(active) { talking = active; mix(); }};
+  return {start, stop, play, context:() => ctx, speech(active) { talking = active; mix(); }};
 }

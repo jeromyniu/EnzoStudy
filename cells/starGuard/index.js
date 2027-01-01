@@ -794,13 +794,20 @@ cells.starGuard = {
     win.document.addEventListener('visibilitychange', () => { if (win.document.hidden) pause(); });
     win.addEventListener('pagehide', pause);
     win.document.fonts?.ready.then(() => { if (qaTurn) qaHud(); });
-    const layout = new win.ResizeObserver(() => {
+    function redrawLayout() {
       if (qaTurn) qaHud();
       resizeScene();
       draw();
-    });
-    layout.observe(get('battlefield'));
-    layout.observe(get('space'));
+    }
+    // 部分移动内核没有 ResizeObserver，不能因此中断整个选关页挂载。
+    try {
+      const layout = new win.ResizeObserver(redrawLayout);
+      layout.observe(get('battlefield'));
+      layout.observe(get('space'));
+    } catch {
+      win.addEventListener('resize', redrawLayout);
+      root.host.addEventListener('study-cell-open', redrawLayout);
+    }
     menu();
     return {onKeyDown(event) {
       if (event.key === 'Tab' && running()) {
