@@ -13,6 +13,8 @@ const GameDifficulty = (() => {
     crossingMs: 12000,       // 进退位每题保护时长
     crossingRate: 0.7        // 保护期间的压力倍率
   });
+  // 词义按单词加权。matchWeight 为 1 时恢复等概率抽取。
+  const meaning = Object.freeze({matchWeight: 2});
   const pace = Object.freeze({
     slowMs: 8000, slowRate: 0.5, slowUsesMax: 4, // 星标思考
     readBudgetMs: 20000                         // 全局首读保护
@@ -28,7 +30,7 @@ const GameDifficulty = (() => {
   });
   if (starGuard.fastest > starGuard.slowest) throw new RangeError('飞碟最短下落时间不能超过起步时间');
   const optional = ['crossingEasy', 'errorEasy', 'crossingMs', 'slowMs', 'slowUsesMax', 'readBudgetMs', 'stopMs'];
-  for (const group of [math, pace, eggGuard, starGuard]) {
+  for (const group of [math, meaning, pace, eggGuard, starGuard]) {
     for (const [name, value] of Object.entries(group)) {
       const valid = name.endsWith('Rate') ? value > 0 && value <= 1 :
         Number.isSafeInteger(value) && value >= (optional.includes(name) ? 0 : 1);
@@ -48,5 +50,5 @@ const GameDifficulty = (() => {
     label(level) { return '再来一局 · 第 ' + level + ' 档'; }
   });
   if (replay.eggMs(replay.maxLevel) <= 0) throw new RangeError('窃蛋龙最高档全程时间必须为正');
-  return Object.freeze({math, pace, eggGuard, starGuard, replay});
+  return Object.freeze({math, meaning, pace, eggGuard, starGuard, replay});
 })();

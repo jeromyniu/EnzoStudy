@@ -14,6 +14,7 @@ const [B,R,P,A,D,E,star,config,data]=vm.runInContext(
   '[PracticeBank,GuardReviewStore,GuardProgress,AdaptivePractice,EggGuardDeck,EggGuardProfile,guardMeaningDeck,GuardPolicyConfig,GuardEnglishWords]',ctx);
 const skill='en.meaning', size=B.words.length;
 const conflicts=new Set(data.conflicts.map(pair=>pair.join('/')));
+const windows={star:0,egg:0};
 function run(isStar,mode,seed) {
   const rng=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const db=new Map(),disk={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
@@ -66,6 +67,7 @@ function run(isStar,mode,seed) {
     }
     assert(!shown.slice(-29).includes(answer),[isStar,mode,i,answer].join(' '));
     shown.push(answer);
+    if (shown.length>=30) windows[isStar?'star':'egg']++;
     assert.equal(choices.length,4);
     for (const j of [0,1,2]) assert.equal(new Set(choices.map(c=>c[j])).size,4);
     for (const [a] of choices) for (const [b] of choices)
@@ -113,6 +115,7 @@ for (const policy of ['default','meaning','english','mixed']) {
     for (let i=0;i<left.length;i++) assert.deepEqual(left[i],right[i],policy+' '+mode+' '+i);
   }
 }
+console.log('连续 30 题滑动窗口无重复，星球',windows.star,'守蛋',windows.egg);
 console.log('双端词义 '+size+' 词首轮覆盖，30 题间隔、跨场景、重开、刷新、选项及升降档逐题一致');
 
 // 旧档迁移幂等。未知词及待办不参与出题，旧计数不会覆盖已迁移的值。
@@ -240,3 +243,57 @@ for (const scenario of ['english','mixed']) for (const isStar of [true,false]) {
   }
   assert.equal(n,every+2);
 }
+
+// 从当前词库选一易一难，校准词条评级后仍按实际数据验证。
+const basic=data.items.find(w=>w.difficulty===0);
+assert(basic,'需要基础词');
+const advanced=data.items.find(w=>w.difficulty===1 &&
+  !conflicts.has([basic.word,w.word].sort().join('/')));
+assert(advanced,'需要一对无冲突的基础词和进阶词');
+const pair=[basic.word,advanced.word];
+const names=Array.from(data.items,w=>w.word);
+const weight=vm.runInContext('GameDifficulty.meaning.matchWeight',ctx);
+
+function drawRated(isStar,level,seen,recent,roll) {
+  const rng=()=>roll;
+  const profile=E.defaults(),state=A.skillState(profile,skill);
+  state.level=level;
+  state.roundWords=seen.slice();
+  state.recentWords=recent.slice();
+  if (isStar) {
+    const key='star-guard-meaning-v1',disk=memory({[key]:JSON.stringify(state)});
+    const answer=star({rng,progressStorage:disk})()[0].prompt;
+    return [answer,JSON.parse(disk.getItem(key)).roundWords];
+  }
+  const deck=D.create({rng});
+  return [deck.draw(deck.plan(profile,skill),profile).answer,state.roundWords];
+}
+
+for (const isStar of [true,false]) for (const level of [0,1]) {
+  const counts=[0,0];
+  const used=names.filter(w=>!pair.includes(w));
+  for (let ticket=0;ticket<=weight;ticket++) {
+    const [answer]=drawRated(isStar,level,used,[],(ticket+.5)/(weight+1));
+    assert(pair.includes(answer));
+    counts[pair.indexOf(answer)]++;
+  }
+  assert.equal(counts[level],weight);
+  assert.equal(counts[1-level],1);
+
+  // 满轮先清空已出记录。另一种边界是仅剩的未出词在冷却中，此时回退到 available。
+  const recent=names.slice(0,29);
+  const pool=data.items.filter(w=>!recent.includes(w.word));
+  const tickets=pool.flatMap(w=>Array(w.difficulty===level ? weight : 1).fill(w.word));
+  const different=tickets.findIndex((w,i)=>pool[Math.floor((i+.5)*pool.length/tickets.length)].word!==w);
+  if (weight>1) assert(different>=0,'测试抽样必须能区分加权和等概率');
+  for (const reset of [true,false]) {
+    const seen=reset ? names : names.slice(1);
+    for (const i of [0,Math.max(0,different),Math.floor(tickets.length/2),tickets.length-1]) {
+      const [answer,round]=drawRated(isStar,level,seen,recent,(i+.5)/tickets.length);
+      assert(!recent.includes(answer));
+      assert.equal(answer,tickets[i]);
+      assert.deepEqual(Array.from(round),reset ? [answer] : seen);
+    }
+  }
+}
+console.log('双端两档加权、满轮重置、未出词全部冷却时的回退通过');

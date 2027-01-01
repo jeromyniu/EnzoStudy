@@ -54,6 +54,7 @@ class BankTest(unittest.TestCase):
         self.assertEqual(compile_english(words),(ROOT/'shared/generated/en-words.js').read_bytes())
         items=words['items']
         self.assertEqual(len(items),442)
+        self.assertEqual({w['difficulty'] for w in items},{0,1})
         self.assertEqual(sum('spelling' in w['availableTypes'] for w in items),350)
         self.assertEqual(len({w['category'] for w in items}),18)
         self.assertEqual(len(words['ambiguous']),31)

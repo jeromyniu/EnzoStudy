@@ -4,6 +4,18 @@ const GuardMeaning = (() => {
   const keyOf=name=>skill+'/'+name;
   const targetOf=key=>typeof key==='string' && key.startsWith(skill+'/') &&
     Bank.wordMap.get(key.slice(skill.length+1));
+  const ratings=new Map(GuardEnglishWords.items.map(({word,difficulty})=>[word,difficulty]));
+  // 只调整合格候选的先后顺序，不改变复习目标、冷却期或本轮覆盖范围。
+  function pickWord(pool,level,rng) {
+    const weight=word=>ratings.get(word[0])===level ? GameDifficulty.meaning.matchWeight : 1;
+    let ticket=rng()*pool.reduce((sum,word)=>sum+weight(word),0);
+    for (const word of pool) {
+      ticket-=weight(word);
+      if (ticket<0) return word;
+    }
+    return pool[pool.length-1];
+  }
+
   const conflicts=new Map(Bank.words.map(([name])=>[name,new Set([name])]));
   for (const [a,b] of GuardEnglishWords.conflicts) {
     conflicts.get(a).add(b);
@@ -63,7 +75,8 @@ const GuardMeaning = (() => {
         const blocked=new Set(recent), used=new Set(seen);
         const available=Bank.words.filter(([name])=>!blocked.has(name));
         const fresh=available.filter(([name])=>!used.has(name));
-        word=Bank.pick(fresh.length ? fresh : available,rng);
+        // 挑战只提高干扰项难度，升档后再向进阶词倾斜。降档巩固按较低档抽词。
+        word=pickWord(fresh.length ? fresh : available,Math.min(state.level,task.level),rng);
       }
       const [name,icon,zh]=word;
       const options=optionsFor(word,task.level,rng);
