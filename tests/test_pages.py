@@ -99,8 +99,10 @@ class PageRegressionTests(unittest.TestCase):
             self.run_browser_checks(site, folder, 'literacy_deadlines')
             config=json.loads((ROOT/'data/literacy/policy-config.json').read_text())
             config['subjects']['zh']['scenarios'].update(topic='reviewFocus',mixed='default')
+            config['subjects']['en']['scenarios'].update(meaning='reviewFocus',english='default',mixed='default')
             script=site/'shared/generated/policy-config.js'
             script.write_bytes(policy_script(json.dumps(config)))
+            self.run_browser_checks(site, folder, 'meaning_scenarios')
             self.run_browser_checks(site, folder, 'literacy_scenarios')
             self.run_browser_checks(site, folder, 'literacy_upgrade', '-focus')
             script.write_text('const GuardPolicyConfig = {configVersion:999};')

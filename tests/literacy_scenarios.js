@@ -12,7 +12,7 @@ window.addEventListener('load',async()=>{
     await openItem(findItem('starGuard'));
     const broken=GuardPolicyConfig.configVersion!==1;
     const resolve=GuardScenario.resolve, open=GuardLiteracy.open, scenarios=[], cards=[];
-    GuardScenario.resolve=input=>{scenarios.push(input.scenario);return resolve(input);};
+    GuardScenario.resolve=input=>{if(input.subject==='zh') scenarios.push(input.scenario);return resolve(input);};
     GuardLiteracy.open=options=>{
       const session=open(options),next=session.next;
       session.next=()=>{const card=next();cards.push(card);return card;};

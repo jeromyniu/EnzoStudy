@@ -15,7 +15,8 @@ const AdaptivePractice = (() => {
     };
   }
 
-  // 汉字计数按策略隔离，保留的机会在同一 skill 内总共只有一个。
+  const usesPolicies=skill=>skill==='en.meaning' || skill.startsWith('zh.');
+  // 汉字和词义计数按策略隔离，保留的机会在同一 skill 内总共只有一个。
   function restoreReviews(state,raw) {
     const old=!Object.hasOwn(raw,'reviewByPolicy');
     const source=old ? {default:{count:raw.reviewCount,slot:raw.reviewSlot}} : raw.reviewByPolicy;
@@ -70,7 +71,7 @@ const AdaptivePractice = (() => {
     if (!profile.skills[skill]) {
       const state = emptySkill();
       state.level = initialLevel(skill);
-      if (skill.startsWith('zh.')) restoreReviews(state,state);
+      if (usesPolicies(skill)) restoreReviews(state,state);
       profile.skills[skill] = state;
     }
     return profile.skills[skill];
@@ -166,20 +167,22 @@ const AdaptivePractice = (() => {
   // 外层的候选校验由调用方注入：canDraw(task) 返回 false 时该待办被跳过。
   function plan(profile, skill, rng = Math.random, options = {}) {
     const task=selectTask(profile,skill,rng,options);
-    if (skill.startsWith('zh.')) task.policyId=options.policyId ?? 'default';
+    if (usesPolicies(skill)) task.policyId=options.policyId ?? 'default';
     return task;
   }
 
   function selectTask(profile,skill,rng,options) {
     const state=skillState(profile,skill);
     const zh=skill.startsWith('zh.');
-    const review=zh ? reviewFor(state,options.policyId) : null;
+    const review=usesPolicies(skill) ? reviewFor(state,options.policyId) : null;
     const easing = isMath(skill) && state.easyLeft > 0;
     const canDraw = options.canDraw || (() => true);
 
     // 先看显式待办。低优先级任务顺延，高优先级先出。
     const order = state.pending.slice().sort((a, b) => (PRIORITY[a.kind] - PRIORITY[b.kind]) || (a.id - b.id));
     for (const entry of order) {
+      if (skill==='en.meaning' && entry.key &&
+          (options.avoidKeys?.includes(entry.key) || (entry.kind==='review' && !state.wrong[entry.key]))) continue;
       if (entry.active || (easing && entry.kind === 'review')) continue;
       if (entry.kind === 'review' && (reviewLevel(skill, state.level, entry.key) == null ||
           options.avoidKeys?.includes(entry.key))) continue;
@@ -196,7 +199,7 @@ const AdaptivePractice = (() => {
     }
 
     // 当前策略的到期复习位，同能力、权重高者优先。
-    if (!easing && skill !== 'en.spelling' && (zh ? review.slot : state.reviewSlot) > 0) {
+    if (!easing && skill !== 'en.spelling' && (review ? review.slot : state.reviewSlot) > 0) {
       // 仅启用轮换的游戏传入复习次数。其他调用方沿用权重、入队顺序。
       const count = item => options.reviewCounts?.get(item.rank) || 0;
       const candidates = Object.entries(state.wrong)
@@ -207,7 +210,7 @@ const AdaptivePractice = (() => {
       for (const {key, level} of candidates) {
         const candidate = {purpose: 'support', reason: 'review', level, key};
         if (!canDraw(candidate)) continue;
-        if (zh) review.slot=0;
+        if (review) review.slot=0;
         else state.reviewSlot -= 1;
         return {...candidate, skill, entryId: 'review', reservedReview: true};
       }
@@ -263,7 +266,7 @@ const AdaptivePractice = (() => {
     const state = skillState(profile, skill);
     if (!task) return;
     if (task.reservedReview) {
-      if (skill.startsWith('zh.')) offerReview(state,task.policyId);
+      if (usesPolicies(skill)) offerReview(state,task.policyId);
       else state.reviewSlot = 1;
     }
     state.pending.forEach(entry => { if (entry.id === task.entryId) entry.active = false; });
@@ -392,7 +395,7 @@ const AdaptivePractice = (() => {
         }
       }
       if (skill === 'en.spelling') return;
-      if (skill.startsWith('zh.')) {
+      if (usesPolicies(skill)) {
         const review=reviewFor(state,task.policyId);
         const interval=task.rules?.reviewEvery ?? 3;
         if (review.count===Number.MAX_SAFE_INTEGER) review.count%=interval;
@@ -470,9 +473,17 @@ const AdaptivePractice = (() => {
     if (raw.gap === null || (Number.isInteger(raw.gap) && raw.gap >= 0)) state.gap = raw.gap; else if (raw.gap !== undefined) dropped = true;
     state.upgraded = raw.upgraded === true;
     if (Number.isInteger(raw.upCount) && raw.upCount >= 0) state.upCount = raw.upCount;
-    if (name.startsWith('zh.')) restoreReviews(state,raw);
+    if (usesPolicies(name)) restoreReviews(state,raw);
     else if (Number.isInteger(raw.reviewCount) && raw.reviewCount >= 0) state.reviewCount = raw.reviewCount;
-    if (!name.startsWith('zh.') && (raw.reviewSlot === 0 || raw.reviewSlot === 1)) state.reviewSlot = raw.reviewSlot;
+    if (!usesPolicies(name) && (raw.reviewSlot === 0 || raw.reviewSlot === 1)) state.reviewSlot = raw.reviewSlot;
+    if (name==='en.meaning') {
+      if (state.level!==1) state.level=0;
+      for (const key of ['recentWords','roundWords']) {
+        const list=Array.isArray(raw[key]) ? raw[key] : [];
+        const words=[...new Set(list.filter(w=>Bank().wordMap.has(w)))];
+        state[key]=key==='recentWords' ? words.slice(-29) : words;
+      }
+    }
     if (raw.trial && Number.isInteger(raw.trial.left) && raw.trial.left >= 0 && raw.trial.left <= 2) state.trial = {left: raw.trial.left};
     if (Array.isArray(raw.pending)) {
       for (const entry of raw.pending) {
@@ -510,6 +521,26 @@ const AdaptivePractice = (() => {
         const weight = Number.isInteger(value.weight) ? Math.max(0, Math.min(9, value.weight)) : 1;
         const seq = Number.isInteger(value.seq) ? value.seq : 0;
         state.wrong[key] = {weight, seq};
+      }
+    }
+    if (name==='en.meaning') {
+      // 旧词退出词库后仍保留原记录，不让它继续占据调度队列。
+      const unknown = key => typeof key==='string' && key.startsWith('en.meaning/') &&
+        !Bank().wordMap.has(key.slice('en.meaning/'.length));
+      const wrong = {...raw.retiredWords?.wrong};
+      const pending = Array.isArray(raw.retiredWords?.pending) ? raw.retiredWords.pending.slice() : [];
+      for (const key of Object.keys(state.wrong)) if (unknown(key)) {
+        wrong[key]=raw.wrong[key];
+        delete state.wrong[key];
+      }
+      state.pending=state.pending.filter(entry=>{
+        if (!unknown(entry.key)) return true;
+        pending.push(entry);
+        return false;
+      });
+      if (Object.keys(wrong).length || pending.length) {
+        state.retiredWords={wrong,pending};
+        if (!raw.retiredWords) console.warn('旧词义记录已隔离',Object.keys(wrong),pending.length);
       }
     }
     if (name.startsWith('zh.') && raw.policyState && typeof raw.policyState==='object')

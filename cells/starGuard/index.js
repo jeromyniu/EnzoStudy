@@ -297,10 +297,10 @@ cells.starGuard = {
       hud(); draw();
     }
     function finishReview() {
-      if (phase === 'fall' && card.chinese) card.cancel();
+      if (phase === 'fall') card.cancel?.();
       if (phase === 'fall' && wrong) {
         card.complete?.(true,value);
-        if (!card.chinese) card.settle?.(false);
+        if (!card.cancel) card.settle?.(false);
         review.record(card, false);
       }
       review.finish();
@@ -536,7 +536,7 @@ cells.starGuard = {
       }
       get('erase').disabled = true;
       if (!get('mathInput').hidden) get('mathInput').textContent = card.solution;
-      if (card.chinese && !success) card.timeout(age); // 倒计时回调前已清零，age 保留本题累计时长。
+      if (card.timeout && !success) card.timeout(age); // 倒计时回调前已清零，age 保留本题累计时长。
       else card.settle?.(success && !wrong);
       review.record(card, success, value);
       if (bothMissed) {

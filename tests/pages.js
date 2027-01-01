@@ -4103,20 +4103,21 @@ async function testPages() {
       const [a, op, b] = text.split(' ');
       return op === '+' ? Number(a) + Number(b) : a - b;
     };
-    const vocabulary = new Set();
+    const vocabulary = new Set(), meaningDb=new Map();
+    const progressStorage={getItem:k=>meaningDb.get(k),setItem:(k,v)=>meaningDb.set(k,v)};
     for (let i = 0; i < 26; i++) {
-      const draw = guardDecks[1].create({focus:'meaning'});
+      const draw = guardDecks[1].create({focus:'meaning',progressStorage});
       for (let j = 0; j < 17; j++) {
         const [card] = draw();
         check(card.kind === '单词含义' && new Set(card.pictures).size === 4 &&
           new Set(card.labels).size === 4 && card.symbols.filter(k => card.judge(k) === 'hit').length === 1 &&
           card.describe(card.prompt) === card.solution, '含义四选一图文唯一');
         vocabulary.add(card.prompt);
+        card.settle(true);
       }
     }
     check(vocabulary.size === 442, '跨局覆盖全部含义题');
     const retryMeaning = guardDecks[1].create({focus:'meaning',review:['拼写 🍎 苹果','apple']});
-    retryMeaning();
     check(retryMeaning()[0].prompt === 'apple', '复习含义时排除拼写题');
     const practice = guardDecks[1].create({focus:'spelling',win:{localStorage:{getItem:()=>null,setItem(){}}}});
     const prompts = new Set();

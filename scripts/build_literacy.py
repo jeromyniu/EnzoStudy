@@ -100,21 +100,51 @@ catch (error) { console.error(error.message); process.exitCode=1; }
     return ('const GuardPolicyConfig = '+payload+';\n').encode()
 
 
-def compile_english(words):
-    require(isinstance(words, list) and words, '英文词库为空')
-    names, prompts = set(), set()
-    for index, row in enumerate(words, 1):
-        require(isinstance(row, list) and len(row) == 3 and
-                all(isinstance(v, str) and v.strip() == v and v for v in row),
+def compile_english(db):
+    items = db.get('items') if isinstance(db, dict) else None
+    require(isinstance(items, list) and items, '英文词库为空')
+    names, prompts, conflicts = {}, set(), set()
+    for index, row in enumerate(items, 1):
+        require(isinstance(row, dict) and all(isinstance(row.get(k), str) and
+                row[k].strip() == row[k] and row[k] for k in ('word','icon','meaning','category')),
                 f'英文词条格式错误，第 {index} 条')
-        word, icon, meaning = row
+        word = row['word']
         require(re.fullmatch('[a-z]+', word) and word not in names, f'英文词键无效或重复 {word}')
-        names.add(word)
-        # 旧拼写错题用图和中文定位，非拼写词允许共用图义。
-        if 3 <= len(word) <= 5:
-            require((icon, meaning) not in prompts, f'拼写题面冲突 {word}')
-            prompts.add((icon, meaning))
-    payload = json.dumps(words, ensure_ascii=False, separators=(',', ':'))
+        require(re.fullmatch('[a-z]+', row['category']) and type(row.get('difficulty')) is int
+                and row['difficulty'] in (0,1), f'词类或评级无效 {word}')
+        kinds = row.get('availableTypes')
+        require(kinds in (['meaning'], ['meaning','spelling']), f'英文题型无效 {word}')
+        if 'spelling' in kinds:
+            prompt = row['icon'], row['meaning']
+            require(3 <= len(word) <= 5 and prompt not in prompts, f'拼写题面冲突或长度无效 {word}')
+            prompts.add(prompt)
+        names[word] = row
+    require(isinstance(db.get('ambiguous'), list), '缺易混词组')
+    for group in db['ambiguous']:
+        require(isinstance(group,list) and len(group)>=2 and all(isinstance(w,str) and w in names for w in group)
+                and len(group)==len(set(group)), f'易混词引用错误 {group}')
+        conflicts.update((a,b) for a in group for b in group if a<b)
+    for a,x in names.items():
+        for b,y in names.items():
+            if a<b and (x['icon']==y['icon'] or x['meaning']==y['meaning']):
+                conflicts.add((a,b))
+
+    # 与游戏相同的约束。各档至少有一个可行组合，任何两项都不能冲突。
+    def possible(chosen, level):
+        if len(chosen)==4:
+            return True
+        same = level==1 and len(chosen)==1
+        category = names[chosen[0]]['category']
+        for word, row in names.items():
+            if (row['category']==category)!=same or word in chosen:
+                continue
+            if all(tuple(sorted((word,w))) not in conflicts for w in chosen) and possible(chosen+[word],level):
+                return True
+        return False
+    for word in names:
+        for level in (0,1):
+            require(possible([word],level), f'无法组成四选一 {word} 档位 {level}')
+    payload = json.dumps(dict(items=items,conflicts=sorted(conflicts)),ensure_ascii=False,separators=(',', ':'))
     return ('const GuardEnglishWords = '+payload+';\n').encode()
 
 
@@ -134,7 +164,7 @@ def generate(root=ROOT, check=True, prepare=False):
     buf = io.StringIO()
     writer = csv.writer(buf,quoting=csv.QUOTE_ALL)
     writer.writerow(['语言','朗读文本','英文释义或中文主题','题型或主题内分组','音色','预期相对路径'])
-    writer.writerows(english_rows(words))
+    writer.writerows(english_rows(words['items']))
     names = {t['id']:t['name'] for t in db['topics']}
     # 保持旧清单的基础词与增补字顺序，分组由评级字段给出。
     for item in sorted(db['items'], key=lambda r: legacy['items'].get(r['id'],{}).get('supplement',False)):

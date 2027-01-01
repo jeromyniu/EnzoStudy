@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({});
 for (const file of ['shared/exercise-batch','shared/prepositions','shared/generated/zh-bank', 'shared/guard-chinese', 'shared/literacy-session','shared/generated/policy-config','shared/literacy-policy','shared/game-difficulty','shared/game-math','shared/generated/en-words','shared/practice-bank','shared/guard-review',
-  'shared/adaptive-practice','shared/guard-literacy','cells/starGuard/flight','cells/starGuard/english','cells/starGuard/chinese',
+  'shared/adaptive-practice','shared/guard-literacy','shared/guard-meaning','cells/starGuard/flight','cells/starGuard/english','cells/starGuard/chinese',
   'cells/starGuard/qaAudio','cells/starGuard/qa','cells/starGuard/questions']) {
   vm.runInContext(fs.readFileSync(__dirname + '/../' + file + '.js','utf8'),context,{filename:file});
 }

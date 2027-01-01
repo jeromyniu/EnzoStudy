@@ -317,7 +317,9 @@ cells.eggGuard = {
     const replay = GameDifficulty.replay;
     function makeSession(mode, replayLevel) {
       const scenario=mode==='chinese' ? 'topic' : mode==='mixed' ? 'mixed' : null;
-      const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory, scenario});
+      const meaningScenario=mode==='mixed' ? 'mixed' :
+        mode==='english' && profile.settings.englishFocus==='all' ? 'english' : 'meaning';
+      const deck = EggGuardDeck.create({rng: Math.random, history: drawHistory, scenario, meaningScenario});
       const s = {
         runId: ++runSeq, mode, replayLevel, phase: 'playing',
         battle: EggGuardBattle.initial({durationMs: DURATION, travelMs: replay.eggMs(replayLevel)}),
@@ -361,7 +363,7 @@ cells.eggGuard = {
         const state = AdaptivePractice.skillState(profile, skill);
         sharedReview.syncSkill(skill, state);
         // 每种能力首次出现时可用一次复习位，调度器继续检查档位和待办。
-        if (!skill.startsWith('zh.')) {
+        if (!skill.startsWith('zh.') && skill!=='en.meaning') {
           if (!s.reviewStarted.has(skill) && Object.keys(state.wrong).length) state.reviewSlot = 1;
           s.reviewStarted.add(skill);
         }
@@ -382,6 +384,7 @@ cells.eggGuard = {
       s.current = {skill, task, card, literacy, attempt: newAttempt()};
       renderQuestion(card);
       literacy?.shown(card.attemptId);
+      if (skill==='en.meaning') save();
       renderFrame();
       announce((card.star ? '挑战题。' : '') + describeCard(card));
       if (card.speech && card.speech.text) startFirstRead(card);

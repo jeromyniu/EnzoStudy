@@ -51,12 +51,14 @@ class SpeechTests(unittest.TestCase):
         before=signature(self.root)
         (self.root/'cells/starGuard/questions.js').write_text('// 游戏代码不提供语音数据')
         self.assertEqual(before,signature(self.root))
-        words.append(['sloth','🦥','树懒'])
+        words['items'].append(dict(word='lynx',icon='🐾',meaning='猞猁',category='animals',difficulty=1,availableTypes=['meaning']))
+        words['items'].append(dict(word='sloth',icon='🦥',meaning='树懒',category='animals',difficulty=0,availableTypes=['meaning','spelling']))
         source.write_text(json.dumps(words))
         with self.assertRaisesRegex(ValueError,'en-words.js'):
             generate(self.root,prepare=True)
         generate(self.root,check=False,prepare=True)
         self.assertNotEqual(before,signature(self.root))
+        self.assertEqual(catalog(self.root)['en-US:lynx'][3],'单词含义')
         self.assertEqual(catalog(self.root)['en-US:sloth'][3],'单词含义、拼写')
         with self.assertRaisesRegex(ValueError,'语音来源已变化'):
             self.verify()

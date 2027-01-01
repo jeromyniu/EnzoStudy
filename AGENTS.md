@@ -28,7 +28,7 @@ EnzoStudy 是面向 6 岁儿童的数学学习中心，包含分步讲解、口�
 
 ## 英语出题
 
-新增或修改英语单词、拼写、问答或抽题规则前，先读[英语出题范围、逻辑与加题清单](docs/star-guard-english.md)。按题型核对复习键、离线语音和回归测试。题量、覆盖范围或规则变化时，同步更新该文档。
+新增或修改英语单词、拼写、问答或抽题规则前，先读[英语出题范围、逻辑与加题清单](docs/star-guard-english.md)。按题型核对复习键、离线语音和回归测试。词义出题共用 shared/guard-meaning.js，不能绕过跨场景、重开和刷新后的 30 题间隔。改动后运行 `node tests/meaning_rotation.js` 和 `python3 -B tests/test_pages.py`。题量、覆盖范围或规则变化时，同步更新该文档。
 
 ## 本地运行与加载
 

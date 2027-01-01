@@ -12,10 +12,10 @@ from pathlib import Path
 
 if __package__:
     from .build_literacy import generate
-    from .speech_assets import literacy_data, BASE, check_tree, check_frames, validate_speech
+    from .speech_assets import literacy_data, english_data, BASE, check_tree, check_frames, validate_speech
 else:
     from build_literacy import generate
-    from speech_assets import literacy_data, BASE, check_tree, check_frames, validate_speech
+    from speech_assets import literacy_data, english_data, BASE, check_tree, check_frames, validate_speech
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ENTRIES = ("index.html", "main.html", "config", "cells", "shared")
@@ -145,6 +145,12 @@ def validate_guard_audio(site):
         if len(data)//6 != clip["ms"] or hashlib.sha256(data).hexdigest() != clip["sha256"]:
             raise ValueError(f"组词录音时长或摘要不符 {c}")
     rows = table("qa.js", "guardQaRows")
+    words = {w['word'] for w in english_data(site)['items'] if w['icon']}
+    for uid, picture, *_ in rows:
+        if picture.startswith('@') or uid.startswith('prep') or picture in ('inside','on','under'):
+            continue
+        if not set(picture.split()) <= words:
+            raise ValueError(f'问答缺词图 {uid} {picture}')
     clips = table("qaAudio.js", "guardQaAudio")
     expected = {text for row in rows for text in (row[3], row[6])}
     if len(expected) != len(clips) or expected != {c["text"] for c in clips}:

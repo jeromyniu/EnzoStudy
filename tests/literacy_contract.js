@@ -166,7 +166,7 @@ console.log('看字选图按实际显示图片去重通过');
   const bad=restore({...raw,reviewByPolicy:{default:{count:-3,slot:2},reviewFocus:{count:1.5,slot:1}}});
   assert.deepEqual(bad.reviewByPolicy,{default:{count:0,slot:0},reviewFocus:{count:0,slot:1}});
   assert.equal(restore({...raw,reviewByPolicy:{default:{slot:1},reviewFocus:{slot:1}}}).reviewByPolicy.reviewFocus.slot,0);
-  for (const other of ['math.add','en.meaning','en.spelling','en.qa.num']) {
+  for (const other of ['math.add','en.spelling','en.qa.num']) {
     const state=A.restoreSkill(other,raw).state;
     assert(!('reviewByPolicy' in state));
     assert.equal(state.reviewCount,other==='math.add'?0:2);
@@ -175,7 +175,7 @@ console.log('看字选图按实际显示图片去重通过');
 }
 
 const scenario=vm.runInContext('GuardScenario',ctx);
-const settings={configVersion:1,subjects:{zh:{default:'default',scenarios:{topic:'reviewFocus',mixed:'default'}}}};
+const settings={configVersion:1,subjects:{en:{default:'default',scenarios:{meaning:'default',english:'default',mixed:'default'}},zh:{default:'default',scenarios:{topic:'reviewFocus',mixed:'default'}}}};
 const resolve=name=>scenario.resolve({subject:'zh',scenario:name},settings);
 assert.equal(scenario.resolve({subject:'zh'},settings),'default');
 assert.throws(()=>Policy.resolve('dynamic',{dynamic:{plan:()=>({})}},true,true));

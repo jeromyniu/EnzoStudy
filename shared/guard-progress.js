@@ -2,7 +2,7 @@
 const GuardProgress = (() => {
   const STAR='star-guard-chinese-v1', EGG='egg-guard-progress-v1', REVIEW='guard-shared-review-v1';
   const snapshot='guard-progress-v2', marker='guard-progress-active';
-  const slots=new Map([[STAR,'star'],[EGG,'egg'],[REVIEW,'review']]);
+  const slots=new Map([[STAR,'star'],['star-guard-meaning-v1','starMeaning'],[EGG,'egg'],[REVIEW,'review']]);
   const sessions=new WeakMap();
   const legacy=GuardZhData.legacy;
   const current=Object.fromEntries(GuardZhData.topics.map(t=>[t.id,t.name]));

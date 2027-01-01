@@ -52,11 +52,27 @@ class BankTest(unittest.TestCase):
     def test_english_words(self):
         words=load(ROOT/'data/english/words.json')
         self.assertEqual(compile_english(words),(ROOT/'shared/generated/en-words.js').read_bytes())
-        self.assertEqual(len(words),442)
-        self.assertEqual(sum(3<=len(row[0])<=5 for row in words),350)
-        for bad in [words[0],['Cat','🐱','猫'],['abc','','空图'],['test','图'],['abc','🐱','猫']]:
-            with self.assertRaises(ValueError):
-                compile_english(words+[bad])
+        items=words['items']
+        self.assertEqual(len(items),442)
+        self.assertEqual(sum('spelling' in w['availableTypes'] for w in items),350)
+        self.assertEqual(len({w['category'] for w in items}),18)
+        self.assertEqual(len(words['ambiguous']),31)
+        for patch in [{},{'word':'Cat'},{'word':'abc','icon':''},{'word':'abc'},
+                      {'word':'abc','category':'','icon':'X'},{'difficulty':2},{'availableTypes':['other']}]:
+            bad={**words,'items':items+[{**items[0],**patch}]}
+            with self.assertRaises(ValueError): compile_english(bad)
+        with self.assertRaisesRegex(ValueError,'易混词引用错误'):
+            compile_english({**words,'ambiguous':[['cat','missing']]})
+        with self.assertRaisesRegex(ValueError,'四选一'):
+            compile_english({'items':items[:5],'ambiguous':[]})
+
+    def test_meaning(self):
+        test=['node',str(ROOT/'tests/meaning_rotation.js')]
+        subprocess.run(test,check=True)
+        db=load(ROOT/'data/english/words.json')
+        db['items'].append(dict(word='lynx',icon='🐾',meaning='猞猁',category='animals',
+                                difficulty=1,availableTypes=['meaning']))
+        subprocess.run(test+['--stdin'],input=compile_english(db),check=True)
 
     def test_policy(self):
         config=load(ROOT/'data/literacy/policy-config.json')

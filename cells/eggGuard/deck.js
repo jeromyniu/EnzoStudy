@@ -27,7 +27,7 @@ const EggGuardDeck = (() => {
     return {rounds: new Map(), recent: new Map(), reviewCounts: new WeakMap(), units: new Map()};
   }
 
-  function create({rng = Math.random, history = createHistory(), scenario=null, policies={}} = {}) {
+  function create({rng = Math.random, history = createHistory(), scenario=null, meaningScenario=null, policies={}} = {}) {
     const {rounds, recent, reviewCounts} = history;
 
     // 固定池每轮不放回。小池给换轮留随机余地，复习插入或候选变化时优先不连出。
@@ -67,7 +67,12 @@ const EggGuardDeck = (() => {
     }
     const policyId=scenario ? GuardScenario.resolve({subject:'zh',scenario}) : 'default';
     const literacy = GuardLiteracy.create({rng, policyId, policies, reviewCounts, avoidList, noteKey, pickRound});
+    let meaning;
+    function meaningEngine() {
+      return meaning ||= GuardMeaning.create(meaningScenario || 'meaning',rng);
+    }
     function plan(profile, skill) {
+      if (skill==='en.meaning') return meaningEngine().plan(profile);
       if (skill.startsWith('zh.')) return literacy.plan(profile,skill);
       // 小池先看完本轮，再复习近期错题。
       const level = AdaptivePractice.skillState(profile, skill).level;
@@ -83,6 +88,7 @@ const EggGuardDeck = (() => {
     }
 
     function recordFirst(profile, task, card, first) {
+      if (card.kind==='meaning') return meaningEngine().recordFirst(profile,task,card,first);
       if (card.kind === 'chinese') return literacy.recordFirst(profile,task,card,first === 'independent');
       noteReview(profile,task,card.key);
       AdaptivePractice.record(profile,task.skill,task,{type:'first',first,key:card.key});
@@ -121,55 +127,6 @@ const EggGuardDeck = (() => {
       return {text: `从 ${a} 往回数 ${n} 下`};
     }
 
-    /* ---------- 单词含义 ---------- */
-    // 图标、释义不同仍可能指向同一对象或近义词，不能互作干扰。
-    const ambiguous = [
-      'dog pup', 'rabbit bunny', 'horse pony', 'cow bull', 'sheep ram lamb',
-      'hen chick chicken', 'bird crow dove owl eagle parrot hen chick chicken duck goose penguin swan flamingo peacock',
-      'melon watermelon', 'bread toast', 'cup mug', 'pan pot', 'hat cap',
-      'shoe shoes', 'sock socks', 'jeans pants', 'diamond gem', 'house home hut',
-      'sea ocean', 'hill mountain', 'earth world', 'wood log', 'flower rose tulip',
-      'sun sunny', 'rain rainy storm', 'snow snowy', 'wind windy', 'fog foggy',
-      'clock watch timer alarm time', 'boat ship canoe', 'car van jeep', 'foot feet'
-    ].map(group => new Set(group.split(' ')));
-    function pickMeaningDistractors(word, level) {
-      const category = Bank.categoryOf(word[0]);
-      const chosen = [word];
-      const take = (list, limit) => {
-        for (const other of list) {
-          if (chosen.length >= limit) break;
-          if (chosen.some(([name, pic, meaning]) => name === other[0] || pic === other[1] ||
-            meaning === other[2] || ambiguous.some(group => group.has(name) && group.has(other[0])))) continue;
-          chosen.push(other);
-        }
-      };
-      if (level >= 1) take(Bank.shuffle(Bank.byCategory.get(category).slice(), rng), 2);
-      take(Bank.shuffle(Bank.words.filter(row => Bank.categoryOf(row[0]) !== category), rng), 4);
-      return chosen.slice(1);
-    }
-    function meaningCard(task) {
-      const word = task.key && Bank.wordMap.get(task.key.replace(/^en\.meaning\//, ''));
-      const chosenWord = word || pickMeaningWord(task.skill);
-      const [name, icon, zh] = chosenWord;
-      const key = 'en.meaning/' + name;
-      const distractors = pickMeaningDistractors(chosenWord, task.level);
-      const options = Bank.shuffle([chosenWord, ...distractors].map(item => ({
-        value: item[0], label: item[2], picture: item[1]
-      })), rng);
-      return base(task, {
-        kind: 'meaning', key,
-        prompt: name, speech: {text: name, lang: 'en-US', rate: 0.9},
-        instruction: '选出单词的意思',
-        options, answer: name,
-        hint: {text: `${icon} 的首字母是 ${name[0].toUpperCase()}`, picture: icon},
-        solution: name + ' ' + icon + ' ' + zh,
-        explain: name + ' 是「' + zh + '」'
-      });
-    }
-    function pickMeaningWord(skill) {
-      return pickRound(skill, Bank.words, row => 'en.meaning/' + row[0], skill);
-    }
-
     /* ---------- 单词拼写 ---------- */
     function spellingState(profile, name) {
       if (!profile.spelling) profile.spelling = {words: {}, repairs: [], turn: 0};
@@ -184,7 +141,7 @@ const EggGuardDeck = (() => {
       let repaired = null;
       if (task.key && task.key.startsWith('en.spelling/')) {
         const name = task.key.slice('en.spelling/'.length);
-        word = Bank.wordMap.get(name);
+        word = Bank.spellingNames.has(name) && Bank.wordMap.get(name);
         repaired = spelling.words[name];
       }
       if (!word) {
@@ -337,7 +294,7 @@ const EggGuardDeck = (() => {
     function draw(task, profile, deferShown=false) {
       let card;
       if (task.skill === 'math.add' || task.skill === 'math.sub') card = mathCard(task, profile);
-      else if (task.skill === 'en.meaning') card = meaningCard(task);
+      else if (task.skill === 'en.meaning') card = base(task, meaningEngine().draw(task,profile));
       else if (task.skill === 'en.spelling') card = spellingCard(task, profile);
       else if (task.skill.startsWith('en.qa.')) card = qaCard(task);
       else if (task.skill.startsWith('zh.')) card = base(task, literacy.draw(task,profile,deferShown));

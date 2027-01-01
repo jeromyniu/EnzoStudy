@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const sandbox = {console, Math, Date, JSON};
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
+for (const file of ['shared/prepositions.js', 'shared/exercise-batch.js', 'shared/game-difficulty.js', 'shared/game-math.js', 'shared/generated/zh-bank.js', 'shared/guard-chinese.js', 'shared/literacy-session.js','shared/generated/policy-config.js','shared/literacy-policy.js', 'shared/generated/en-words.js','shared/practice-bank.js', 'shared/guard-review.js', 'cells/starGuard/review.js', 'shared/adaptive-practice.js', 'shared/guard-literacy.js','shared/guard-meaning.js', 'shared/voice-assets.js', 'cells/eggGuard/battle.js', 'cells/eggGuard/deck.js', 'cells/eggGuard/profile.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, {filename: file});
 }
 const {EggGuardBattle: Battle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile} = vm.runInContext('({EggGuardBattle, AdaptivePractice, PracticeBank, VoiceAssets, EggGuardDeck, EggGuardProfile})', sandbox);
@@ -82,7 +82,7 @@ function near(actual, expected, message, tolerance = 1) {
   const draw=(skill,level)=>{
     const state=AdaptivePractice.skillState(profile,skill);
     state.level=level;
-    if (skill.startsWith('zh.')) AdaptivePractice.offerReview(state);
+    if (skill.startsWith('zh.') || skill==='en.meaning') AdaptivePractice.offerReview(state);
     else state.reviewSlot=1;
     state.regular=[true,false];
     egg.syncEgg(skill,state);
@@ -501,7 +501,7 @@ for (const delta of [-1,0,1]) {
   AdaptivePractice.record(profile3, skill, a, {type: 'first', first: 'independent', key: 'a'});
   AdaptivePractice.record(profile3, skill, b, {type: 'first', first: 'difficult', key: 'b'});
   ok(profile3.skills[skill].trial === null && profile3.skills[skill].regular.length === 0, 'Q 补救未全独立清空试探和窗口');
-  profile3.skills[skill].reviewSlot = 0;
+  profile3.skills[skill].reviewByPolicy.default.slot = 0;
   const next = AdaptivePractice.plan(profile3, skill);
   ok(next.purpose === 'regular' && next.level === 0, 'Q 补救失败后回常规');
   // 错题权重上限 9，独立完成移除整键。
@@ -930,7 +930,7 @@ for (const skill of ['math.add','math.sub']) {
   }
   ok(seen.size === 178, '守蛋局当前开放 166 道基础题及 12 道进阶题');
   for (const [word] of PracticeBank.words) for (const level of [0,1]) {
-    const card = deck.draw(task('en.meaning',level,{key:'en.meaning/'+word}),profile);
+    const card = deck.draw(task('en.meaning',level,{key:'en.meaning/'+word}),fresh());
     ok(card.prompt === word && ['label','value','picture'].every(key =>
       new Set(card.options.map(o=>o[key])).size === 4) &&
       card.options.filter(o=>o.value===word).length === 1 &&
@@ -1098,7 +1098,7 @@ for (const skill of ['math.add','math.sub']) {
   ok(loaded.readOnly === false && loaded.recovered === true, 'P 坏字段局部回退并标记已修复');
   ok(loaded.profile.settings.mode === 'english' && loaded.profile.settings.englishFocus === 'spelling' && loaded.profile.settings.topic === '自然', 'P 合法设置保留');
   const meaning = loaded.profile.skills['en.meaning'];
-  ok(meaning.level === 1 && meaning.regular.length === 5 && meaning.stars.length === 1 && meaning.gap === 2 && meaning.reviewSlot === 1, 'P 窗口与间隔保留');
+  ok(meaning.level === 1 && meaning.regular.length === 5 && meaning.stars.length === 1 && meaning.gap === 2 && meaning.reviewByPolicy.default.slot === 1 && meaning.reviewByPolicy.default.count === 1, 'P 窗口与间隔保留');
   ok(meaning.pending.length === 1 && meaning.pending[0].kind === 'upgrade' && meaning.pending[0].active === false, 'P 待办清洗并复位 active');
   ok(meaning.wrong['en.meaning/cat'].weight === 9 && meaning.wrong['en.meaning/cat'].seq === 3, 'P 错题权重夹在 0～9');
   ok(loaded.profile.skills['zh.all'].level === 1 && !loaded.profile.skills['en.spelling'], 'P 未知能力丢弃、全主题起步档为 −1');

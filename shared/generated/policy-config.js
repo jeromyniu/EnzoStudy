@@ -1,1 +1,1 @@
-const GuardPolicyConfig = {"configVersion":1,"subjects":{"zh":{"default":"default","scenarios":{"topic":"default","mixed":"default"}}}};
+const GuardPolicyConfig = {"configVersion":1,"subjects":{"zh":{"default":"default","scenarios":{"topic":"default","mixed":"default"}},"en":{"default":"default","scenarios":{"meaning":"default","english":"default","mixed":"default"}}}};

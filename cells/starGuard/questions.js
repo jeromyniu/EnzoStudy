@@ -76,7 +76,7 @@ const guardDecks = (() => {
 
   // 跨科混合只使用这两种英语题，英语综合随机抽取全部三种。
   const wordLessons = [
-    {id:'meaning', name:'单词含义', create:guardMeaningDeck(words)},
+    {id:'meaning', name:'单词含义', create:guardMeaningDeck},
     {id:'spelling', name:'单词拼写', create:({win,review = [],spellingErrors}) => guardSpellingPractice(spellingWords,win,review,spellingErrors)}
   ];
   const englishLessons = [...wordLessons,
@@ -84,8 +84,8 @@ const guardDecks = (() => {
   ];
   function english(settings = {}) {
     const lesson = englishLessons.find(item => item.id === settings.focus);
-    if (lesson) return lesson.create(settings);
-    const sources = englishLessons.map(item => item.create(settings));
+    if (lesson) return lesson.create({...settings,meaningScenario:'meaning'});
+    const sources = englishLessons.map(item => item.create({...settings,meaningScenario:'english'}));
     // 每种题型各放两份再洗牌，允许连续两题同类，跨组避免三连。
     let order = [], previous;
     return () => {
@@ -102,7 +102,7 @@ const guardDecks = (() => {
   }
   function mixed(settings = {}) {
     // 每轮各题型各一波。专项中的主题和英语筛选不限制混合练习。
-    const sources = [math(settings), ...wordLessons.map(item => item.create(settings)),
+    const sources = [math(settings), ...wordLessons.map(item => item.create({...settings,meaningScenario:'mixed'})),
       guardChinesePractice({...settings, topic:'',scenario:'mixed'})];
     let order = [], previous;
     return live => {

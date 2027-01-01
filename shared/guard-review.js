@@ -43,6 +43,7 @@ const GuardReviewStore = (() => {
   function open(win, progressStorage) {
     if (sessions.has(win)) return sessions.get(win);
     let storage, memory, unknownRows=[];
+    const reported=new Set();
     try { storage = progressStorage || win.localStorage; } catch {}
     function read(name) {
       try { return JSON.parse(storage?.getItem(name) || 'null'); } catch { return null; }
@@ -68,7 +69,13 @@ const GuardReviewStore = (() => {
         // 不认识的条目不参加调度，也不能在保存其他题目时被清空。
         unknownRows=[];
         for (const pair of saved) if (Array.isArray(pair)) {
-          if (!describe(pair[0])) unknownRows.push(pair);
+          if (!describe(pair[0])) {
+            unknownRows.push(pair);
+            if (typeof pair[0]==='string' && pair[0].startsWith('en.') && !reported.has(pair[0])) {
+              reported.add(pair[0]);
+              console.warn('未识别的英语错题已保留',pair[0]);
+            }
+          }
           else add(pair[0], pair[1]?.weight, pair[1]?.index);
         }
         return rows;
@@ -137,7 +144,7 @@ const GuardReviewStore = (() => {
       const wrong = {};
       const rows=[...load()];
       // 新引入的同权重错题不继承另一款游戏的插入顺序。
-      if (skill.startsWith('zh.')) rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
+      if (skill.startsWith('zh.') || skill==='en.meaning') rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
       for (const [key, {weight}] of rows) {
         const {skills} = describe(key);
         if (!skills.includes(skill) && !(skill.startsWith('en.qa.') && !skills.length && state.level === 1)) continue;

@@ -48,7 +48,7 @@ const EggGuardProfile = (() => {
     if (raw.spelling && typeof raw.spelling === 'object') {
       const words = raw.spelling.words && typeof raw.spelling.words === 'object' ? raw.spelling.words : {};
       for (const [name, value] of Object.entries(words)) {
-        if (!PracticeBank.wordMap.has(name) || !value || typeof value !== 'object') { recovered = true; continue; }
+        if (!PracticeBank.spellingNames.has(name) || !value || typeof value !== 'object') { recovered = true; continue; }
         const length = name.length;
         const level = Number.isInteger(value.level) && value.level >= 0 && value.level <= length ? value.level : 0;
         const clean = Number.isInteger(value.clean) && value.clean >= 0 ? value.clean : 0;
@@ -57,7 +57,7 @@ const EggGuardProfile = (() => {
       }
       if (Array.isArray(raw.spelling.repairs)) {
         for (const item of raw.spelling.repairs) {
-          if (item && PracticeBank.wordMap.has(item.name) && Number.isInteger(item.due)) base.spelling.repairs.push({name: item.name, due: Math.max(0, item.due)});
+          if (item && PracticeBank.spellingNames.has(item.name) && Number.isInteger(item.due)) base.spelling.repairs.push({name: item.name, due: Math.max(0, item.due)});
           else recovered = true;
         }
       }

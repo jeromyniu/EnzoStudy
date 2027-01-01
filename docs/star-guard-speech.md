@@ -31,7 +31,7 @@ PY
 
 ### 2. 同步题库、预期清单和测试
 
-1. 在 `data/english/words.json` 的动物词段内增加 `["sloth", "🦥", "树懒"],`。先检查是否已有同词、同义或容易混淆的图示。英文仅支持小写 a–z，3 至 5 个字母的词同时进入拼写题，两种题型共用一条录音。
+1. 在 `data/english/words.json` 的 items 添加 `{"word":"sloth","icon":"🦥","meaning":"树懒","category":"animals","difficulty":0,"availableTypes":["meaning","spelling"]}`。先核对已有词、易混组和题图。只练词义时 availableTypes 只填 meaning。拼写词长度必须为 3 至 5 个字母。两种题型共用一条录音。
 2. 运行 `python3 -B scripts/build_literacy.py` 生成 `shared/generated/en-words.js` 和中英文语音清单。核对 `scripts/expected-speech.csv` 自动新增下方一行。非拼写词的题型填「单词含义」。常规新词不改 20 词试点名单。特殊读法在 `scripts/readings.json` 的 entries 指定 spoken 和 reason，参照 bow。不要直接改生成清单或覆盖同名 MP3。
 
 ```csv

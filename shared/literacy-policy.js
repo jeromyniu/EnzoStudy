@@ -76,7 +76,7 @@ const LiteracyPolicy = (() => {
 
 // 同一能力共用升降档和选图节奏。场景配置只允许选择复习频率不同的静态策略。
 const GuardScenario = (() => {
-  const scenarios = {zh:['topic','mixed']};
+  const scenarios = {zh:['topic','mixed'],en:['meaning','english','mixed']};
   let warned = false;
   function exactKeys(obj,keys) {
     if (!obj || typeof obj!=='object' || Array.isArray(obj) ||

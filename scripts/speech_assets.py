@@ -53,8 +53,9 @@ def english_data(root):
 
 
 def english_rows(words):
-    for word, _, meaning in words:
-        kind = '单词含义、拼写' if 3 <= len(word) <= 5 else '单词含义'
+    for row in words:
+        word, meaning = row['word'], row['meaning']
+        kind = '单词含义、拼写' if 'spelling' in row['availableTypes'] else '单词含义'
         yield [EN, word, meaning, kind, VOICES[EN], voice_path(EN, word)]
 
 
@@ -65,7 +66,7 @@ def catalog(root=ROOT):
         key = row[0] + ':' + row[1]
         require(key not in items, '重复词条 ' + key)
         items[key] = row
-    for row in english_rows(english_data(root)):
+    for row in english_rows(english_data(root)['items']):
         add(row)
     names = {t['id']:t['name'] for t in zh['topics']}
     for row in zh['items']:

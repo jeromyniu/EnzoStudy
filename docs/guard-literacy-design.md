@@ -42,12 +42,16 @@
     "zh": {
       "default": "default",
       "scenarios": {"topic": "reviewFocus", "mixed": "default"}
+    },
+    "en": {
+      "default": "default",
+      "scenarios": {"meaning": "default", "english": "default", "mixed": "default"}
     }
   }
 }
 ```
 
-仓库发布配置中两个场景均为 default。topic 覆盖语文专项的全主题与单主题，mixed 只统计混合模式中的汉字常规题。两款游戏在新一局入口明确指定场景，暂停恢复沿用原策略。按学科查询时省略场景参数可取学科默认值。配置文件中两个场景都必须明确填写。英语和数学不查询此配置。
+仓库发布配置中两个场景均为 default。topic 覆盖语文专项的全主题与单主题，mixed 只统计混合模式中的汉字常规题。两款游戏在新一局入口明确指定场景，暂停恢复沿用原策略。按学科查询时省略场景参数可取学科默认值。两个汉字场景和三个[英语词义场景](star-guard-english.md)均需明确填写。数学、拼写和问答不查询此配置。
 
 编辑后运行 `python3 -B scripts/build_literacy.py` 生成 shared/generated/policy-config.js。构建和发布检查使用 Node.js 运行与浏览器相同的校验器，游戏设备仍只需浏览器。重复键、未知版本、缺少场景、未知学科或策略会阻止构建。场景只允许两种内置静态策略，除复习间隔外规则必须一致。运行时配置对象缺失或无效时每页只告警一次，回退到 default。脚本文件缺失或过期由发布检查拦截。
 
@@ -109,7 +113,7 @@ const engine = GuardLiteracy.create({
 
 ## 4　存档与恢复
 
-[GuardProgress](../shared/guard-progress.js) 将三个逻辑区编码为一份 guard-progress-v2 快照。star 和 egg 各自保存逐字熟练度、分主题档位、历史、待办、策略私有字段和复习顺序。review 只共享题目 ID、权重和原有拼写错位。同步只更新本端错题候选，不复制对方通过记录。另一端未学过的错字不直接作为挑战。两端题序对照须使用相同初始进度、共享错题变更、随机序列和作答事件。
+[GuardProgress](../shared/guard-progress.js) 将各逻辑区编码为一份 guard-progress-v2 快照。starMeaning 保存星球词义进度。star 和 egg 各自保存逐字熟练度、分主题档位、历史、待办、策略私有字段和复习顺序。review 只共享题目 ID、权重和原有拼写错位。同步只更新本端错题候选，不复制对方通过记录。另一端未学过的错字不直接作为挑战。两端题序对照须使用相同初始进度、共享错题变更、随机序列和作答事件。
 
 首次打开任一保卫战时执行以下步骤：
 

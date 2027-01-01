@@ -109,34 +109,54 @@ function guardSpellingPractice(words, win, review, spellingErrors) {
 }
 
 // 复习键沿用英文原词，和拼写的「拼写 图标 中文」分开。跨局复用未抽完的词袋。
-function guardMeaningDeck(words) {
-  const byName = new Map(words.map(word => [word[0],word]));
-  let bag = [], previous;
-  return ({review = []}) => {
-    const priority = review.filter(name => byName.has(name));
-    let turn = 0;
-    return () => {
-      if (!bag.length) bag = shuffleExerciseItems(words.slice());
-      const forced = ++turn % 3 === 2 && priority.length ? byName.get(priority.shift()) : null;
-      const word = forced || bag.find(w => w !== previous && !priority.includes(w[0])) ||
-        bag.find(w => w !== previous) || bag[0];
-      const index = bag.indexOf(word);
-      if (index >= 0) bag.splice(index,1);
-      previous = word;
-      const [name,icon,meaning] = word;
-      const choices = [word];
-      for (const other of shuffleExerciseItems(words.slice())) {
-        if (choices.every(([,pic,zh]) => pic !== other[1] && zh !== other[2])) choices.push(other);
-        if (choices.length === 4) break;
+function guardMeaningDeck({win,progressStorage,reviewStore,review=[],meaningScenario='meaning',rng=Math.random}={}) {
+  const key='star-guard-meaning-v1', skill=GuardMeaning.skill;
+  let storage=progressStorage, raw;
+  try {
+    storage ||= win?.localStorage;
+    raw=JSON.parse(storage?.getItem(key) || 'null');
+  } catch {}
+  const profile={skills:{}};
+  const restored=AdaptivePractice.restoreSkill(skill,raw);
+  if (restored) profile.skills[skill]=restored.state;
+  const state=AdaptivePractice.skillState(profile,skill);
+  if (!reviewStore) for (const name of review) {
+    if (PracticeBank.wordMap.has(name)) AdaptivePractice.recordWrong(state,skill+'/'+name);
+  }
+  const engine=GuardMeaning.create(meaningScenario,rng);
+  function save() {
+    try {storage?.setItem(key,JSON.stringify(state));} catch {}
+  }
+  return () => {
+    reviewStore?.syncSkill(skill,state);
+    const task=engine.plan(profile);
+    const card=engine.draw(task,profile);
+    save();
+    const {answer:name,options}=card;
+    const [,icon,meaning]=PracticeBank.wordMap.get(name);
+    function first(hit) {
+      engine.recordFirst(profile,task,card,hit?'independent':'difficult');
+    }
+    function end(result) {
+      AdaptivePractice.record(profile,skill,task,{type:'end',end:result});
+      save();
+    }
+    // 共享错题仍由星球报告模块记录，这里只更新本游戏进度。
+    return [{
+      kind:'单词含义',prompt:name,speech:name,cue:name,instruction:card.instruction,
+      level:task.level,challenge:task.purpose==='challenge',reason:task.reason,
+      symbols:options.map(o=>o.value),labels:options.map(o=>o.label),pictures:options.map(o=>o.picture),
+      solution:meaning,describe:key=>PracticeBank.wordMap.get(key)?.[2] || key,
+      hint:name+' · '+meaning,reveal:name+'  '+icon+'  '+meaning,
+      judge:key=>key===name?'hit':'retry',
+      mistake(){ first(false); save(); },
+      settle(clean){ first(clean); end(task.first==='independent'?'independent':'corrected'); },
+      timeout(){ first(false); end('timeout'); },
+      cancel(){
+        if (task.end) return;
+        if (task.first) end('unfinished');
+        else { AdaptivePractice.release(profile,skill,task); save(); }
       }
-      shuffleExerciseItems(choices);
-      const describe = key => byName.get(key)?.[2] || key;
-      return [{
-        kind:'单词含义', prompt:name, speech:name, cue:name, instruction:'选出单词的意思',
-        symbols:choices.map(w => w[0]), labels:choices.map(w => w[2]), pictures:choices.map(w => w[1]),
-        solution:meaning, describe, hint:name + ' · ' + meaning, reveal:name + '  ' + icon + '  ' + meaning,
-        judge:key => key === name ? 'hit' : 'retry'
-      }];
-    };
+    }];
   };
 }
