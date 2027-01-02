@@ -1479,11 +1479,35 @@ async function testPages() {
         check(a === problems[i + 1][0] && b * 10 === problems[i + 1][1], '几和几十成对对照');
       }
     }
+    if (level === 1) {
+      check(problems.slice(0, 8).every(([, b]) => Math.abs(b) < 10) &&
+        problems[8][1] >= 10 && problems[9][1] <= -10, '进位和退位最后两题为两位数加减');
+    }
     for (const [i, [a, b]] of problems.entries()) {
       const units = a % 10 + b % 10;
       check(a + b >= 10 && a + b <= 99 && (units < 0 || units >= 10) === (level === 1 || (level === 2 && i >= 4)),
         '随机例题符合当前进退位要求');
       hundredPart(`[data-example="${i}"]`).click();
+      function checkRows(value) {
+        const visibleDots = selector => [...hundred.querySelectorAll(selector)]
+          .filter(dot => getComputedStyle(dot).visibility === 'visible').length;
+        const remaining = Math.abs(a + b - value);
+        const lower = b < 0 ? -b : remaining;
+        if (b < 0) {
+          const dots = [...hundred.querySelectorAll('.pending .ten-dot')];
+          const empty = dots.filter(dot => getComputedStyle(dot).outlineStyle === 'dashed');
+          check(empty.length === remaining && empty.every(dot =>
+            getComputedStyle(dot).backgroundColor === 'rgba(0, 0, 0, 0)') &&
+            dots.filter(dot => getComputedStyle(dot).backgroundColor !== 'rgba(0, 0, 0, 0)').length === a - value,
+            '减数空圈逐个填实，换步后保留已减掉的圆点');
+        }
+        check(visibleDots('.ten .ten-dot, .one .ten-dot') === value &&
+          visibleDots('.pending[data-unit="ten"] .ten-dot') === Math.floor(lower / 10) * 10 &&
+          visibleDots('.pending[data-unit="one"] .ten-dot') === lower % 10 &&
+          Number(hundredPart('.row-value').textContent) === value &&
+          Number(hundredPart('.row-value span').textContent) === lower,
+          '上下排圆点与各自标注的数量相符');
+      }
       const frames = hundredSteps(a, b);
       const layout = boardLayout();
       for (const step of frames) {
@@ -1491,6 +1515,25 @@ async function testPages() {
           !hundredPart('.one').textContent.trim(), '数位区只显示教具，省去底部步骤文字');
         check(hundredPart('.tray strong')?.textContent === (b > 0 ? '＋' : '−') && boardLayout() === layout,
           '换十及完成时保留操作区，数位框和按钮位置不变');
+        if (level === 1 && i >= 8) checkRows(step.tens * 10 + step.ones);
+        if (level === 1 && i >= 8 && step.from) {
+          const tenStep = !step.exchange && (step.from === 'ten' || step.to === 'ten');
+          const marked = [...hundred.querySelectorAll('#hundred-total u')].map(el => el.textContent).join('');
+          check(marked === [a, Math.abs(b)].map(n => tenStep ? Math.floor(n / 10) : n % 10).join('') &&
+            hundredPart('#hundred-total').textContent.endsWith(tenStep ? '?' + step.ones : '??'),
+            '先标个位，换算后保留个位答案再标十位');
+          if (step.exchange) {
+            hundredPart('#hundred-go').click();
+            const moving = [...hundred.querySelectorAll('.ten-dot-moving')];
+            check(moving.length === 10 && moving.every(dot => dot.getAnimations().length === 1),
+              '合十与拆十同步移动十颗圆点');
+            moving.forEach(dot => dot.getAnimations()[0].finish());
+            await delay(10);
+            check(!hundredPart('.ten-dot-moving') && !hundredPart('#hundred-go').disabled &&
+              boardLayout() === layout, '换算结束后原位进入下一步');
+            continue;
+          }
+        }
         const tens = hundred.querySelectorAll('.ten .piece:not(.target .piece)').length;
         const ones = hundred.querySelectorAll('.one .piece:not(.target .piece)').length;
         check(tens === step.tens && ones === step.ones, '十位与个位教具同步');
@@ -1519,11 +1562,22 @@ async function testPages() {
             check(source.closest('.' + step.from) && target.matches('.' + step.to), '按正确数位搬移');
             const ten = step.exchange || step.from === 'ten' || step.to === 'ten';
             check(source.querySelectorAll('.ten-dot').length === (ten ? 10 : 1), '一次只拖一个一或一个十');
+            if (step.from === 'ten' && step.to === 'tray') {
+              const holes = target.querySelectorAll('.target .piece:not(.filled) .ten-dot');
+              check(holes.length === (moves - n) * 10 && [...holes].every(dot => {
+                const style = getComputedStyle(dot);
+                return style.visibility === 'visible' && style.outlineStyle === 'dashed' &&
+                  style.backgroundColor === 'rgba(0, 0, 0, 0)';
+              }), '减整十时每个未填的十位框内有十个透明虚线圆');
+            }
             dragBetween(source, target);
             check(boardLayout() === layout, '每次落位都保持布局稳定');
             if (n + 1 < moves) {
               check(hundred.querySelectorAll('[data-drag]').length === moves - n - 1 &&
                 hundred.querySelectorAll('.target .filled').length === n + 1, '落位后保留已搬数量');
+              if (level === 1 && i >= 8) {
+                checkRows(step.tens * 10 + step.ones + Math.sign(b) * (n + 1) * (ten ? 10 : 1));
+              }
               const place = ten ? 'ten' : 'one';
               const value = (ten ? step.tens : step.ones) + (step.from === 'tray' ? 1 : -1) * (n + 1);
               check(Number(hundredPart('.' + place).getAttribute('aria-label').match(/\d+/)[0]) === value,
@@ -1546,6 +1600,13 @@ async function testPages() {
     freshExamples(shuffled);
   }
   switchLevel(1);
+  hundredPart('[data-example="9"]').click();
+  hundredPart('#hundred-go').click();
+  const splitting = [...hundred.querySelectorAll('.ten-dot-moving')];
+  hundredPart('#hundred-reset').click();
+  await delay(10);
+  check(splitting.length === 10 && splitting.every(dot => !dot.getAnimations().length) &&
+    hundredPart('#hundred-go').textContent.includes('拆开'), '拆十中重置清理动画并恢复起点');
   const beforeReset = exampleLabels();
   const multiple = beforeReset.findIndex(text => /[+][3-9]$/.test(text));
   hundredPart(`[data-example="${multiple}"]`).click();

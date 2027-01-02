@@ -34,7 +34,8 @@ function hundredExamples(level, previous = []) {
   const minus = units();
   for (let i = 0; i < 10; i++) {
     const subtract = i % 2 === 1;
-    const tens = level === 2 ? exerciseRandomInt(1, 6) * 10 : 0;
+    // “进位和退位”仅最后两题使用两位数加减。
+    const tens = level === 2 || i >= 8 ? exerciseRandomInt(1, 6) * 10 : 0;
     const b = subtract ? -(tens + minus.pop()) : tens + plus.pop();
     const exchange = level === 1 || i >= 4;
     addExample(b, a => {

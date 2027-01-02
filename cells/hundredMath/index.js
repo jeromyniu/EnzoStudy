@@ -61,6 +61,27 @@ cells.hundredMath = {
       </div>`;
     }
 
+    // 加法下排显示剩余加数，减法下排固定显示减数，按个位、十位依次填满。
+    function twoRows(a, b, step) {
+      const value = step.tens * 10 + step.ones;
+      const lower = b < 0 ? -b : a + b - value;
+      const active = step.from === 'tray' ? step.to : step.to === 'tray' ? step.from : null;
+      function pending(unit, count) {
+        const add = active === unit && b > 0;
+        const remove = active === unit && b < 0;
+        const empty = b < 0 && step.from && (unit === 'ten' || step.exchange || active === 'one');
+        const state = remove ? 'target' : empty ? 'vacant' : '';
+        return `<div class="math-zone tray pending" data-unit="${unit}" role="group" aria-label="${placeLabel(unit, count)}"
+          ${remove ? 'data-drop' : ''}>
+          ${add ? movable(unit, count, step) : pieces(unit, count, state)}
+        </div>`;
+      }
+      return `<div class="row-value">${value}</div>
+        ${area('ten', step.tens, step)}${area('one', step.ones, step)}
+        <div class="row-value tray"><strong>${b > 0 ? '＋' : '−'}</strong><span>${lower}</span></div>
+        ${pending('ten', Math.floor(lower / 10))}${pending('one', lower % 10)}`;
+    }
+
     function vertical(a, b, step) {
       const exchange = steps.slice(0, current).some(s => s.from !== 'tray' && s.to !== 'tray');
       const sign = b > 0 ? '+' : '−';
@@ -86,7 +107,30 @@ cells.hundredMath = {
       const place = add ? step.to : step.from;
       const count = (place === 'ten' ? step.tens : step.ones) + (add ? moved : -moved);
       board.querySelector('.' + place).setAttribute('aria-label', placeLabel(place, count));
+      const valueLabel = board.querySelector('.row-value');
+      if (valueLabel) {
+        const [a, b] = group[index];
+        const value = step.tens * 10 + step.ones + (add ? moved : -moved) * (place === 'ten' ? 10 : 1);
+        valueLabel.textContent = value;
+        if (add) board.querySelector('.row-value span').textContent = a + b - value;
+        board.querySelector(`.pending[data-unit="${place}"]`).setAttribute('aria-label', placeLabel(place, step.count - moved));
+      }
       go.textContent = '▶ ' + step.label(step.count - moved);
+    }
+
+    function showEquation(a, b, step) {
+      if (level !== 1 || Math.abs(b) < 10 || !step.from) {
+        total.textContent = expression(group[index]) + ' = ' + (step.from ? '？' : a + b);
+        return;
+      }
+      // 个位换算完成后保留个位答案，接着看十位。
+      const tens = !step.exchange && (step.from === 'ten' || step.to === 'ten');
+      const digits = n => {
+        const t = Math.floor(n / 10), u = n % 10;
+        return tens ? `<u>${t}</u>${u}` : `${t}<u>${u}</u>`;
+      };
+      const answer = tens ? '?' + step.ones : '??';
+      total.innerHTML = `${digits(a)} ${b > 0 ? '+' : '−'} ${digits(Math.abs(b))} = ${answer}`;
     }
 
     function render() {
@@ -94,11 +138,12 @@ cells.hundredMath = {
       const step = steps[current];
       const done = !step.from;
       const [a, b] = group[index];
-      total.textContent = expression(group[index]) + ' = ' + (done ? a + b : '？');
-      board.innerHTML = `<div class="place-model">
-        ${area('ten', step.tens, step)}${area('one', step.ones, step)}
-        ${area('tray', 0, step)}
-      </div>${level === 2 ? vertical(a, b, step) : ''}`;
+      showEquation(a, b, step);
+      const paired = level === 1 && Math.abs(b) >= 10;
+      board.classList.toggle('subtract-pair', paired && b < 0);
+      const model = paired ? twoRows(a, b, step) :
+        area('ten', step.tens, step) + area('one', step.ones, step) + area('tray', 0, step);
+      board.innerHTML = `<div class="place-model">${model}</div>${level === 2 ? vertical(a, b, step) : ''}`;
       // 结束时原位显示完成标记，下一题、重置和换题按钮不重排。
       go.disabled = done;
       go.classList.toggle('ui-button--primary', !done);
@@ -160,7 +205,11 @@ cells.hundredMath = {
         const token = source.firstElementChild;
         const target = step.exchange && step.to === 'one' ? board.querySelector('.target') : targets[moved];
         if (!dropped) {
-          await moveTenDot(token, target, undefined, signal);
+          if (step.exchange && level === 1 && Math.abs(group[index][1]) >= 10) {
+            await exchangeTenDots(token, target, signal);
+          } else {
+            await moveTenDot(token, target, undefined, signal);
+          }
           if (signal.aborted) return;
         }
         if (step.exchange) break;

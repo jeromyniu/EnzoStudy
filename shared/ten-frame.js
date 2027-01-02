@@ -73,6 +73,30 @@ async function finishTeachingAnimations(animations, signal) {
   }
 }
 
+// 合十和拆十：十颗点保持两排对应，850ms 内同步收拢或展开。
+// 只改变显示位置，完成后由讲台换步，取消时恢复原位。
+async function exchangeTenDots(source, target, signal) {
+  if (signal.aborted) return;
+  const dots = [...source.querySelectorAll('.ten-dot')];
+  const slots = target.querySelectorAll('.ten-dot');
+  const flights = dots.map((dot, i) => {
+    const start = dot.getBoundingClientRect();
+    const end = slots[i].getBoundingClientRect();
+    const x = end.left - start.left + (end.width - start.width) / 2;
+    const y = end.top - start.top + (end.height - start.height) / 2;
+    dot.classList.add('ten-dot-moving');
+    return dot.animate([
+      {transform: 'translate(0, 0) scale(1)'},
+      {transform: `translate(${x}px, ${y}px) scale(${end.width / start.width})`}
+    ], {duration: 850, easing: 'ease-in-out', fill: 'both'});
+  });
+  try {
+    await finishTeachingAnimations(flights, signal);
+  } finally {
+    dots.forEach(dot => dot.classList.remove('ten-dot-moving'));
+  }
+}
+
 // Once the group lands, send smaller copies to the addend while the original
 // dots stay in their cells. Each flight takes 1100ms, ease-in-out, with staggered
 // starts. Remove the copies when the flights finish or playback is canceled.
