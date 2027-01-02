@@ -14,24 +14,28 @@ const guardZhById = new Map(guardChinesePool.map(w => [w.id,w]));
 const guardZhByAnswer = new Map(guardChinesePool.map(w => [w.answer,w]));
 const guardChineseConflicts = GuardZhData.conflicts.map(pair => pair.map(id => guardZhById.get(id).answer));
 
-// 每款游戏各自保存节奏。只数熟题，首次满足间隔后反向出题，再隔两道熟题。
-function guardPictureTurn(turn, answer, mastered, every=3) {
-  const eligible = mastered && !turn.recent.includes(answer);
-  const reverse = eligible && !turn.skip;
+// 首次见到的目标轮流分配起始方向。之后每个目标按稳定 ID 独立推进。
+function guardPictureTurn(turn, id, every=2) {
+  const known = Object.hasOwn(turn.byId, id);
+  const skip = Math.min(known ? turn.byId[id] : turn.firstSkip, every - 1);
+  const nextSkip = skip === 0 ? every - 1 : skip - 1;
   return {
-    reverse,
+    reverse: skip === 0,
     next: {
-      recent: [...turn.recent, answer].slice(-2),
-      skip: reverse ? every-1 : eligible ? turn.skip - 1 : turn.skip
+      firstSkip: known ? turn.firstSkip : nextSkip,
+      byId: {...turn.byId, [id]:nextSkip}
     }
   };
 }
 
 function guardPictureState(raw) {
-  return {
-    recent: Array.isArray(raw?.recent) ? raw.recent.filter(x => typeof x === 'string').slice(-2) : [],
-    skip: Number.isInteger(raw?.skip) && raw.skip>0 && raw.skip<100 ? raw.skip : 0
-  };
+  // 旧版 skip 和 recent 无法还原每个目标的方向，首次分配从看图选字开始。
+  const valid = n => Number.isInteger(n) && n >= 0 && n < 100;
+  const byId = {};
+  for (const [id,n] of Object.entries(raw?.byId || {})) {
+    if (guardZhById.has(id) && valid(n)) byId[id] = n;
+  }
+  return {firstSkip:valid(raw?.firstSkip) ? raw.firstSkip : 1, byId};
 }
 
 // 能换图的字使用另一种画法，正确项和干扰项走同一套规则。
@@ -52,7 +56,9 @@ function guardChineseRotation(history, pool, level, focused) {
   const order = [...new Set(Array.isArray(history) ? history.filter(a => byAnswer.has(a)) : [])];
   const positions = new Map(order.map((a,i) => [a,i]));
   const available = pool.filter(w => w.stage <= level || (focused && w.length === 1));
-  const windowSize = Math.min(focused ? 10 : 30, available.length);
+  // 旧单主题扩容后仍至少轮完所有单字，再允许任意字词重复。
+  const limit = focused ? Math.max(10, pool.filter(w => w.length === 1).length) : 30;
+  const windowSize = Math.min(limit, available.length);
   const blocked = order.slice(1-windowSize).map(a => byAnswer.get(a));
   const recent = new Set(blocked.map(w => w.answer));
   const allowed = w => !recent.has(w.answer);
@@ -62,6 +68,10 @@ function guardChineseRotation(history, pool, level, focused) {
     const choices = entries.filter(allowed);
     if (!choices.length) return null;
     const fresh = choices.filter(w => age(w) < 0);
+    // 满档已遍历全库后，不能让图标和字数偏好把轮尾目标推到下一轮。
+    if (!fresh.length && available.length === pool.length && order.length === pool.length) {
+      return pick([choices.reduce((a,b) => age(a) < age(b) ? a : b)]);
+    }
     const candidates = fresh.length ? fresh : choices;
     const sameStage = candidates.filter(preferred);
     const ranked = sameStage.length ? sameStage : candidates;

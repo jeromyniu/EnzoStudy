@@ -41,6 +41,7 @@ window.addEventListener('load',async()=>{
         check(cards.length===count+1,context+' 首题应为汉字');
         const card=cards.at(-1);
         check(card.task.policyId===expected && card.task.rules.reviewEvery===(expected==='default'?3:2),context+' 策略');
+        check(card.reverse === (seen.size%2===1),context+' 新字跨场景交替选图');
         check(card.task.skill==='zh.all',context+' 能力');
         check(!seen.has(card.itemId),context+' 切换场景重复');
         seen.add(card.itemId);

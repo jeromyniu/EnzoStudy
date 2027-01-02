@@ -1,5 +1,11 @@
 {
   "entries": {
+    "zh-CN:长": {
+      "spoken": "长，长短。",
+      "firstFrames": 28,
+      "sourceSha256": "f394bd5b37e95600d120ed8732baecc7818ad74368313e2ed89d7a58f1f50736",
+      "reason": "长短读 cháng，单字默认音为 zhǎng，取连读录音第一字后的停顿。"
+    },
     "en-US:bow": {
       "spoken": "beau",
       "reason": "弓 /boʊ/"
@@ -250,6 +256,8 @@
     }
   },
   "homophones": {
+    "c11759fb682956ae34381108344db4510ce7ab2b5f5523407e2a2df785c5c628": ["zh-CN:石", "zh-CN:十"],
+    "4b41fcd9861179a4c6d9384e6e3c44319d4c79dc265a8dc7a3b11de2d3d80de8": ["zh-CN:鸭", "zh-CN:鸦"],
     "1270f0fc3d977bc04d3efc8c56337317bce99a677dc914de615182f23ffaa9e0": ["zh-CN:木", "zh-CN:目"],
     "1332ad8538385e33b6d1565563bef6c2afd7bbabe2b6a4b4ff57bd2fc33f4347": ["zh-CN:鹿", "zh-CN:路"]
   },

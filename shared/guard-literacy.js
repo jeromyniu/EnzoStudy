@@ -16,9 +16,8 @@ const GuardLiteracy = (() => {
   }
 
   function record(profile, card, independent) {
-    const {answer, nextTurn} = card;
+    const {answer} = card;
     const zh = profile.chinese;
-    zh.turn = nextTurn;
     zh.levels[answer] = independent ? Math.min(2, (zh.levels[answer] || 0) + 1) : 0;
   }
 
@@ -104,11 +103,13 @@ const GuardLiteracy = (() => {
         item = !pickRound ? Bank.pick(candidates,rng) : pickRound(skill + ':' + level, candidates, entry => Bank.chineseKey(entry.topic, entry.answer), skill);
       }
       const {topic: itemTopic, answer, icon, stage} = item;
-      if (!deferShown) markShown(profile,skill,item);
       const excluded = Bank.chineseConflicts.filter(pair => pair.includes(answer)).flat();
-      const others = pool.filter(entry => entry.answer.length === answer.length && entry.answer !== answer && entry.pictures[0] !== item.pictures[0] && !excluded.includes(entry.answer));
+      // 对比图仅在成对练习中出现，两个方向都只在这对字之间选择。
+      const others = item.contrastId ? pool.filter(entry => entry.id === item.contrastId)
+        : pool.filter(entry => !entry.contrastId && entry.choiceGroup === item.choiceGroup && entry.answer.length === answer.length && entry.answer !== answer && entry.pictures[0] !== item.pictures[0] && !excluded.includes(entry.answer));
       const mastered = profile.chinese?.levels[answer] === 2;
-      const {reverse, next} = guardPictureTurn(profile.chinese?.turn || guardPictureState(), answer, mastered,task.rules?.reverseEvery);
+      const {reverse, next} = guardPictureTurn(profile.chinese?.turn || guardPictureState(), item.id, task.rules?.reverseEvery);
+      if (!deferShown) markShown(profile,skill,item,next);
       // 两种布局使用同一组候选和相同的随机步骤，避免按钮数量改变后续题序。
       const pairKey = other => [answer, other].sort().join('/');
       const pairs = avoidList(skill + ':pairs').slice(-3);
@@ -168,8 +169,10 @@ const GuardLiteracy = (() => {
     }
     return {beginRun, plan, draw, recordFirst, view:fourChoices?4:2};
   }
-  function markShown(profile, skill, item) {
-    if (!profile.chinese?.rotations) return;
+  function markShown(profile, skill, item, turn) {
+    if (!profile.chinese) return;
+    profile.chinese.turn = turn;
+    profile.chinese.rotations ??= {};
     const scope=skill.slice(3);
     const order=profile.chinese.rotations[scope] || [];
     profile.chinese.rotations[scope]=[...order.filter(a=>a!==item.answer),item.answer];
@@ -183,7 +186,7 @@ const GuardLiteracy = (() => {
       const card=engine.draw(task,profile,true);
       return {
         card:{...card,task},
-        shown(){markShown(profile,skill,card.item);save();},
+        shown(){markShown(profile,skill,card.item,card.nextTurn);save();},
         correct:id=>card.options.some(o=>o.optionId===id && o.value===card.answer),
         first(hit){
           if (onFirst) onFirst(hit);

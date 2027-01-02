@@ -19,7 +19,7 @@ function run(game,topic,seed,mode,policyId='default') {
   const db = new Map(), storage = {getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v)};
   const skill = 'zh.'+(topic || 'all'), pool = Bank.chinesePoolFor(topic);
   const size = pool.length, singles = pool.filter(w=>w.length===1).length;
-  let review, draw, page, profile, reverse = 0;
+  let review, draw, page, profile;
   function reload() {
     const win = {localStorage:storage};
     review = Review.open(win);
@@ -33,7 +33,7 @@ function run(game,topic,seed,mode,policyId='default') {
       page.beginRun(profile,skill);
     }
   }
-  const shown=[], trace=[];
+  const shown=[], trace=[], lastDirection=new Map();
   for (let i=0;i<(mode==='clean' || mode==='review' ? size*3+6 : topic ? 65 : 180);i++) {
     if (i%(mode==='refresh'?1:9)===0) reload();
     const hit = mode==='clean' || (mode==='mixed' && rng()<.8) ||
@@ -44,7 +44,6 @@ function run(game,topic,seed,mode,policyId='default') {
       answer=card.solution;
       level=card.level; challenge=card.challenge; direction=card.reverse;
       if (!hit) card.mistake();
-      reverse+=Number(card.reverse);
       review.record(Review.keyFor(card.prompt),hit);
       card.settle(hit);
     } else {
@@ -52,7 +51,6 @@ function run(game,topic,seed,mode,policyId='default') {
       const task=page.plan(profile,skill), card=page.draw(task,profile);
       answer=card.answer;
       level=card.level; challenge=task.purpose==='challenge'; direction=card.reverse;
-      reverse+=Number(card.reverse);
       page.recordFirst(profile,task,card,hit?'independent':'difficult');
       review.record(card.key,hit);
       A.record(profile,skill,task,{type:'end',end:hit?'independent':'corrected'});
@@ -61,6 +59,9 @@ function run(game,topic,seed,mode,policyId='default') {
     // 新档全对首轮零重复。其他场景检查最低间隔，含错题和挑战。
     const gap = mode==='clean' || mode==='review' ? (i<size ? size : topic ? 10 : 30) : topic ? singles : 13;
     assert(!shown.slice(1-gap).includes(answer),[game,skill,mode,i+1,answer,shown.slice(-gap)].join(' '));
+    const expected = lastDirection.has(answer) ? !lastDirection.get(answer) : lastDirection.size % 2 === 1;
+    assert.equal(direction,expected,game+' '+skill+' '+mode+' '+answer+' 第'+(i+1)+'题方向');
+    lastDirection.set(answer,direction);
     shown.push(answer);
     const saved = JSON.parse(db.get(game==='star'?'star-guard-chinese-v1':Profile.KEY));
     if (mode==='clean' && skill==='zh.all' && i<3) {
@@ -71,7 +72,11 @@ function run(game,topic,seed,mode,policyId='default') {
   }
   if (mode==='clean') {
     assert.equal(new Set(shown.slice(0,size)).size,size);
-    assert(reverse>0,game+' '+skill+' 熟题反向练习仍可触发');
+    const rounds = trace.slice(0,2*size);
+    for (const flag of [false,true]) {
+      const seen = new Set(rounds.filter(row => row[3] === flag).map(row => row[0]));
+      assert.equal(seen.size,size,game+' '+skill+' 前两轮覆盖方向 '+flag);
+    }
   }
   return trace;
 }

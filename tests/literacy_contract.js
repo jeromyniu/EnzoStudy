@@ -45,6 +45,16 @@ const {GuardProgress:P,GuardReviewStore:R,GuardZhData:bank,GuardLiteracy:L,Liter
   vm.runInContext('({GuardProgress,GuardReviewStore,GuardZhData,GuardLiteracy,LiteracyPolicy,AdaptivePractice})',ctx);
 const STAR='star-guard-chinese-v1',EGG='egg-guard-progress-v1',REVIEW='guard-shared-review-v1';
 const sheep='zh/身边动物/羊',uid=bank.items.find(w=>w.text==='羊').id;
+load('shared/guard-illustrations');
+const render=vm.runInContext('guardIllustration',ctx);
+for (const advanced of [false,true]) {
+  for (const [a,b] of [['鸦','乌鸦'],['小桥','桥'],['桌子','桌'],['尾巴','尾'],['荷花','莲']]) {
+    assert(render(a,advanced) && render(a,advanced) === render(b,advanced),a+' 与 '+b+' 应共图');
+    const ids = [a,b].map(text=>bank.items.find(x=>x.text===text).id);
+    assert(bank.conflicts.some(pair=>ids.every(id=>pair.includes(id))),a+' 与 '+b+' 同图互斥');
+  }
+  for (const ch of '站坐') assert.notEqual(render('鸦',advanced),render(ch,advanced));
+}
 const old=new Map([
   [STAR,JSON.stringify({羊:2,rotations:{身边动物:['羊']},pictureTurn:{recent:['羊'],skip:1},unlockedByTopic:{身边动物:2}})],
   [EGG,JSON.stringify({version:1,settings:{topic:'身边动物'},skills:{'zh.身边动物':{level:1,passedKeys:[sheep],
@@ -135,7 +145,7 @@ console.log('策略继承、越界回退、调度与私有状态隔离通过');
 // 固定同一题和洗牌顺序，强制前两个干扰项首图不同、反向次图完全相同。
 {
   const [words,picture]=vm.runInContext('[guardZhByAnswer,guardReversePicture]',ctx);
-  const profile={chinese:L.restore({levels:{羊:2}})};
+  const profile={chinese:L.restore({levels:{羊:2},turn:{firstSkip:0}})};
   const draw=()=>L.create({rng:()=>.4,fourChoices:true}).draw({skill,key:sheep,level:0},profile,true);
   const first=draw();
   assert(first.reverse && first.options.length===4);

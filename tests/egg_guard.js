@@ -662,7 +662,8 @@ for (const skill of ['math.add','math.sub']) {
     ok(spaced, 'R 换轮留间隔 ' + [skill,level,size]);
   }
   for (const [skill, level, size, simple] of [
-    ['zh.自然',0,2], ['zh.自然',2,4], ['zh.all',-1,13], ['zh.all',0,11],
+    ...[['自然',0],['自然',2],['',-1],['',0]].map(([topic,level]) =>
+      ['zh.'+(topic||'all'),level,PracticeBank.chinesePoolFor(topic).filter(w=>w.stage===level).length]),
     ['math.add',1,35], ['math.sub',1,40], ['math.add',1,20,true], ['math.sub',1,25,true],
     ['math.add',2,10,true], ['math.sub',2,9,true],
     ['en.meaning',0,PracticeBank.words.length], ['en.spelling',0,PracticeBank.spellingWords.length]
@@ -954,7 +955,7 @@ for (const skill of ['math.add','math.sub']) {
     for (const skill of ['zh.all','zh.'+row.topic]) {
       const card=deck.draw(task(skill,row.stage,{key}),profile);
       const other=card.options.find(o=>o.value!==row.answer);
-      ok(card.prompt.icon === row.icon && card.answer === row.answer && other &&
+      ok(card.prompt.icon === (card.reverse ? row.answer : row.icon) && card.answer === row.answer && other &&
         other.value !== '？' && other.value.length===row.answer.length &&
         !PracticeBank.chineseConflicts.some(pair=>pair.includes(row.answer)&&pair.includes(other.value)),
         '语文图义与干扰项 ' + key);
@@ -973,7 +974,7 @@ for (const skill of ['math.add','math.sub']) {
     const level = AdaptivePractice.initialLevel('zh.'+topic);
     const basics = PracticeBank.chinesePoolFor(topic).filter(entry=>entry.stage===level);
     const drawn = Array.from({length:Math.max(6,basics.length)},()=>deck.draw(task('zh.'+topic,level),profile).answer);
-    ok(basics.length===(topic==='身体'?7:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
+    ok(basics.length===({身体:10,校园:12,出行:4}[topic] || 2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
       new Set(drawn).size===basics.length,'单主题只用本主题起步题 '+topic);
   }
   {
@@ -984,11 +985,11 @@ for (const skill of ['math.add','math.sub']) {
     const migrated = EggGuardProfile.load({getItem:()=>JSON.stringify(old)}).profile.skills[skill];
     ok(migrated.level===1 && !migrated.stars.length && !migrated.regular.length &&
       migrated.wrong['zh/身体/手'].weight===2, '身体旧档保留错字，不用旧单字成绩提前出词');
-    // 穷举前七题首次作答结果，覆盖第 4 题可能插入的复习位。
-    for (let mask=0; mask<128; mask++) {
+    // 穷举前十题首次作答结果，覆盖第 4 题可能插入的复习位。
+    for (let mask=0; mask<1024; mask++) {
       const learner = EggGuardProfile.defaults(), page = EggGuardDeck.create({rng});
       const answers = new Set(), pairs = new Set();
-      for (let i=0; i<7; i++) {
+      for (let i=0; i<10; i++) {
         const next = page.plan(learner,skill), card = page.draw(next,learner);
         answers.add(card.answer);
         pairs.add(card.options.map(option=>option.value).sort().join('/'));
@@ -997,11 +998,11 @@ for (const skill of ['math.add','math.sub']) {
         A.record(learner,skill,next,{type:'first',first:hit?'independent':'difficult',key:card.key});
         A.record(learner,skill,next,{type:'end',end:hit?'independent':'corrected'});
       }
-      ok(answers.size===7 && [...'口手耳足脚牙目'].every(ch=>answers.has(ch)) && pairs.size>=4,
-        '身体开局七个不同单字与四组不同选项 '+mask);
-      const eighth = page.plan(learner,skill);
-      ok(mask===127 ? eighth.level===2 && eighth.purpose==='challenge' : eighth.level===1,
-        '身体开局七题全对才在第八题挑战双字词 '+mask);
+      ok(answers.size===10 && [...'口手耳足脚牙目人心头'].every(ch=>answers.has(ch)) && pairs.size>=4,
+        '身体开局十个不同单字与四组不同选项 '+mask);
+      const following = page.plan(learner,skill);
+      ok(mask===1023 ? following.level===2 && following.purpose==='challenge' : following.level===1,
+        '身体开局十题全对才在第十一题挑战双字词 '+mask);
     }
   }
   // D4 语文：两项等长、避开冲突表；全主题 −1 档取入门单字；单主题只取本主题。
@@ -1233,21 +1234,14 @@ for (const skill of ['math.add','math.sub']) {
 {
   const profile = EggGuardProfile.defaults(), deck = EggGuardDeck.create();
   const draw = answer => deck.draw({skill:'zh.all', level:1, key:'zh/自然/' + answer}, profile);
-  profile.chinese.levels.山 = 1;
-  ok(!draw('山').reverse, '独立答对一次仍看图选字');
-  for (const answer of '山月水火') profile.chinese.levels[answer] = 2;
-  profile.chinese.turn.recent = ['山'];
-  ok(!draw('山').reverse, '刚练过的字不立即反向考');
-  const cards = Array.from('月水火山', answer => {
-    const card = draw(answer);
-    profile.chinese.turn = card.nextTurn;
-    return card;
-  });
-  ok(cards.map(c=>Number(c.reverse)).join('') === '1001', '熟题每三道反向一次');
-  ok(cards[0].prompt.icon === '月' && !cards[0].speech && cards[0].key === 'zh/自然/月' &&
-    cards[0].options.some(o=>o.value==='月'), '看字选图静音，沿用原复习键与答案');
+  profile.chinese.levels.山 = 2;
+  profile.chinese.levels.火 = 1;
+  const cards = Array.from('月水火山', draw);
+  ok(cards.map(c=>Number(c.reverse)).join('') === '0101', '生字和熟字统一交替选字、选图');
+  ok(cards[1].prompt.icon === '水' && !cards[1].speech && cards[1].key === 'zh/自然/水' &&
+    cards[1].options.some(o=>o.value==='水'), '看字选图静音，沿用原复习键与答案');
   const loaded = EggGuardProfile.load({getItem:()=>JSON.stringify(profile)}).profile;
-  ok(loaded.chinese.levels.山 === 2 && loaded.chinese.turn.skip === 2 && !draw('山').reverse,
+  ok(loaded.chinese.levels.山 === 2 && loaded.chinese.turn.firstSkip === 1 && !deck.draw({skill:'zh.all', level:1, key:'zh/自然/山'}, loaded).reverse,
     '刷新保留熟字等级和间隔');
 }
 

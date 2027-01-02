@@ -4639,13 +4639,13 @@ async function testPages() {
           const [item] = draw();
           if (i < 4) check(item.solution.length === 1,'主题先练四个单字');
           const count = progress.get(item.solution) || 0;
-          check(item.symbols.length === (count >= 2 ? 4 : 2) &&
+          check(item.symbols.length === (count >= 2 && !guardZhByAnswer.get(item.solution).contrastId ? 4 : 2) &&
             new Set(item.symbols).size === item.symbols.length &&
             item.symbols.every(w => w.length === item.solution.length) &&
             !guardChineseConflicts.some(pair => pair.includes(item.solution) && pair.every(w => item.symbols.includes(w))) &&
             item.symbols.filter(w => item.judge(w) === 'hit').length === 1, '语文选项等长、分级且答案唯一');
-          if (item.reverse) check(count >= 2 && !item.speech && !item.illustrated &&
-            item.icon === item.solution && item.instruction.endsWith('选图'), '熟字反向题只出文字，不先读答案');
+          if (item.reverse) check(!item.speech && !item.illustrated &&
+            item.icon === item.solution && item.instruction.endsWith('选图'), '反向题只出文字，不先读答案');
           progress.set(item.solution,count+1);
           answers.set(item.reportPrompt,item.solution);
           reviewKeys.add(item.prompt);
@@ -4653,22 +4653,31 @@ async function testPages() {
         }
         check(progress.size === GuardZhData.stats.topics[guardChineseTopics[topic]],'主题内单字和双字词均可抽到');
       }
-      check([...answers.keys()].some(prompt => prompt.startsWith('选图 ')), '熟字穿插看字选图');
+      check([...answers.keys()].some(prompt => prompt.startsWith('选图 ')), '穿插看字选图');
       check(reviewKeys.size === GuardZhData.stats.items,'字词复习标识不能冲突');
       el('decks').children[2].click();
       check(!el('topic') && el('englishOptions').hidden && el('mathOptions').hidden,'语文无需选择主题');
       el('start').click();
-      const answer = answers.get(el('prompt').textContent);
+      // 抽样时某个起步字可能只出过一个方向。按实际题面核对，避免依赖随机样本。
+      const currentWord = () => {
+        const prompt = el('prompt').textContent;
+        const item = guardChinesePool.find(w => w.starter &&
+          (prompt === '选图 '+w.answer || prompt === GuardReviewStore.promptFor(w)));
+        check(item, '新档题面能定位唯一入门字 '+prompt);
+        return item.answer;
+      };
+      const answer = currentWord();
+      const choice = b => b.getAttribute('aria-label') || b.textContent;
       const keys = [...game.querySelectorAll('.op-key')];
       check(keys.length === 2 && el('voice').hidden && el('erase').hidden && el('mathInput').hidden,'识字入门二选一');
-      const wrong = keys.find(b => b.textContent !== answer);
+      const wrong = keys.find(b => choice(b) !== answer);
       wrong.click();
       check(el('feedback').textContent === '再试试','认错可补答');
       await withGuardAudio(async clips => {
         // 虚拟时钟推进时浏览器不一定绘制中间帧，手动送入一次命中后的重绘。
         const request = window.requestAnimationFrame, frames = [];
         window.requestAnimationFrame = callback => frames.push(callback);
-        try { keys.find(b => b.textContent === answer).click(); }
+        try { keys.find(b => choice(b) === answer).click(); }
         finally { window.requestAnimationFrame = request; }
         check(el('score').textContent === '★ 击落 1' && el('cue').textContent.includes(answer),'语文击毁显示图文');
         const example = guardChineseExamples[answer];
@@ -4686,9 +4695,9 @@ async function testPages() {
         check(clips[0].released && !el('keys').inert, '切题停止未结束的中文录音并恢复答题');
       });
       leaveBattle();
-      check(reportAtBottom() && el('reportRows').textContent.includes(wrong.textContent),'语文错题报告保留误选');
+      check(reportAtBottom() && el('reportRows').textContent.includes(choice(wrong)),'语文错题报告保留误选');
       el('start').click();
-      check(answers.get(el('prompt').textContent) !== answer,'语文重开局不能立即重复上局错题');
+      check(currentWord() !== answer,'语文重开局不能立即重复上局错题');
       leaveBattle();
     }
     game.querySelector('[data-focus="meaning"]').click();

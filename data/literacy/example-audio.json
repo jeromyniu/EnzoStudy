@@ -318,5 +318,215 @@
     "spoken": "兔，兔子。",
     "ms": 1872,
     "sha256": "e2a063cf532b97c133129826b7a53d6880926b54aac050bab8b4b8f6f2d0b80e"
+  },
+  "zh000189": {
+    "spoken": "人，人们。",
+    "ms": 1872,
+    "sha256": "ec7f24e7e9098419abfb697e5ebbcc95f377f266b94c35ffdf35c937d97bc042"
+  },
+  "zh000190": {
+    "spoken": "一，一天。",
+    "ms": 1872,
+    "sha256": "525758cf9201b2c1a6b7ff15b51121ea949473a0326a6ef4f3c484eef1794c75"
+  },
+  "zh000191": {
+    "spoken": "二，二月。",
+    "ms": 1872,
+    "sha256": "55e98f6a76176d773e3cff0ab7ad893699edb7bc4e83f2b9f995a6b2af821cb2"
+  },
+  "zh000192": {
+    "spoken": "三，三月。",
+    "ms": 1872,
+    "sha256": "e0bb5e7f1638ee5538b0b3c5815956e445bb11b8a62055177413fad093326b77"
+  },
+  "zh000193": {
+    "spoken": "四，四季。",
+    "ms": 1920,
+    "sha256": "a9e9d8b9e2e0bcd7afcd843d1a30e8de4061d8d3340705a55e4b8f60988a7365"
+  },
+  "zh000194": {
+    "spoken": "五，五月。",
+    "ms": 1872,
+    "sha256": "02d7168c0e071adfcd5b8422b14ee11f70cb4b34369acb98d5c0dfae42a804ef"
+  },
+  "zh000195": {
+    "spoken": "上，上面。",
+    "ms": 1872,
+    "sha256": "5e5de0ec49f684f80ec143d868f75e31209c1c3852d014ddea1923a191900cf2"
+  },
+  "zh000196": {
+    "spoken": "下，下面。",
+    "ms": 1872,
+    "sha256": "bec83b533dde072ea401e9ffa1b5eef6771d4fd8a7a71d6f7e8e6fa82849b99e"
+  },
+  "zh000197": {
+    "spoken": "六，六月。",
+    "ms": 1872,
+    "sha256": "cb9fdbd6e16b727d6154a79f6710df020d589cf6e4dcf7d2df6be10fc30bd3a8"
+  },
+  "zh000198": {
+    "spoken": "七，七月。",
+    "ms": 1872,
+    "sha256": "dc6fb11ba3f47c36fb2e00ed13ceb4bc2ced7958052656f2ce31f655d1b48618"
+  },
+  "zh000199": {
+    "spoken": "八，八月。",
+    "ms": 1872,
+    "sha256": "95df64a60d8f41263ac23a0c06de573faef9453fa417772ce5565b4a380c36a7"
+  },
+  "zh000200": {
+    "spoken": "九，九月。",
+    "ms": 1872,
+    "sha256": "882d4cb42e2988d4b93104cb4d5791798a32f6f916882dc9b1f53496ac919c37"
+  },
+  "zh000201": {
+    "spoken": "十，十月。",
+    "ms": 1896,
+    "sha256": "11308ac57621e9fb334a16ba80c594c5587444adb804b83cb89ec4937f4a6386"
+  },
+  "zh000202": {
+    "spoken": "桌，桌子。",
+    "ms": 1872,
+    "sha256": "8e43e18e3567cf3c29d55e7a5c83f67bd82fa53d4c15a4ba6c725af1ae4cf288"
+  },
+  "zh000203": {
+    "spoken": "纸，白纸。",
+    "ms": 1872,
+    "sha256": "a7910a244473f6b78043871fa2c4d059486742cfd0ddc7311ee55ff788892b00"
+  },
+  "zh000204": {
+    "spoken": "鸦，乌鸦。",
+    "ms": 1872,
+    "sha256": "ec72960280ada041f18c5be465c9ce90d586e016905181f959ec1e67728569d7"
+  },
+  "zh000205": {
+    "spoken": "莲，莲花。",
+    "ms": 1872,
+    "sha256": "d09d9690b82672c113df289c691e291e624f654924c62b7d717ce7422f019fde"
+  },
+  "zh000206": {
+    "spoken": "鸡，公鸡。",
+    "ms": 1872,
+    "sha256": "d4e04271a38b1d18738899ccdd44524ab5b5067c1502a8e9cb8cd468c6d8b370"
+  },
+  "zh000207": {
+    "spoken": "蛙，青蛙。",
+    "ms": 1872,
+    "sha256": "84e4af0d8c75ecfcc7f004c703d9c226cdab62b13b67813055279842d09ad546"
+  },
+  "zh000208": {
+    "spoken": "心，爱心。",
+    "ms": 1872,
+    "sha256": "75587a386dc8c5197c815d75fc114a2398757c2a3001e42303066a4e968f4ca6"
+  },
+  "zh000209": {
+    "spoken": "旗，红旗。",
+    "ms": 1872,
+    "sha256": "81956139fcca2d3ca381d98a86f18c657b8fceaef422361f2b2071b77508c3ea"
+  },
+  "zh000210": {
+    "spoken": "头，头发。",
+    "ms": 1872,
+    "sha256": "9734bc73c899f428d022a980e7f4e3ac253e43b7501d9bfecc1fb5ff532ba2ad"
+  },
+  "zh000211": {
+    "spoken": "左，左边。",
+    "ms": 1872,
+    "sha256": "e9a1336fd793bab980ccad20255595ec4a1d0e97ff61731ad71be133ec5f2ca5"
+  },
+  "zh000212": {
+    "spoken": "右，右边。",
+    "ms": 1872,
+    "sha256": "57a2a99034b28a1a17566327adbc5468b47c10acbd846eb03b0aca23ea7ddf02"
+  },
+  "zh000213": {
+    "spoken": "尾，尾巴。",
+    "ms": 1872,
+    "sha256": "758919bf448e00c2303817dd7df10db21a3d4517fb08875043df09c8cdec233d"
+  },
+  "zh000214": {
+    "spoken": "爪，虎爪。",
+    "ms": 1872,
+    "sha256": "01bace9f1dd00604afece795e66470456baeaf27014ba16e0834493663b0d229"
+  },
+  "zh000225": {
+    "spoken": "站，站立。",
+    "ms": 1872,
+    "sha256": "3caf304397a1b49bf3e2f32c33ccc54c33b4f62508e533bb2e824637ebfbfa36"
+  },
+  "zh000226": {
+    "spoken": "坐，坐下。",
+    "ms": 1872,
+    "sha256": "f44c373305f87e8e1281a6d3348b523114d4a840cf69a65251f254c357c7857b"
+  },
+  "zh000227": {
+    "spoken": "大，大球。",
+    "ms": 1872,
+    "sha256": "b35679591377074a19255a52fd436b608621c8b3fac24ff82ca9d5bf03a01958"
+  },
+  "zh000228": {
+    "spoken": "小，小球。",
+    "ms": 1872,
+    "sha256": "a0db84aa6ffab5946197c9f55b4180bd89753dac9c1cbf1518406bc8bafc08ef"
+  },
+  "zh000229": {
+    "spoken": "开，开门。",
+    "ms": 1872,
+    "sha256": "e346b2f963278f12f05b3ff81255814df1b844cd46799d059f5143e4d83ff854"
+  },
+  "zh000230": {
+    "spoken": "关，关门。",
+    "ms": 1872,
+    "sha256": "c9f251ca501e084f3340aa539ee586d4f52c06d4c8a3e75403ebcb9e8a591d5f"
+  },
+  "zh000231": {
+    "spoken": "内，室内。",
+    "ms": 1872,
+    "sha256": "66ef4eb6a6586625a4f1d6fe536f5d65f1448bffc072ef9d900d6a0350e85f4a"
+  },
+  "zh000232": {
+    "spoken": "外，外面。",
+    "ms": 1872,
+    "sha256": "4aaa1f89ee25f5007552936f16632d7785f4b82217c5d5898e7f5fa3dcc094d7"
+  },
+  "zh000233": {
+    "spoken": "多，很多。",
+    "ms": 1872,
+    "sha256": "30dd216ccfdfec4cdbf4013cba455c277f2226355779c0a3fe839cdf0a23c84d"
+  },
+  "zh000234": {
+    "spoken": "少，少量。",
+    "ms": 1872,
+    "sha256": "a387eb068ab83a88b474598a7618a90c03de82763a25eee2147a16d5c5cb8aee"
+  },
+  "zh000235": {
+    "spoken": "长，长短。",
+    "ms": 1872,
+    "sha256": "f394bd5b37e95600d120ed8732baecc7818ad74368313e2ed89d7a58f1f50736"
+  },
+  "zh000236": {
+    "spoken": "短，短线。",
+    "ms": 1872,
+    "sha256": "783c8aade0322f8048401647b15064187c4cb0fc6957fae8a91e9234c362e706"
+  },
+  "zh000237": {
+    "spoken": "进，进去。",
+    "ms": 1872,
+    "sha256": "82671f965d2d2ac4cd8bbd3d14166c595c1615f8acf9ce114e6c4d686eea0805"
+  },
+  "zh000238": {
+    "spoken": "出，出来。",
+    "ms": 1872,
+    "sha256": "59e5b73265efad687febda969f41049943bd9297761597a18ae22943018d23d1"
+  },
+  "zh000239": {
+    "spoken": "读，读书。",
+    "ms": 1872,
+    "sha256": "6b6ef7af7af3ffce62a1da61d544c8c14c11551a24038f7f9fa0982a31c5f415"
+  },
+  "zh000240": {
+    "spoken": "写，写字。",
+    "ms": 1872,
+    "sha256": "6eeb3e2dcefb9a29a9872fc8604a3b86bece528733ae59778dffa01f8d586fd3"
   }
 }

@@ -66,7 +66,19 @@ def compile_bank(db, legacy, audio, root=ROOT, verify_audio=True, prepare=False)
             if a < b and set(x['pictures']).intersection(y['pictures']):
                 conflicts.add((a,b))
     for a,x in items.items():
-        require(any(y['topicId']==x['topicId'] and y['kind']==x['kind'] and a!=b and
+        if 'choiceGroup' in x:
+            group = x['choiceGroup']
+            require(isinstance(group,str) and group.strip() and 'contrastId' not in x,
+                    f'同类选项组无效 {a}')
+        if 'contrastId' in x:
+            b = x['contrastId']
+            y = items.get(b) if isinstance(b, str) else None
+            require(y and a != b and y.get('contrastId') == a and
+                    x['kind'] == y['kind'] == 'character' and x['topicId'] == y['topicId'] and
+                    tuple(sorted((a,b))) not in conflicts, f'对比字配对无效 {a} {b}')
+            continue
+        require(any('contrastId' not in y and y.get('choiceGroup') == x.get('choiceGroup') and
+                    y['topicId']==x['topicId'] and y['kind']==x['kind'] and a!=b and
                     tuple(sorted((a,b))) not in conflicts for b,y in items.items()),
                 f'不足两个无歧义选项 {a} {x["text"]}')
     counts = {tid:sum(r['topicId']==tid for r in items.values()) for tid in topics}

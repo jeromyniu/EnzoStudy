@@ -2,7 +2,7 @@
 const LiteracyPolicy = (() => {
   const base = {
     challengeAt:4, demoteErrors:3, challengePass:2, challengeGap:2,
-    reviewEvery:3, reverseEvery:3
+    reviewEvery:3, reverseEvery:2
   };
   const limits = {challengeAt:5, demoteErrors:5, challengePass:3, challengeGap:20, reviewEvery:100, reverseEvery:100};
   const definitions = {default:base,reviewFocus:{extends:'default',reviewEvery:2}};

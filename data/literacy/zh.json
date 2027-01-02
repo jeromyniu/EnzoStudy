@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 2,
+  "revision": 6,
   "subject": "zh",
   "topics": [
     {
@@ -1792,6 +1792,838 @@
       "pictures": [
         "emoji:🪥"
       ]
+    },
+    {
+      "id": "zh000165",
+      "text": "小桥",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "svg:小桥"
+      ]
+    },
+    {
+      "id": "zh000166",
+      "text": "小鸟",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐦"
+      ]
+    },
+    {
+      "id": "zh000167",
+      "text": "花朵",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🌷"
+      ]
+    },
+    {
+      "id": "zh000168",
+      "text": "鸭子",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🦆"
+      ]
+    },
+    {
+      "id": "zh000169",
+      "text": "小鸡",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐥"
+      ]
+    },
+    {
+      "id": "zh000170",
+      "text": "报纸",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:📰"
+      ]
+    },
+    {
+      "id": "zh000171",
+      "text": "花生",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🥜"
+      ]
+    },
+    {
+      "id": "zh000172",
+      "text": "大脑",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🧠"
+      ]
+    },
+    {
+      "id": "zh000173",
+      "text": "孔雀",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🦚"
+      ]
+    },
+    {
+      "id": "zh000174",
+      "text": "南瓜",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "svg:南瓜"
+      ]
+    },
+    {
+      "id": "zh000175",
+      "text": "排球",
+      "kind": "word",
+      "topicId": "t011",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🏐"
+      ]
+    },
+    {
+      "id": "zh000176",
+      "text": "电视",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:📺"
+      ]
+    },
+    {
+      "id": "zh000177",
+      "text": "手机",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:📱"
+      ]
+    },
+    {
+      "id": "zh000178",
+      "text": "上衣",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:👕"
+      ]
+    },
+    {
+      "id": "zh000179",
+      "text": "裤子",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:👖"
+      ]
+    },
+    {
+      "id": "zh000180",
+      "text": "蜘蛛",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🕷️"
+      ]
+    },
+    {
+      "id": "zh000181",
+      "text": "贝壳",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🐚"
+      ]
+    },
+    {
+      "id": "zh000182",
+      "text": "冰棍",
+      "kind": "word",
+      "topicId": "t009",
+      "difficulty": 3,
+      "pictures": [
+        "svg:冰棍"
+      ]
+    },
+    {
+      "id": "zh000183",
+      "text": "香皂",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 3,
+      "pictures": [
+        "emoji:🧼"
+      ]
+    },
+    {
+      "id": "zh000184",
+      "text": "虫子",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🐛"
+      ]
+    },
+    {
+      "id": "zh000185",
+      "text": "双手",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:👐"
+      ]
+    },
+    {
+      "id": "zh000186",
+      "text": "鸭梨",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "svg:鸭梨"
+      ]
+    },
+    {
+      "id": "zh000187",
+      "text": "树叶",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "svg:树叶"
+      ]
+    },
+    {
+      "id": "zh000188",
+      "text": "马路",
+      "kind": "word",
+      "topicId": "t012",
+      "difficulty": 2,
+      "pictures": [
+        "svg:马路"
+      ]
+    },
+    {
+      "id": "zh000189",
+      "text": "人",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:🧍"
+      ],
+      "example": "人们"
+    },
+    {
+      "id": "zh000190",
+      "text": "一",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:一"
+      ],
+      "example": "一天",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000191",
+      "text": "二",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:二"
+      ],
+      "example": "二月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000192",
+      "text": "三",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:三"
+      ],
+      "example": "三月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000193",
+      "text": "四",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:四"
+      ],
+      "example": "四季",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000194",
+      "text": "五",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:五"
+      ],
+      "example": "五月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000195",
+      "text": "上",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 0,
+      "pictures": [
+        "svg:上"
+      ],
+      "example": "上面",
+      "choiceGroup": "direction"
+    },
+    {
+      "id": "zh000196",
+      "text": "下",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 0,
+      "pictures": [
+        "svg:下"
+      ],
+      "example": "下面",
+      "choiceGroup": "direction"
+    },
+    {
+      "id": "zh000197",
+      "text": "六",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:六"
+      ],
+      "example": "六月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000198",
+      "text": "七",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:七"
+      ],
+      "example": "七月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000199",
+      "text": "八",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:八"
+      ],
+      "example": "八月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000200",
+      "text": "九",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:九"
+      ],
+      "example": "九月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000201",
+      "text": "十",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 0,
+      "pictures": [
+        "svg:十"
+      ],
+      "example": "十月",
+      "choiceGroup": "quantity"
+    },
+    {
+      "id": "zh000202",
+      "text": "桌",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "svg:桌"
+      ],
+      "example": "桌子"
+    },
+    {
+      "id": "zh000203",
+      "text": "纸",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:📄"
+      ],
+      "example": "白纸"
+    },
+    {
+      "id": "zh000204",
+      "text": "鸦",
+      "kind": "character",
+      "topicId": "t006",
+      "difficulty": 1,
+      "pictures": [
+        "svg:鸦"
+      ],
+      "example": "乌鸦"
+    },
+    {
+      "id": "zh000205",
+      "text": "莲",
+      "kind": "character",
+      "topicId": "t004",
+      "difficulty": 1,
+      "pictures": [
+        "svg:莲"
+      ],
+      "example": "莲花"
+    },
+    {
+      "id": "zh000206",
+      "text": "鸡",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐓"
+      ],
+      "example": "公鸡"
+    },
+    {
+      "id": "zh000207",
+      "text": "蛙",
+      "kind": "character",
+      "topicId": "t007",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐸"
+      ],
+      "example": "青蛙"
+    },
+    {
+      "id": "zh000208",
+      "text": "心",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 0,
+      "pictures": [
+        "emoji:❤️"
+      ],
+      "example": "爱心"
+    },
+    {
+      "id": "zh000209",
+      "text": "旗",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🚩"
+      ],
+      "example": "红旗"
+    },
+    {
+      "id": "zh000210",
+      "text": "头",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 0,
+      "pictures": [
+        "svg:头"
+      ],
+      "example": "头发"
+    },
+    {
+      "id": "zh000211",
+      "text": "左",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:左"
+      ],
+      "example": "左边",
+      "choiceGroup": "direction"
+    },
+    {
+      "id": "zh000212",
+      "text": "右",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:右"
+      ],
+      "example": "右边",
+      "choiceGroup": "direction"
+    },
+    {
+      "id": "zh000213",
+      "text": "尾",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "svg:尾"
+      ],
+      "example": "尾巴"
+    },
+    {
+      "id": "zh000214",
+      "text": "爪",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "svg:爪"
+      ],
+      "example": "虎爪"
+    },
+    {
+      "id": "zh000215",
+      "text": "桌子",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "svg:桌子"
+      ]
+    },
+    {
+      "id": "zh000216",
+      "text": "尾巴",
+      "kind": "word",
+      "topicId": "t005",
+      "difficulty": 2,
+      "pictures": [
+        "svg:尾巴"
+      ]
+    },
+    {
+      "id": "zh000217",
+      "text": "荷花",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 2,
+      "pictures": [
+        "svg:荷花"
+      ]
+    },
+    {
+      "id": "zh000218",
+      "text": "翅膀",
+      "kind": "word",
+      "topicId": "t007",
+      "difficulty": 3,
+      "pictures": [
+        "svg:翅膀"
+      ]
+    },
+    {
+      "id": "zh000219",
+      "text": "水果",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 2,
+      "pictures": [
+        "svg:水果"
+      ]
+    },
+    {
+      "id": "zh000220",
+      "text": "萝卜",
+      "kind": "word",
+      "topicId": "t008",
+      "difficulty": 3,
+      "pictures": [
+        "svg:萝卜"
+      ]
+    },
+    {
+      "id": "zh000221",
+      "text": "竹叶",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "svg:竹叶"
+      ]
+    },
+    {
+      "id": "zh000222",
+      "text": "荷叶",
+      "kind": "word",
+      "topicId": "t004",
+      "difficulty": 3,
+      "pictures": [
+        "svg:荷叶"
+      ]
+    },
+    {
+      "id": "zh000223",
+      "text": "瓶子",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "svg:瓶子"
+      ]
+    },
+    {
+      "id": "zh000224",
+      "text": "石子",
+      "kind": "word",
+      "topicId": "t001",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🪨"
+      ]
+    },
+    {
+      "id": "zh000225",
+      "text": "站",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 1,
+      "pictures": [
+        "svg:站"
+      ],
+      "example": "站立",
+      "contrastId": "zh000226"
+    },
+    {
+      "id": "zh000226",
+      "text": "坐",
+      "kind": "character",
+      "topicId": "t011",
+      "difficulty": 1,
+      "pictures": [
+        "svg:坐"
+      ],
+      "example": "坐下",
+      "contrastId": "zh000225"
+    },
+    {
+      "id": "zh000227",
+      "text": "大",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "svg:大"
+      ],
+      "example": "大球",
+      "contrastId": "zh000228"
+    },
+    {
+      "id": "zh000228",
+      "text": "小",
+      "kind": "character",
+      "topicId": "t001",
+      "difficulty": 1,
+      "pictures": [
+        "svg:小"
+      ],
+      "example": "小球",
+      "contrastId": "zh000227"
+    },
+    {
+      "id": "zh000229",
+      "text": "开",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:开"
+      ],
+      "example": "开门",
+      "contrastId": "zh000230"
+    },
+    {
+      "id": "zh000230",
+      "text": "关",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:关"
+      ],
+      "example": "关门",
+      "contrastId": "zh000229"
+    },
+    {
+      "id": "zh000231",
+      "text": "内",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:内"
+      ],
+      "example": "室内",
+      "contrastId": "zh000232"
+    },
+    {
+      "id": "zh000232",
+      "text": "外",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:外"
+      ],
+      "example": "外面",
+      "contrastId": "zh000231"
+    },
+    {
+      "id": "zh000233",
+      "text": "多",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 1,
+      "pictures": [
+        "svg:多"
+      ],
+      "example": "很多",
+      "contrastId": "zh000234"
+    },
+    {
+      "id": "zh000234",
+      "text": "少",
+      "kind": "character",
+      "topicId": "t008",
+      "difficulty": 1,
+      "pictures": [
+        "svg:少"
+      ],
+      "example": "少量",
+      "contrastId": "zh000233"
+    },
+    {
+      "id": "zh000235",
+      "text": "长",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "svg:长"
+      ],
+      "example": "长短",
+      "contrastId": "zh000236"
+    },
+    {
+      "id": "zh000236",
+      "text": "短",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "svg:短"
+      ],
+      "example": "短线",
+      "contrastId": "zh000235"
+    },
+    {
+      "id": "zh000237",
+      "text": "进",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:进"
+      ],
+      "example": "进去",
+      "contrastId": "zh000238"
+    },
+    {
+      "id": "zh000238",
+      "text": "出",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:出"
+      ],
+      "example": "出来",
+      "contrastId": "zh000237"
+    },
+    {
+      "id": "zh000239",
+      "text": "读",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "svg:读"
+      ],
+      "example": "读书",
+      "contrastId": "zh000240"
+    },
+    {
+      "id": "zh000240",
+      "text": "写",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "svg:写"
+      ],
+      "example": "写字",
+      "contrastId": "zh000239"
     }
   ],
   "conflicts": [
@@ -1838,6 +2670,254 @@
     [
       "zh000049",
       "zh000157"
+    ],
+    [
+      "zh000158",
+      "zh000165"
+    ],
+    [
+      "zh000166",
+      "zh000161"
+    ],
+    [
+      "zh000166",
+      "zh000173"
+    ],
+    [
+      "zh000166",
+      "zh000169"
+    ],
+    [
+      "zh000166",
+      "zh000067"
+    ],
+    [
+      "zh000167",
+      "zh000054"
+    ],
+    [
+      "zh000169",
+      "zh000070"
+    ],
+    [
+      "zh000169",
+      "zh000168"
+    ],
+    [
+      "zh000184",
+      "zh000090"
+    ],
+    [
+      "zh000184",
+      "zh000093"
+    ],
+    [
+      "zh000184",
+      "zh000094"
+    ],
+    [
+      "zh000184",
+      "zh000095"
+    ],
+    [
+      "zh000184",
+      "zh000091"
+    ],
+    [
+      "zh000184",
+      "zh000180"
+    ],
+    [
+      "zh000185",
+      "zh000039"
+    ],
+    [
+      "zh000188",
+      "zh000149"
+    ],
+    [
+      "zh000188",
+      "zh000152"
+    ],
+    [
+      "zh000175",
+      "zh000137"
+    ],
+    [
+      "zh000175",
+      "zh000139"
+    ],
+    [
+      "zh000175",
+      "zh000141"
+    ],
+    [
+      "zh000187",
+      "zh000052"
+    ],
+    [
+      "zh000188",
+      "zh000147"
+    ],
+    [
+      "zh000186",
+      "zh000104"
+    ],
+    [
+      "zh000187",
+      "zh000053"
+    ],
+    [
+      "zh000187",
+      "zh000043"
+    ],
+    [
+      "zh000186",
+      "zh000098"
+    ],
+    [
+      "zh000202",
+      "zh000215"
+    ],
+    [
+      "zh000213",
+      "zh000216"
+    ],
+    [
+      "zh000204",
+      "zh000161"
+    ],
+    [
+      "zh000204",
+      "zh000084"
+    ],
+    [
+      "zh000204",
+      "zh000063"
+    ],
+    [
+      "zh000206",
+      "zh000084"
+    ],
+    [
+      "zh000206",
+      "zh000063"
+    ],
+    [
+      "zh000207",
+      "zh000089"
+    ],
+    [
+      "zh000205",
+      "zh000044"
+    ],
+    [
+      "zh000205",
+      "zh000217"
+    ],
+    [
+      "zh000189",
+      "zh000210"
+    ],
+    [
+      "zh000189",
+      "zh000136"
+    ],
+    [
+      "zh000189",
+      "zh000135"
+    ],
+    [
+      "zh000210",
+      "zh000029"
+    ],
+    [
+      "zh000210",
+      "zh000031"
+    ],
+    [
+      "zh000210",
+      "zh000157"
+    ],
+    [
+      "zh000214",
+      "zh000030"
+    ],
+    [
+      "zh000214",
+      "zh000032"
+    ],
+    [
+      "zh000214",
+      "zh000033"
+    ],
+    [
+      "zh000217",
+      "zh000167"
+    ],
+    [
+      "zh000217",
+      "zh000222"
+    ],
+    [
+      "zh000219",
+      "zh000103"
+    ],
+    [
+      "zh000219",
+      "zh000100"
+    ],
+    [
+      "zh000219",
+      "zh000102"
+    ],
+    [
+      "zh000219",
+      "zh000104"
+    ],
+    [
+      "zh000219",
+      "zh000186"
+    ],
+    [
+      "zh000219",
+      "zh000105"
+    ],
+    [
+      "zh000219",
+      "zh000106"
+    ],
+    [
+      "zh000219",
+      "zh000107"
+    ],
+    [
+      "zh000220",
+      "zh000057"
+    ],
+    [
+      "zh000221",
+      "zh000187"
+    ],
+    [
+      "zh000221",
+      "zh000050"
+    ],
+    [
+      "zh000221",
+      "zh000222"
+    ],
+    [
+      "zh000222",
+      "zh000187"
+    ],
+    [
+      "zh000007",
+      "zh000201"
+    ],
+    [
+      "zh000224",
+      "zh000009"
     ]
   ]
 }

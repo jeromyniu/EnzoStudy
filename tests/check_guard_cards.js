@@ -40,8 +40,9 @@ for(const word of pool.filter(w=>w.extra)){
     const [card]=decks[2].create({topic:word.topic,win,review})();
     assert.equal(card.solution,word.answer);
     assert.equal(card.symbols.length,levels[word.answer]===2 ? 4 : 2);
-    assert.equal(card.illustrated,word.answer==='田'||levels[word.answer]===2);
-    assert.ok(!card.reportPrompt.includes(word.answer));
+    assert.equal(card.illustrated,!card.reverse && (word.answer==='田'||levels[word.answer]===2));
+    if (card.reverse) assert.equal(card.reportPrompt,'选图 '+word.answer);
+    else assert.ok(!card.reportPrompt.includes(word.answer));
     card.settle(clean);
   }
 }

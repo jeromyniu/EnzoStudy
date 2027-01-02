@@ -1,4 +1,4 @@
-// 在一次性浏览器配置中固定学习目标与熟练度。两端仍通过真实按钮提交并写入进度。
+// 在一次性浏览器配置中固定学习目标为未掌握，单独控制待测目标的方向。两端仍通过真实按钮提交并写入进度。
 window.addEventListener('load', async () => {
   const check = (ok, message) => { if (!ok) throw Error(message); };
   try {
@@ -14,8 +14,8 @@ window.addEventListener('load', async () => {
     let target, reverse, card;
     GuardLiteracy.open = options => {
       const {engine, profile} = options;
-      profile.chinese.levels[target.answer] = reverse ? 2 : 0;
-      profile.chinese.turn = guardPictureState();
+      profile.chinese.levels[target.answer] = 0;
+      profile.chinese.turn.byId[target.id] = reverse ? 0 : 1;
       const session = open({...options, engine: {...engine, plan(p, skill) {
         const task = engine.plan(p, skill);
         return {...task, level:target.stage, key:PracticeBank.chineseKey(target.topic,target.answer)};
@@ -24,12 +24,26 @@ window.addEventListener('load', async () => {
       session.next = () => (card = next());
       return session;
     };
+    const contrasts = ['站坐','大小','开关','内外','多少','长短','进出','读写'];
+    const targets = [
+      ...contrasts.join(''),
+      '目','桥','刀','兔','乌鸦','积木','橡皮','牙刷',
+      '小桥','小鸟','花朵','鸭子','小鸡','报纸','花生','大脑',
+      '孔雀','南瓜','排球','电视','手机','上衣','裤子','蜘蛛',
+      '贝壳','冰棍','香皂','虫子','双手','鸭梨','树叶','马路',
+      '人','一','二','三','四','五',
+      '上','下','六','七','八','九',
+      '十','桌','纸','鸦','莲','鸡',
+      '蛙','心','旗','头','左','右',
+      '尾','爪','桌子','尾巴','荷花','翅膀',
+      '水果','萝卜','竹叶','荷叶','瓶子','石子',
+    ];
     for (const id of ['starGuard','eggGuard']) {
       const star = id === 'starGuard';
       if (!star) await openItem(findItem(id));
       const root = mounted.get(id).host.shadowRoot;
       const get = key => root.getElementById(key);
-      for (const word of ['目','桥','刀','兔','乌鸦','积木','橡皮','牙刷']) {
+      for (const word of targets) {
         target = guardZhByAnswer.get(word);
         for (reverse of [false,true]) {
           const label = id + ' ' + word + (reverse ? ' 选图' : ' 选字词');
@@ -40,7 +54,19 @@ window.addEventListener('load', async () => {
           check(card.answer === word && card.reverse === reverse && !card.speech, label+' 方向');
           const buttons = [...root.querySelectorAll(star?'.op-key':'.egg-option')];
           const correct = buttons.filter(b => (b.getAttribute('aria-label')||b.textContent).trim()===word);
-          check(correct.length === 1 && buttons.length === (star && reverse ? 4 : 2),label+' 选项');
+          check(correct.length === 1 && buttons.length === 2,label+' 选项');
+          const pair = contrasts.find(group => word.length === 1 && group.includes(word));
+          if (pair) {
+            const labels = buttons.map(b => b.getAttribute('aria-label') || b.textContent);
+            check([...pair].every(w => labels.includes(w)),label+' 对比项');
+            if (reverse) check(buttons.every(b=>b.querySelector('svg')) &&
+              buttons[0].innerHTML !== buttons[1].innerHTML,label+' 两张不同的图');
+          }
+          for (const group of ['一二三四五六七八九十','上下左右']) {
+            if (word.length === 1 && group.includes(word)) {
+              check(card.options.every(o=>group.includes(o.value)), label+' 数量或方位同类对比');
+            }
+          }
           const prompt = star ? get('space') : get('prompt');
           const art = reverse ? correct[0] : prompt;
           const svg = art.querySelector(star && !reverse ? '#characterPicture svg' : 'svg');
@@ -51,11 +77,11 @@ window.addEventListener('load', async () => {
           const before = plays.length;
           correct[0].click();
           const path = VoiceAssets.path({text:word, clip:word.length === 1 ? 'chineseExample' : undefined});
-          check(plays.slice(before).some(url => url.endsWith('/'+path)),label+' 答后录音');
+          check(plays.slice(before).filter(url => url.endsWith('/'+path)).length === 1,label+' 答对后朗读题干字词一次');
 
           const records = JSON.parse(localStorage.getItem(GuardProgress.snapshot)).records;
           const levels = star ? records.star : records.egg.chinese.levels;
-          check(levels[target.id] === (reverse ? 2 : 1),label+' 独立答对存档');
+          check(levels[target.id] === 1,label+' 独立答对存档');
           get('pause').click();
           get(star?'restart':'abortBtn').click();
         }

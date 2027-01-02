@@ -118,7 +118,7 @@ const guardDecks = (() => {
   return [
     {name: '数学', description: '从 10 以内开始，逐步挑战进退位和两位数', math: true, create: math},
     {name: '英语练习', description: '选择英语题型，答对击毁飞碟', englishOptions, create:english},
-    {name:'语文', description:'看图选字词，熟悉后看字词选图', topics:Object.keys(guardChineseTopics), create:settings=>guardChinesePractice({...settings,scenario:'topic'})},
+    {name:'语文', description:'看图选字词、看字词选图，交替练习', topics:Object.keys(guardChineseTopics), create:settings=>guardChinesePractice({...settings,scenario:'topic'})},
     {name:'混合', description:'数学、单词含义、单词拼写、看图识字词随机轮换', math:true, create:mixed}
   ];
 })();

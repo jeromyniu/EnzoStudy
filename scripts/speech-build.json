@@ -2,9 +2,9 @@
   "scope": "full",
   "sources": {
     "shared/generated/en-words.js": "6bebb9d70bfb6d7e1fa59b2409007a0a95896a3988ae1f8238e77763e0e92bfe",
-    "shared/generated/zh-bank.js": "a2087e9a8ea01904dc7720f64755ad5a286461dbbfcf66ab65752d201ae0ea1d",
-    "scripts/expected-speech.csv": "4046213b0debea8f990931c13c969335e31aaafb158d7d13accdc8338a89c954",
-    "readingRules": "eea63de6fde5123bff45f105afca8a4ade2aff4a4a48a0d37f46c926878695f6"
+    "shared/generated/zh-bank.js": "5aa5b45cad4bd869ad13ae749d46919c0c37150f797a7eacf761fb01052c06a7",
+    "scripts/expected-speech.csv": "f9965a9f6a3e41891ccd4d7671f945a9f1c4bff4a502fe54580738964fdcaf4d",
+    "readingRules": "3f9d3b153556a7a11608f4a3808ca001cb7826e591379169e55d431e2e3e6406"
   },
   "entries": {
     "en-US:cat": {
@@ -10913,6 +10913,1374 @@
       "tailMs": 156,
       "sourceKey": "a942c37326b8e8ddb9f2cee189b47182c70c3083a8c1900467714cc8a518fbeb",
       "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:小桥": {
+      "text": "小桥",
+      "spoken": "小桥",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c0f-6865.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5760,
+      "sha256": "28a910aa21049df0d1a325833f81e2765dabaf04f9c1bf4c6eff2b8c0348405c",
+      "sourceSha256": "e884ba5f7dc3f5abfc2d9effea0ea890c0cfc32f773d595e80b92f23aada4c97",
+      "tailMs": 156,
+      "sourceKey": "7382755798df3ccf6fd56ffe738e56b4ba8ac955c9767ce398079b3d85253431",
+      "ms": 960,
+      "rate": 0.9
+    },
+    "zh-CN:小鸟": {
+      "text": "小鸟",
+      "spoken": "小鸟",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c0f-9e1f.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "c8fe99b880bcd552d70f6dfdd034d8a0a1e33084d4a8993eb92eb943681eef8e",
+      "sourceSha256": "34d715e8c3525b2a9b7b1fa1d4658f61f10535c09fc6c11a392e52b56d295169",
+      "tailMs": 156,
+      "sourceKey": "cf261ad607b629c6034b10d00a7f1466304ece6bcd2b252e4f5e23453d71812e",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:花朵": {
+      "text": "花朵",
+      "spoken": "花朵",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/82b1-6735.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5328,
+      "sha256": "e6058ad6cfc17064d63d23476ebebb35d58e7a081fcf09b4531e11119885ffee",
+      "sourceSha256": "a4e16460a799c0896bf2d155e3dec0b052f93e0089811feb9127684906e2abdc",
+      "tailMs": 156,
+      "sourceKey": "1fecde2f932bf62faf1c40abd7edd945186207eacfbd8e75a75e9f388551a7c2",
+      "ms": 888,
+      "rate": 0.9
+    },
+    "zh-CN:鸭子": {
+      "text": "鸭子",
+      "spoken": "鸭子",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9e2d-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5328,
+      "sha256": "7ba9ebda60eff812b5b791da5fb08995521b05bc129e49eff4bf81f6cc9fdede",
+      "sourceSha256": "6e42ea6619b9b99ba55e49c0121f78ac326ee917b2ab23c535e3aa0a5ec941ac",
+      "tailMs": 156,
+      "sourceKey": "b06cc625fee7f851c4d73b025d30a6a4f47092c5ffe3e8fac6abe541d271e0ee",
+      "ms": 888,
+      "rate": 0.9
+    },
+    "zh-CN:小鸡": {
+      "text": "小鸡",
+      "spoken": "小鸡",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c0f-9e21.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "717243415144b62a4f033a75f3395a860f8869cc7c63ff6b6ffc06e84b05607a",
+      "sourceSha256": "312a2b4132de96f170704334bd571a51d0d164f693c721d2f72f0c6c724f893d",
+      "tailMs": 156,
+      "sourceKey": "93ff3c1cd06befc5ec92eded181361a56d62bd2324214683383a53d26e8fc273",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:报纸": {
+      "text": "报纸",
+      "spoken": "报纸",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/62a5-7eb8.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5328,
+      "sha256": "d739b0d09684dd3a8d5d40427fd2a14eb2bc442c623b510a7217ada61f3a7cd4",
+      "sourceSha256": "8a05a81ea670377877d10f30afe55d0a70b7544aaf108645dc02c48db34057bb",
+      "tailMs": 156,
+      "sourceKey": "c600d3d9bf0c9a28badea0699b128c60e89ffb4bb93227179624cb9c79a69b15",
+      "ms": 888,
+      "rate": 0.9
+    },
+    "zh-CN:花生": {
+      "text": "花生",
+      "spoken": "花生",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/82b1-751f.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5472,
+      "sha256": "07959587541d495919788ecf6285c0b0c30543df7dbb5c3465bbc8d11f2fa0e6",
+      "sourceSha256": "d98925f99e68b8c294310522da7fe86194be898c0c22d577735126db2b460a95",
+      "tailMs": 156,
+      "sourceKey": "f1fddfb9920f56a3f2a420c634c9f2b9d9f14dea6bb9b71fab32cb6d4c53d8fd",
+      "ms": 912,
+      "rate": 0.9
+    },
+    "zh-CN:大脑": {
+      "text": "大脑",
+      "spoken": "大脑",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5927-8111.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "1ec04c5b118bdf904f595d79dfd270bd9d57ecd7f804134a1ec89e323ade217c",
+      "sourceSha256": "2005f6a567a785e5ac1cfb26f5a7e5a931af998544ac795d570f2287554553eb",
+      "tailMs": 156,
+      "sourceKey": "b3525493cd1f471682938695f667f89ab99aab646baa0c48056c5e18b56d3689",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:孔雀": {
+      "text": "孔雀",
+      "spoken": "孔雀",
+      "meaning": "野生动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5b54-96c0.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "ee454701b3f7a757546586ecfac938701d66a05e57313f2262d13eefc650bd6d",
+      "sourceSha256": "1317e3313c835a0109a60b464021ed2f512460877242f8be625fa39fed85fc78",
+      "tailMs": 156,
+      "sourceKey": "6d4f92d9f12f1c08d28c249ed92ba2f36a18a6f8aa0212d03cf1a3d3a7f2a82c",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:南瓜": {
+      "text": "南瓜",
+      "spoken": "南瓜",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5357-74dc.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5328,
+      "sha256": "6bd56855e58e539f1ffb8de53cead5b40a9ba6693069e13ee6c31a4869de2251",
+      "sourceSha256": "33907dee26bd7facb0bc44b6412abf58740ff7d0727d1b1e5360998abb619dab",
+      "tailMs": 156,
+      "sourceKey": "5e2508cc982e62660904745a299b8839e76323649e708ca00460a2b96e11c5ad",
+      "ms": 888,
+      "rate": 0.9
+    },
+    "zh-CN:排球": {
+      "text": "排球",
+      "spoken": "排球",
+      "meaning": "运动",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/6392-7403.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "a7f314817da879abfe7b0fac7cf94d558f28213e155741a9e272e3f00108a569",
+      "sourceSha256": "566a60484bdedb7662af7913f5d1c8cab9affb99b734a28dcc0dadb386657731",
+      "tailMs": 156,
+      "sourceKey": "a4d6a2df75417bfa06de29d03718987f8699a7f66e8e2bda327c1308aa187096",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:电视": {
+      "text": "电视",
+      "spoken": "电视",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/7535-89c6.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5472,
+      "sha256": "3f7c6018af51c2d0734784f9d1a482b41072cf1b7a7181f70d03f224ebbd2e6e",
+      "sourceSha256": "6a083ac2db1b8ea2cc1d9df5e8bef8eb203b8808da1925aa866f9cb0cc64eba8",
+      "tailMs": 156,
+      "sourceKey": "ff8b3ef47a7cd932ce31ae12d10c9bdc85716c386b9369bc4a3ead62102ad692",
+      "ms": 912,
+      "rate": 0.9
+    },
+    "zh-CN:手机": {
+      "text": "手机",
+      "spoken": "手机",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/624b-673a.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "b74aeeb19039f0278c246bcc0cd351b780c02bd9fadd29bb3a48b503a8e963e6",
+      "sourceSha256": "fe00d6443b09a1966467fc03682133c10bd3697b7c5ba9a4dd5fdf560b549c4d",
+      "tailMs": 156,
+      "sourceKey": "721ce2a92034b99cd1ad31880dcf12ae81984e186069bff5f395b03322261e41",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:上衣": {
+      "text": "上衣",
+      "spoken": "上衣",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e0a-8863.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "1779a74cc8c2be3ca22cd008091e5bfcf399bc88194e32315a6ba7b766ec8d63",
+      "sourceSha256": "ff50550c1a57f5d30866c703c3d159cbcbd923e7fd7bff9bd3ceb750c686413d",
+      "tailMs": 156,
+      "sourceKey": "5f4f3a71393d380eea988f84a24d34c8d7640c3be3a6486bc38ad2fa347c7d2f",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:裤子": {
+      "text": "裤子",
+      "spoken": "裤子",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/88e4-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "4a1ffab5ff39b72193a368e22847881acf9abd807649ed5336045ea9d25e4fc2",
+      "sourceSha256": "334cfec8c660a2471c6f12d5bebbe4e2dc502c88dedd1a7f8afa233a36560505",
+      "tailMs": 156,
+      "sourceKey": "57d9a4a3db1bafa01d94665021b646ee552629556729614c62ac46ae9a8876dd",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:蜘蛛": {
+      "text": "蜘蛛",
+      "spoken": "蜘蛛",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8718-86db.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "515709accd00cb765480df24a717c27b84e5f8584466ed125237adc2469b0db9",
+      "sourceSha256": "d0fb1f041968501a41cb856cb9eda6d98fd8924eee8e0323f222f307807b628c",
+      "tailMs": 156,
+      "sourceKey": "546a34fbd5b5c89d6e9f207c6124828aae39137d5a1c608653dc523a7e83ef13",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:贝壳": {
+      "text": "贝壳",
+      "spoken": "贝壳",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8d1d-58f3.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "338537ee676ab6f06341905c7d8fb13ec2aa1615c7abdb17919da64e0dd5aeaa",
+      "sourceSha256": "932a59238ca0816117be1f641eb781e222c645a3c3ae5669c06d43cc23add5c4",
+      "tailMs": 156,
+      "sourceKey": "67b95dbf4b41c8c89dd4a8cffca1bb9574bfd11a6fc2ca406847bba0ab3c5ca3",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:冰棍": {
+      "text": "冰棍",
+      "spoken": "冰棍",
+      "meaning": "食物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/51b0-68cd.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "4aa5f93a445cfef4ae6b57ac4746d8a6ae46cddf71c406d1056db9d606cb90a9",
+      "sourceSha256": "6a4b726d281aca8155afd20a34ac6f16e7fa37dc8be81928dc8e77572d45753e",
+      "tailMs": 156,
+      "sourceKey": "23367b4d7373e8f1ec3a1914c9356b9ba7299e934ec9c533b38dd8db539f3055",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:香皂": {
+      "text": "香皂",
+      "spoken": "香皂",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9999-7682.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5472,
+      "sha256": "aeb662efaf1d14d1492d3b9b67553a29e3c9480d8514734e673609490e3750be",
+      "sourceSha256": "32bdff7c52f656f8635fbe7d9d9eeb776433869e00217eb9ac1b516ceda2d325",
+      "tailMs": 156,
+      "sourceKey": "1bddaaa02c58240e6f01383753afe472449fec52dd0f859ef6c54d11eee98a04",
+      "ms": 912,
+      "rate": 0.9
+    },
+    "zh-CN:虫子": {
+      "text": "虫子",
+      "spoken": "虫子",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/866b-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5328,
+      "sha256": "8df0a21bf981ea8511e9e24b1260d3081f7901e8cb141976de2a394904832482",
+      "sourceSha256": "5a3a44d4a0401269f570ae8f7ed2cea276a105dc39150a041a483f482119122f",
+      "tailMs": 156,
+      "sourceKey": "f36e2e3456722b289624f4b810a2e4dd7ffc3900480155c6060fd555f034aaf1",
+      "ms": 888,
+      "rate": 0.9
+    },
+    "zh-CN:双手": {
+      "text": "双手",
+      "spoken": "双手",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/53cc-624b.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5760,
+      "sha256": "e7258a02f8d560d57ce3597c9ab10314d55d5832525176b32abcf65549a467c4",
+      "sourceSha256": "3836824e354b8dc3a3927362be60fa1804f00d5398bb98a41a00c802ce088973",
+      "tailMs": 156,
+      "sourceKey": "83cd8ec323b10d9cd1c857f0ca40838cb3cfa4c19a718914405ab181693c4281",
+      "ms": 960,
+      "rate": 0.9
+    },
+    "zh-CN:鸭梨": {
+      "text": "鸭梨",
+      "spoken": "鸭梨",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9e2d-68a8.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5040,
+      "sha256": "e23f439110ec6ad9be41d1483c4d106b9d8bbc76f537954dc8792715a117c868",
+      "sourceSha256": "9a99e15b3a914bab5ba4d03283325de2527353d3e2f2a950fd76bb7ec79675c4",
+      "tailMs": 156,
+      "sourceKey": "f8a83eaea187c9fa9b14b4d94863e9bc46497b6d7d718e437e22bff83f9cc66d",
+      "ms": 840,
+      "rate": 0.9
+    },
+    "zh-CN:树叶": {
+      "text": "树叶",
+      "spoken": "树叶",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/6811-53f6.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "313bcf0c59a0e00d142e1a9fed83ef14dbc853a66a89c0f1c67ac7b749037f55",
+      "sourceSha256": "dac4550d8a10b325be2aa23956eafe39648af37aa45455ecdf68169213481135",
+      "tailMs": 156,
+      "sourceKey": "5e2b3ac5b2015aede026f66082a72189d89dd0144bd1901b8cf5d3768f06c1bb",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:马路": {
+      "text": "马路",
+      "spoken": "马路",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9a6c-8def.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4896,
+      "sha256": "ee78aca2658e140d05a75d12241eb1e42f7c5068b95488f842eadc4b97b33e32",
+      "sourceSha256": "f64ae99be55b35ce65a77dc00c5a2ce6b58e174a23bc55fda1117a1bcca300e8",
+      "tailMs": 156,
+      "sourceKey": "13c7f437f90e430fd990cd6bf4ae7fe0ddfcebc675c8531702e2adfdb96145dc",
+      "ms": 816,
+      "rate": 0.9
+    },
+    "zh-CN:人": {
+      "text": "人",
+      "spoken": "人",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4eba.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 3888,
+      "sha256": "aa881653778a39bcfa6539f253c633462452f254d2d05c3e46e1fae37b6bff8d",
+      "sourceSha256": "0192aca0a5e399cb0aafeb08adb35a2365e3148fecd3ade9bce5d2b6f7f2345a",
+      "tailMs": 156,
+      "sourceKey": "932cef7e182795de9d4f14f1f17f4e77b4290e08d20eb03de5c8ebbc47f97d23",
+      "ms": 648,
+      "rate": 0.9
+    },
+    "zh-CN:一": {
+      "text": "一",
+      "spoken": "一",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e00.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 3888,
+      "sha256": "f93911a88a4e857beebe8bb35f47872921782b0312e45ad16c95cea78a5e31f9",
+      "sourceSha256": "560334cc67f8cff8b82173b655972d1987d585b5272ba472c897d8c04ebe05fe",
+      "tailMs": 156,
+      "sourceKey": "8735150ce9fbe5258260392ebaf27c2a34d4df54a924d391b43e20381992fa5c",
+      "ms": 648,
+      "rate": 0.9
+    },
+    "zh-CN:二": {
+      "text": "二",
+      "spoken": "二",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e8c.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "9c12228877456c69bf13193af2490200599aac5700b70d103cd449fa11c982ce",
+      "sourceSha256": "9821a8debfaf687db5fca4729472eb0e198c0e497dc58130573c2759d96d9394",
+      "tailMs": 156,
+      "sourceKey": "c67fca78b66df10f4163dcd5eece5f09304a7110b415339a02e35bfb4fafa37d",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:三": {
+      "text": "三",
+      "spoken": "三",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e09.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "7010f6f825689cac21cbbf3360d4afb7dc089966da37e984fe8d553c99d51cdb",
+      "sourceSha256": "e8273e55027e11e22713de7d03bf3554c422a112e3dcec11218e1733ebd35f8e",
+      "tailMs": 156,
+      "sourceKey": "b0438ee4320afe70abe5980ebdd55df953b2309f1688339c28980aaf847d8ed8",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:四": {
+      "text": "四",
+      "spoken": "四",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/56db.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "43e96c70098fa6e696a1de4f0727b95e3efbd592942b8584f23826022976cdce",
+      "sourceSha256": "a99de88039c53ceb2adc3ec15c206dcb186836cd7bcd697775e1b8e277054aa8",
+      "tailMs": 156,
+      "sourceKey": "4c6d80fc4b6adc15012b187a693cd68001e521d951edadad4461f6088828477d",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:五": {
+      "text": "五",
+      "spoken": "五",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e94.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "298ec181fba213de154ca4631f8a02af18850a4d7650f362b04adb4255378218",
+      "sourceSha256": "bad4ada62317a4dd18c28b2d02c3dea8f073a16e0da8c841bc0777360c1fe1d1",
+      "tailMs": 156,
+      "sourceKey": "f2cb81c15b81449e8f97a196abba9abf881cdbbd703ffce410d2470711ea12ee",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:上": {
+      "text": "上",
+      "spoken": "上",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e0a.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "80fd7e65fcd77e0b7464e63b809016778e0e9b1db48852536e09f7bbe98f62a9",
+      "sourceSha256": "0706000efd4964a0ebd8799c62b60e62ab33b6a1abe371c76e3e09ac283844fe",
+      "tailMs": 156,
+      "sourceKey": "099ecfdf6051b0edfd6cdd2e0d7ffb67412adadb89571d0d81e2a575e84b06e6",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:下": {
+      "text": "下",
+      "spoken": "下",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e0b.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "b90185392ec4496a47be05fab7a5e58751fc67159fd235a81c243ca1f5ca461c",
+      "sourceSha256": "38fad68d1b1c40b46ffa8a768203b633ee1b74af729eb30626a9567ab1378698",
+      "tailMs": 156,
+      "sourceKey": "e7177c43423c45f628de1d6fe9a3f70e721f924b35c139563489b07e657fc5fd",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:六": {
+      "text": "六",
+      "spoken": "六",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/516d.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "92c3b4ed8cf943d7d55f1b16951daab050d7bfefc2f39d7ae9ad8015310cc6b6",
+      "sourceSha256": "bdad91d2a16a8217f724bf68aa99fc7328f46b8d61b2f7735209ca55f1410116",
+      "tailMs": 156,
+      "sourceKey": "c232d342ccc00ec0ca82e5b39ca341070ed84746eff9bdc1c2422218e0e7ea1d",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:七": {
+      "text": "七",
+      "spoken": "七",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e03.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "e40a548530c08845be0dca089152f1f0cc223c8198191bb6e06c97e0fe44f406",
+      "sourceSha256": "13bed79f7edadaf905b5f6d0116f32b1c0a1fb6502efa173dbb61a40b24e7996",
+      "tailMs": 156,
+      "sourceKey": "251b06c3630cebe8db43fd5ca33113c2c9371292080ef3f6ca03e07206658f21",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:八": {
+      "text": "八",
+      "spoken": "八",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/516b.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "a7456dffa51d05399b576fa0aef781a1e5aed6579fdb7f8652833707a4c8dbae",
+      "sourceSha256": "9555ef48bfa7bb57e2dd247b7b3722c082d5b81e43773dc7498c87a27c2f4f8c",
+      "tailMs": 156,
+      "sourceKey": "2d3957b78c0e7f029ef062b5021bd34e0b205561285fa9a1e8f9489fd40eab8d",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:九": {
+      "text": "九",
+      "spoken": "九",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/4e5d.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "0acaf69c62297c7522dcc8b2b924ba0541536b512fefb895973c92fdb7d357a1",
+      "sourceSha256": "395331fce065d02e0ee7f2069f37cb4b90f8819b934fe31d2fd343489d2b4349",
+      "tailMs": 156,
+      "sourceKey": "2b55b3e0c74618e9d2a205697175709b82450c2cef96b68e2b88f5e229d931c0",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:十": {
+      "text": "十",
+      "spoken": "十",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5341.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "c11759fb682956ae34381108344db4510ce7ab2b5f5523407e2a2df785c5c628",
+      "sourceSha256": "e42c43b8df03a2b7ab0190f13d7dbc433faf5adca57f88212261e86e2538bd16",
+      "tailMs": 156,
+      "sourceKey": "d32effb5c5df63a61339cd56908b287c7e4448a77dc7dc5e5cd7571f38073a29",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:桌": {
+      "text": "桌",
+      "spoken": "桌",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/684c.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "c6498e0f8730470ee74a79d5b7e982df7c9c2c730b2c66ed7deb033f8ad870ee",
+      "sourceSha256": "e5b303705ed80340c3043ddac42bb6b64fc7aa14528a887b8078f6d59d502d7f",
+      "tailMs": 156,
+      "sourceKey": "a12270c051c6124b6691c350b9f68cb64ce76db666175165668a178a5f80f9fe",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:纸": {
+      "text": "纸",
+      "spoken": "纸",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/7eb8.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "3f0d66104045dc1917b5508f6471622ca0308640dbd766cc736f04a71440bd6c",
+      "sourceSha256": "a039e42f117084f8e916ac2a98b036c5a34a48fd5cbd5fe66fff7396c401be0c",
+      "tailMs": 156,
+      "sourceKey": "af6b3c519a85ed16cb5117ede766645ffd5b0984319dc848b442db8339943175",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:鸦": {
+      "text": "鸦",
+      "spoken": "鸦",
+      "meaning": "野生动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9e26.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "4b41fcd9861179a4c6d9384e6e3c44319d4c79dc265a8dc7a3b11de2d3d80de8",
+      "sourceSha256": "c35218a64f8eaa45872066787d486e3d3f21cbf8f42759ab32122ed5393e3eb5",
+      "tailMs": 156,
+      "sourceKey": "a4898b6ca2b95620a285a73a80c4a21eb5300a4504c1a929ded00307266dc81b",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:莲": {
+      "text": "莲",
+      "spoken": "莲",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/83b2.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "099d8d03050e24b164302f5b5c50072217bdaa82188a37b02df7716470eb6217",
+      "sourceSha256": "c449bb279b7a428e98ae8506534398580d8d09719b2a56716c52e6468b912f9c",
+      "tailMs": 156,
+      "sourceKey": "20653d4ca3bec434e839fc1e418363553be9c81e6294490e0619762de248e211",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:鸡": {
+      "text": "鸡",
+      "spoken": "鸡",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/9e21.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 3888,
+      "sha256": "ecd5298895cf51e67278004ee2557e3a6a6d9801e135098db2dd7a3c36c12a94",
+      "sourceSha256": "1aef13a951a0d67d0f8c63aa7e2550026d7d9a35a08be616c1fbf78ffb847200",
+      "tailMs": 156,
+      "sourceKey": "2f80d7211015182024b7b58284aadb9c3be95e165b35634eafba5b2bf1b515c9",
+      "ms": 648,
+      "rate": 0.9
+    },
+    "zh-CN:蛙": {
+      "text": "蛙",
+      "spoken": "蛙",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/86d9.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4320,
+      "sha256": "06e481bb377af0eb1e4f49db7150c64ae8c088195e49e81b6d7a72564a6b5af3",
+      "sourceSha256": "5dd47cb4353af666eec6bcafd0f812e191ffcabb1cdddfe9b1035bd7325b156c",
+      "tailMs": 156,
+      "sourceKey": "41e821f76c199042ed55c15b4a8b5c6725adb5019e4b85fa3c39fe0f41e5b6ad",
+      "ms": 720,
+      "rate": 0.9
+    },
+    "zh-CN:心": {
+      "text": "心",
+      "spoken": "心",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5fc3.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4320,
+      "sha256": "d7feb682eb2b6f022c849c7a7d99dd222231624522de64dbd31a165e94b30edc",
+      "sourceSha256": "5faac84430db3463a91e19998d68f3470fa11721379046ef9d5ee35a76705c65",
+      "tailMs": 156,
+      "sourceKey": "5077a68f9d33f4e1009b29b087c7e38656f292bffcf872e395bb6981e83a6ebe",
+      "ms": 720,
+      "rate": 0.9
+    },
+    "zh-CN:旗": {
+      "text": "旗",
+      "spoken": "旗",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/65d7.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "fc13f6c9334f56bb8c6ae59d9d9a24f23e19a9f6431a73483d5557ea809669d4",
+      "sourceSha256": "2f86b2bc915620ab5eec6d61d0d01116c9bb2baeeff77486cc27eb4febd785a1",
+      "tailMs": 156,
+      "sourceKey": "1753292e5fb9e2591c0b1316df4785c917e007598cbb1c38521013902ee6e4c2",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:头": {
+      "text": "头",
+      "spoken": "头",
+      "meaning": "身体",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5934.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "48b69c9c3bb1f936de6155f65dc65ce787ab91bf53ad26c6b755d9d8fe283377",
+      "sourceSha256": "3fe9ae09d9813b1607fa7b056bda404682212820872871e9a42f6acc96dfcf16",
+      "tailMs": 156,
+      "sourceKey": "8bcd5a4cbec86fa654d57ba1527cb057a8eba477f2c31065df7935f815dd19e2",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:左": {
+      "text": "左",
+      "spoken": "左",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5de6.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "ebff66ea6a9447a6c3c1fb68a535d4a42c987330fc09af172c68e43c87aa2991",
+      "sourceSha256": "68bb39f3808579bf812a0df7d3c4eaf368f481d1ca5dd492fedadbd9fc31b024",
+      "tailMs": 156,
+      "sourceKey": "1c7218d82808688243c613c918bec2730f26222621c68ee2b7da2e4b4a1c827d",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:右": {
+      "text": "右",
+      "spoken": "右",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/53f3.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "096305b3bc8c461ded5db4a08c0d5287b9e7e934fda5e0e9a1638edb76d7ad24",
+      "sourceSha256": "57de2ced6c3710532df14066211321d450b5869d0890ad0656198fd3fe8cb6c3",
+      "tailMs": 156,
+      "sourceKey": "be9ee1e9f950513d7327075b28f40089f740a530af8155bbcefcb688389933d1",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:尾": {
+      "text": "尾",
+      "spoken": "尾",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c3e.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "9a7db35b0f51098dd5866187861c3a0d17d66dfb80bf608e64cec6fe009f7af2",
+      "sourceSha256": "7dcb9906387169bdd1e9493ceaf76e0b0d05cc8005d3a96162ac30a68a82d840",
+      "tailMs": 156,
+      "sourceKey": "fe21a84a1ffe2b087962e5819301ef3f66ab1f98838a159bff32208a400f9b7e",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:爪": {
+      "text": "爪",
+      "spoken": "爪",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/722a.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 3888,
+      "sha256": "98177973017bee06217592c03f609c328668c055a9a4e695cad009c6793ce4ee",
+      "sourceSha256": "6b737420a2c5b76113474bc99d975297e81b64ec2124cd8c1869b2bfe0e5a9f4",
+      "tailMs": 156,
+      "sourceKey": "56fb64df3fd7f7a901fe55a58c163d696c85cb4d69988fde676a5b6e6856e9be",
+      "ms": 648,
+      "rate": 0.9
+    },
+    "zh-CN:桌子": {
+      "text": "桌子",
+      "spoken": "桌子",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/684c-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5040,
+      "sha256": "0105256110b4b5fefa0b42b0c22fbd49887b91519243199ab9a673f350367157",
+      "sourceSha256": "a16eeb62f271b477425c7a1294f8c178faeb7612cb491135cfb866e7235aae36",
+      "tailMs": 156,
+      "sourceKey": "0c4fe84f995c3ebff8f6fe09dd13b971083aab06a502845527c8da077c1240a3",
+      "ms": 840,
+      "rate": 0.9
+    },
+    "zh-CN:尾巴": {
+      "text": "尾巴",
+      "spoken": "尾巴",
+      "meaning": "身边动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c3e-5df4.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5040,
+      "sha256": "c9c921928f159f5d1fc94376119d2b2da55fc6a14aa04897f90020c2fdb3631c",
+      "sourceSha256": "b879480992fc2a83d63a57f483878bca823ed347159e7d557d33e603750db985",
+      "tailMs": 156,
+      "sourceKey": "a9e6cb7179d2f8c67019aa40aeae29cfcd3d45d67ceb6ef23255773f4c33991f",
+      "ms": 840,
+      "rate": 0.9
+    },
+    "zh-CN:荷花": {
+      "text": "荷花",
+      "spoken": "荷花",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8377-82b1.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5472,
+      "sha256": "5e7ce2a05082c26692c8dbd3411a4e058e51c8f0a146422b4d70944abfb74c17",
+      "sourceSha256": "f889aa23a3fdedee642af85613b51213d30e84e7dd6a8d13218b12b5fa46588c",
+      "tailMs": 156,
+      "sourceKey": "86f6b5f73765dce241e7f3acf8151c91e278ef9b28c1212be12e1623d820e699",
+      "ms": 912,
+      "rate": 0.9
+    },
+    "zh-CN:翅膀": {
+      "text": "翅膀",
+      "spoken": "翅膀",
+      "meaning": "小动物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/7fc5-8180.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5040,
+      "sha256": "438514b6314080cc6b7fd5c09188ff7f0847b029805550192f63685555cc9fc9",
+      "sourceSha256": "1158c21b05f587c1b1b48dd0ac800f7c21976d3a4b2677bac06851577542ef3d",
+      "tailMs": 156,
+      "sourceKey": "f3ab976166165b76b27cbaf0e0919598cc91cdccbf8f7c87d7475379a3a43c6f",
+      "ms": 840,
+      "rate": 0.9
+    },
+    "zh-CN:水果": {
+      "text": "水果",
+      "spoken": "水果",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/6c34-679c.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5904,
+      "sha256": "ba16550fe49baa7b75a341acafe27522cc7c947438e7ec52a5a2d8b2d5ae2805",
+      "sourceSha256": "5828a7ebf92b56ea57be67205145d1826d544cf16c3e53a9c03962f5f13c4cbd",
+      "tailMs": 156,
+      "sourceKey": "a31b2c260ecf8eaac17e0e64c7d4bebf7f2ce21d22f204646b5227cc0c2b3157",
+      "ms": 984,
+      "rate": 0.9
+    },
+    "zh-CN:萝卜": {
+      "text": "萝卜",
+      "spoken": "萝卜",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/841d-535c.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "dc31cb8ed648b81d68435ff620874ed28585fa59c5e8ed9aa4cd141c453b9baf",
+      "sourceSha256": "3bc94956ce0ce8a28d1c93618eb386f58f0516aebb01fc0fc500f0a7447be3ba",
+      "tailMs": 156,
+      "sourceKey": "c9a5920675031d6533fe40328e42dfea8e1ef60af0a6d25c28328df76e1c3a61",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:竹叶": {
+      "text": "竹叶",
+      "spoken": "竹叶",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/7af9-53f6.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5472,
+      "sha256": "e64a390bbd5ed36fb8703406b81217f9188b42bcf9a7b61838232afe86da9f0b",
+      "sourceSha256": "002ab7c147c7d996d2c5f336e7703bc483e90fc48f2f7617c125fab2a5de4f80",
+      "tailMs": 156,
+      "sourceKey": "9de4951a2a00cf5ac7544d70d7f9e51a76872bc5e524f78ec675e065f06abdb2",
+      "ms": 912,
+      "rate": 0.9
+    },
+    "zh-CN:荷叶": {
+      "text": "荷叶",
+      "spoken": "荷叶",
+      "meaning": "植物",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8377-53f6.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5616,
+      "sha256": "8fc3631e20a636a4f6f980f0eb9e97fdc96a6c8e53cc1e88e8cb906de1199c69",
+      "sourceSha256": "31dcbb4a1bd25b0b47d0df3a56e7495329f0901077cead48565106983387d63a",
+      "tailMs": 156,
+      "sourceKey": "b1ed1d1283a112da62f0db281223292af978e76d0fb0508de3912bc738be066c",
+      "ms": 936,
+      "rate": 0.9
+    },
+    "zh-CN:瓶子": {
+      "text": "瓶子",
+      "spoken": "瓶子",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/74f6-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5184,
+      "sha256": "528f613901e9330af1864bbabe7f0f1be1bfedd6dd8aa4120fc75dd916e26836",
+      "sourceSha256": "75ee29b3be45b8129b9ca41aab17eb44eb9dbd1901f3954fddbdb65da89a4e5b",
+      "tailMs": 156,
+      "sourceKey": "3e89b2bcec49408b1fa6260ce644d2c6f240566e7493965a73c18e91186dc735",
+      "ms": 864,
+      "rate": 0.9
+    },
+    "zh-CN:石子": {
+      "text": "石子",
+      "spoken": "石子",
+      "meaning": "自然",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/77f3-5b50.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 5904,
+      "sha256": "21b26960891c628325443242a261ab6697be7fed6c5ffab7721453c9bc1338f2",
+      "sourceSha256": "cfdfcdc754b8800b3c39e2f2fb715ea78cdfb74004ebb35dd2f7aba6a4d7704e",
+      "tailMs": 156,
+      "sourceKey": "edbda565065ddefd97927a11e31e5c0df3f69c74e4ff449a5045468aa427a4f9",
+      "ms": 984,
+      "rate": 0.9
+    },
+    "zh-CN:站": {
+      "text": "站",
+      "spoken": "站",
+      "meaning": "运动",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/7ad9.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "9ad05ed870ecd0439c8b719065da53a3528b3a630ed83d125a81ac3622fe2425",
+      "sourceSha256": "a0e3968015aa7711133509b870b6a050e86792f2b9c0a6b5ea2122082b50242f",
+      "tailMs": 156,
+      "sourceKey": "140678bfa900993381b2437f65a9842f7b8bf6df4438c77da936cb1a37ba489c",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:坐": {
+      "text": "坐",
+      "spoken": "坐",
+      "meaning": "运动",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5750.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "00c84c4b7518e982d287f3de5713456da815ea68215a6cee5b04406ac4381d5d",
+      "sourceSha256": "1aafc815ba950734e660447e3fd00856cdc4c80864d17b944eea79693a5d1c97",
+      "tailMs": 156,
+      "sourceKey": "d70bbf1943cea50ac6f3af04cfb7ef2ade6eefc5b73f4dfdcffe48a629489f2b",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:大": {
+      "text": "大",
+      "spoken": "大",
+      "meaning": "自然",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5927.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "9d253a9ffaf6154037b35ad661e3c6a60a2370c92800a78c685f36bc4f2c58cb",
+      "sourceSha256": "5ab16d63fc2f985710669c460085fcefe60133aa70c2749fc521f549e4dbd70b",
+      "tailMs": 156,
+      "sourceKey": "7a40c07fa3b3bd334efc027ffb2097a5dee725c32ca78191a0451f0d6522de08",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:小": {
+      "text": "小",
+      "spoken": "小",
+      "meaning": "自然",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c0f.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4320,
+      "sha256": "b5af6c5fe163353009fe4ee3f8e3b483132609d7eabbca8ceeef6e3432cdea93",
+      "sourceSha256": "f6a875e78d425377be94eb12f8b8e732a64c9e45281cccbba15534bf18cd93bd",
+      "tailMs": 156,
+      "sourceKey": "da081208397a27d9884310ee38c8ee73a4028ad6c17acd6939c57726c2b39013",
+      "ms": 720,
+      "rate": 0.9
+    },
+    "zh-CN:开": {
+      "text": "开",
+      "spoken": "开",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5f00.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "0709bedfc704452fcc5f1912c210f9a3ebbfa897a9258f9462dd66a47dcbf66d",
+      "sourceSha256": "342dffab46d9695caaa9e81a2ade2707e6e811d29ff53fdf84a2b6a77b1d859c",
+      "tailMs": 156,
+      "sourceKey": "b4751411214c233538704d32fa6d6666984bd04720bb30c7370f8287ac1f954e",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:关": {
+      "text": "关",
+      "spoken": "关",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5173.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "93556af6a78c9848d5db17e9053679a4ad44c90713b758aeeb55e23d2b39b294",
+      "sourceSha256": "0f564e3fa207998dd4c31d8e45b8be4c7a6aafe7ed58d48c402aed73fc5fee76",
+      "tailMs": 156,
+      "sourceKey": "18075dc47c4c9ca12a96fd456c1d935a3da5165ef7a44073fc280edc10433514",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:内": {
+      "text": "内",
+      "spoken": "内",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5185.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "d1dab6b15044bb8b141b87e0d39a695b29a7f68bcc2edc2e6303e0e91685a2e8",
+      "sourceSha256": "6eee05d184eef422d6dd414db7c6f4576e49e3f788cc8f6c163852254b12a6b9",
+      "tailMs": 156,
+      "sourceKey": "99c8395992547cda1e436aaf9bf7ea0fbf2cfe7541e75bd74e6c6c101d433602",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:外": {
+      "text": "外",
+      "spoken": "外",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5916.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4176,
+      "sha256": "936af3f312e8328043156398dc45b0e1d2b435896a1cb5d38f0dc36ecf9c2f3f",
+      "sourceSha256": "d3b09fe68de5d2bd73b7bc665220fad5b0c9b608fd1626a3b70fa280c5e3316c",
+      "tailMs": 156,
+      "sourceKey": "cd1ec962475fffccb1028a99c5f35f4e4d8e1e94ba9568287b3483feec17c5a9",
+      "ms": 696,
+      "rate": 0.9
+    },
+    "zh-CN:多": {
+      "text": "多",
+      "spoken": "多",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/591a.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 3888,
+      "sha256": "f443ff1087ae63d7ce94b22085e8eec512d947767b9f9a65d8c2669cc21085b5",
+      "sourceSha256": "05bbeba8aab45c295cd1cb805a55f4958168d18ad88b95c8e77a6cebea7e91a5",
+      "tailMs": 156,
+      "sourceKey": "67f521b89d32a9e7f23b28f54d545156ac14a77a438fbefa7e3ae850d1d2ebed",
+      "ms": 648,
+      "rate": 0.9
+    },
+    "zh-CN:少": {
+      "text": "少",
+      "spoken": "少",
+      "meaning": "果蔬",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5c11.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "94dc089532514bf2f77643cf258b56e9d2236b4f60da2837f71db7d5416affe6",
+      "sourceSha256": "4c0185d0dff2748b4fdbd403e79064debe4c0a275fc42ba67a813418837f0f92",
+      "tailMs": 156,
+      "sourceKey": "d2c1f2692e647bf34ba6eb59a55bf4e45c552430ce407c35602666fdbd5fdba8",
+      "ms": 744,
+      "rate": 0.9
+    },
+    "zh-CN:长": {
+      "text": "长",
+      "spoken": "长，长短。",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/957f.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "长短读 cháng，单字默认音为 zhǎng，取连读录音第一字后的停顿。",
+      "bytes": 4032,
+      "sha256": "41e175aa5e6e7464e3c309aaaa0f77c4dcdf34caec6a08b07336a174e8ccd98f",
+      "sourceSha256": "f394bd5b37e95600d120ed8732baecc7818ad74368313e2ed89d7a58f1f50736",
+      "tailMs": 156,
+      "sourceKey": "a97c7ef4e0cc1432a2c1ed3e225cc9272333143be2eff8d083d4cf8ff0d9883b",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:短": {
+      "text": "短",
+      "spoken": "短",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/77ed.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "9b4216727634bbe31786b04667126edfde0395068eb299085d1e07a698b6ac16",
+      "sourceSha256": "109a758523afcdfbdfdb937608c19622f43ea3ceff68399ba52de27eb2ca86dd",
+      "tailMs": 156,
+      "sourceKey": "9646f29b74e48b5177b0dd7473dbdc662c6230ca570add9ae2af22a98da0dfcb",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:进": {
+      "text": "进",
+      "spoken": "进",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8fdb.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "fbe23f47bd14c5fca5d4cbc75cad47b8e22983378f94ceef96467d731e51bf7d",
+      "sourceSha256": "cf8f9c0200ea87fb6501e4e64efd77cba358800ff0dcf111f180bddfc0053cae",
+      "tailMs": 156,
+      "sourceKey": "6fb634654e367594201aa4a6800598752583733942558debcbbbbfc82762de09",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:出": {
+      "text": "出",
+      "spoken": "出",
+      "meaning": "出行",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/51fa.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "996589e0ada259dd647705bfc034553c257d14e5356803af697d6f4ef39604f0",
+      "sourceSha256": "9a8852083ea33b0c8bee0d01fc12f4ed841f0c06f7d8af026165fb515ef59622",
+      "tailMs": 156,
+      "sourceKey": "78583fb709002875587d40539c0d9d133a2bfc22812f5407c28dfd061cad7d88",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:读": {
+      "text": "读",
+      "spoken": "读",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/8bfb.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4032,
+      "sha256": "a1f4e5e532db686b1ec6f57b5ad9eb56f2c574755ea65016f8ba878c72a7ff4b",
+      "sourceSha256": "fa2f50235a6cded9d068e0075d04abee60c18f50b6bc6f7ba2a3ab076e524b52",
+      "tailMs": 156,
+      "sourceKey": "1479b41579f6be0c5eafadaed03e5ab8bf34b4e1298552aeab3855222fc292ec",
+      "ms": 672,
+      "rate": 0.9
+    },
+    "zh-CN:写": {
+      "text": "写",
+      "spoken": "写",
+      "meaning": "校园",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "path": "shared/audio/tts/zh-CN/5199.mp3",
+      "owners": [
+        "starGuard"
+      ],
+      "reason": "",
+      "bytes": 4464,
+      "sha256": "b444f656f1c00c0fedfaad985e0a2ef7bda934c1075c64cd0cbb9d2676f5b4c4",
+      "sourceSha256": "ba308b21cb49f75a71bfb36fbb6f5c1d975c16c3f6776be7525739ecee3a45c5",
+      "tailMs": 156,
+      "sourceKey": "d8d018b418457efbef15194af348a773a2024048e84193cac7c98e1234ec3f67",
+      "ms": 744,
       "rate": 0.9
     }
   }

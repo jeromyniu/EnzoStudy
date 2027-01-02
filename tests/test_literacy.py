@@ -41,6 +41,26 @@ class BankTest(unittest.TestCase):
         self.assertIn(tuple(sorted((ids['羊'],ids['绵羊']))),data['conflicts'])
         self.assertIn(tuple(sorted((ids['木'],ids['树']))),data['conflicts'])
 
+    def test_contrast_pairs(self):
+        items = {x['text']: x for x in self.db['items']}
+        for a,b in ['站坐','大小','开关','内外','多少','长短','进出','读写']:
+            self.assertEqual(items[a]['contrastId'], items[b]['id'])
+            self.assertEqual(items[b]['contrastId'], items[a]['id'])
+        for bad in ['unknown',items['站']['id'],items['大']['id']]:
+            items['站']['contrastId'] = bad
+            with self.assertRaisesRegex(ValueError,'对比字配对无效'): self.build(self.db)
+
+    def test_choice_groups(self):
+        items = {x['text']:x for x in self.db['items']}
+        for chars in ['一二三四五六七八九十','上下左右']:
+            self.assertEqual(len({items[c]['choiceGroup'] for c in chars}),1)
+        items['一']['choiceGroup'] = 'isolated'
+        with self.assertRaisesRegex(ValueError,'不足两个'): self.build(self.db)
+        items['二']['choiceGroup'] = 'isolated'
+        self.build(self.db)
+        self.db['conflicts'].append([items[c]['id'] for c in '一二'])
+        with self.assertRaisesRegex(ValueError,'不足两个'): self.build(self.db)
+
     def test_reject(self):
         for patch in [{'difficulty':-1},{'pictures':[]},{'topicId':'missing'},
                       {'id':self.db['items'][1]['id']},{'text':'月'},{'kind':'word'}]:
