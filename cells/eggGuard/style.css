@@ -183,7 +183,7 @@
 .egg-card h2 {font-size:clamp(25px,3cqw,44px);font-weight:1000}
 .egg-actions {flex-wrap:wrap}
 .egg-page .egg-actions button {flex:1 0 auto;font-size:clamp(16px,1.55cqw,24px);padding:.7em}
-.egg-result-art,.egg-card--pause::before {content:'';display:block;margin:auto;background:url('assets/nest.webp') center/contain no-repeat;width:160px;height:min(14cqh,125px)}
+.egg-result-art,.egg-card--pause::before {content:'';display:block;margin:auto;background:url('assets/nest.webp') center/contain no-repeat;width:100%;height:min(34cqh,260px)}
 .egg-result-art[data-won=false] {background-image:url('assets/carry.webp')}
 .egg-card--pause::before {background-image:url('assets/guardian.webp')}
 .egg-stats {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -303,7 +303,6 @@
 }
 .egg-danger span {position:absolute;top:100%;white-space:nowrap;background:var(--paper);border-radius:1em;padding:.35em .5em;font-size:clamp(14px,1.55cqw,24px);box-shadow:0 3px 0 var(--drop)}
 .egg-card--result {gap:clamp(6px,1.1cqh,11px);padding:6px clamp(10px,2cqw,28px) 14px}
-.egg-card--result .egg-result-art {width:100%;height:min(34cqh,260px)}
 .egg-card--result .egg-result-art[data-won=false] {transform:scaleX(-1)}
 .egg-card--result h2 {font-size:clamp(21px,2.35cqw,34px)}
 .egg-card--result .egg-stats {grid-template-columns:repeat(4,1fr);gap:clamp(3px,1cqw,8px);font-size:clamp(13px,1.32cqw,17px)}
@@ -314,9 +313,9 @@
   .egg-card--result .egg-actions button {padding:8px}
 }
 @container game (height < 490px) {
-  .egg-card--result {grid-template-columns:32% 1fr;align-items:center}
-  .egg-card--result .egg-result-art {grid-row:1/4;align-self:center}
-  .egg-card--result .egg-actions button {font-size:16px;padding:6px}
+  .egg-card--result,.egg-card--pause {grid-template-columns:32% 1fr;align-items:center}
+  .egg-card--result .egg-result-art,.egg-card--pause::before {grid-row:1/4;align-self:center}
+  .egg-card--result .egg-actions button,.egg-card--pause .egg-actions button {font-size:16px;padding:6px}
 }
 
 /* 题图按可用空间缩放，选项按键区宽度缩放。 */
