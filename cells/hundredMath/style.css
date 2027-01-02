@@ -45,7 +45,7 @@
 }
 .hundred-board .place-model {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 52px repeat(2, minmax(0, 1fr));
   flex: 1 1 510px;
   max-width: 570px;
   gap: 12px;
@@ -58,14 +58,14 @@
   justify-content: flex-start;
   border: 2px solid var(--border-control);
   border-radius: 16px;
-  padding: 6px 4px;
+  padding: 4px;
   /* 为九组十以及拆出的可移动组预留空间，切换步骤时不挤动下面两行。 */
-  min-height: 176px;
+  min-height: 152px;
   font-size: 23px;
   background: var(--surface-inset);
 }
 .math-zone.operand {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   flex-direction: row;
   justify-content: center;
   gap: 16px;
@@ -87,17 +87,17 @@
   align-content: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
 }
 .pieces, .study-drag-ghost {
   --piece: 17px;
   --place-dot-size: 9px;
   --place-dot-gap: 3px;
-  --tray-pad: 5px;
+  --tray-pad: 3px;
 }
 .pieces {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   grid-template-columns: repeat(var(--columns), max-content);
   justify-content: center;
 }
@@ -127,9 +127,9 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
 .move-group {
   display: grid;
   place-items: center;
-  min-height: 46px;
+  min-height: 44px;
   min-width: 48px;
-  padding: 7px;
+  padding: 4px;
   border-radius: 12px;
   border: 2px solid var(--diagram-secondary);
   background: var(--info-soft);
@@ -163,7 +163,7 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
   .hundred-tabs .btn { padding-inline: 7px; font-size: 16px; }
   .hundred-tabs.examples .btn { font-size: 16px; }
   .hundred-board .vertical-math { font-size: 28px; padding-block: 4px; }
-  .hundred-board .place-model { gap: 8px; }
+  .hundred-board .place-model { grid-template-columns: 44px repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hundred-board { gap: 10px; }
 }
 
@@ -190,25 +190,27 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
 /* 拖影挂在讲台卡片外，按同一个宿主宽度缩放教具和拖影。 */
 @container hundred (max-width: 590px) {
   .pieces, .study-drag-ghost { --place-dot-size: 8px; --place-dot-gap: 2px; --tray-pad: 4px; --piece: 15px; gap: 4px; }
-  .move-group { padding: 4px; }
 }
-@container hundred (max-width: 470px) {
-  .math-zone { min-height: 188px; }
+@container hundred (max-width: 510px) {
+  .math-zone { min-height: 176px; }
+  .hundred-board .math-zone.pending { min-height: 112px; }
   .pieces.bundles { grid-template-columns: repeat(min(2, var(--columns)), max-content); }
 }
-@container hundred (max-width: 360px) {
+@container hundred (max-width: 380px) {
   .pieces, .study-drag-ghost { --place-dot-size: 7px; --tray-pad: 3px; --piece: 14px; gap: 3px; }
   .piece .place-outline { border-width: 1px; border-radius: 6px; }
 }
-@container hundred (max-width: 316px) {
-  .pieces, .study-drag-ghost { --place-dot-size: 6px; --place-dot-gap: 1px; }
+@container hundred (max-width: 346px) {
+  .pieces, .study-drag-ghost { --piece: 13px; --place-dot-size: 6px; --place-dot-gap: 1px; }
   .move-group { padding: 3px; }
 }
 
 /* 两行共用十位、个位两列。减法下排的空圈表示尚未减去的量。 */
 .row-value {
-  grid-column: 1 / -1;
-  text-align: center;
+  grid-column: 1;
+  align-self: center;
+  text-align: right;
+  white-space: nowrap;
   font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -217,7 +219,7 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
 .math-zone.pending {
   justify-content: center;
   padding-inline: 4px;
-  min-height: 124px;
+  min-height: 88px;
 }
 .subtract-pair .ten-dot.blue::after { display: none; }
 .subtract-pair .target.dots .piece:not(.filled) { outline: none; }
@@ -231,4 +233,9 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
 .subtract-pair .pending :is(.vacant, .target).dots .piece:not(.filled) .ten-dot {
   outline-width: 2px;
   outline-offset: -2px;
+}
+
+@container (max-width: 420px) {
+  .row-value { font-size: 18px; }
+  .hundred-board .place-model { grid-template-columns: 38px repeat(2, minmax(0, 1fr)); }
 }

@@ -1523,12 +1523,19 @@ async function testPages() {
             (style.backgroundColor === 'rgba(0, 0, 0, 0)') === hollow;
         }), '开场完整显示两个数，仅减数使用虚线空圆');
       }
+      const labelsOnLeft = () => [...hundred.querySelectorAll('.row-value')].every(label => {
+        const number = label.getBoundingClientRect();
+        const box = label.nextElementSibling.getBoundingClientRect();
+        return number.right < box.left && Math.abs(number.top + number.height / 2 - box.top - box.height / 2) < 1;
+      });
+      check(labelsOnLeft(), '开场数字在对应圆点框左侧居中');
       const startTop = hundredPart('#hundred-go').offsetTop;
       hundredPart('#hundred-go').click();
       check(hundredPart('#hundred-go').offsetTop === startTop, '进入分步演示时按钮位置稳定');
       const frames = hundredSteps(a, b);
       const layout = boardLayout();
       for (const step of frames) {
+        check(labelsOnLeft(), '演示中数字保持在对应数位框左侧居中');
         check(!hundredPart('.hundred-steps') && !hundredPart('.ten').textContent.trim() &&
           !hundredPart('.one').textContent.trim(), '数位区只显示教具，省去底部步骤文字');
         check(hundredPart('.tray strong')?.textContent === (b > 0 ? '＋' : '−') && boardLayout() === layout,
