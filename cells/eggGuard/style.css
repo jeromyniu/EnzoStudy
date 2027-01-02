@@ -17,7 +17,7 @@
 .egg-page * {box-sizing:border-box}
 .egg-page [hidden],.egg-sprite,.egg-key .sub {display:none!important}
 .egg-page :is(h2,p,dl,dd){margin:0}
-.egg-page button,.egg-select {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;border:0}
+.egg-page button {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;border:0}
 .egg-page button:disabled {cursor:default}
 .egg-page button:focus-visible {outline:4px solid var(--sky);outline-offset:3px}
 .egg-page button:not(.digit-key):enabled:active {translate:0 3px}
@@ -171,8 +171,8 @@
 .egg-page button[aria-pressed=true] {--hi:var(--blue);--mid:var(--egg-art-beam-mid);--lo:var(--egg-art-beam-lo);--edge:var(--sky)}
 .egg-page button[aria-pressed=true]::after {content:'✓';position:absolute;top:-7px;right:-4px;background:var(--sky);color:var(--milk);padding:.26em;border-radius:50%;font-size:.67em}
 .egg-page button.egg-start,.egg-page button.egg-practice-btn {font-size:clamp(22px,2.6cqw,44px);padding:.6em .65em;border-radius:50px;text-shadow:0 2px 2px var(--green);color:var(--ink)}
-.egg-page button.egg-chip,.egg-select {font-size:clamp(16px,1.5cqw,24px);max-width:9em}
-.egg-select {padding:4px 12px;background:var(--milk);border:2px solid var(--wood);border-radius:12px}
+.egg-page button.egg-chip {font-size:clamp(16px,1.5cqw,24px);max-width:9em}
+
 .egg-card--ready .egg-start {grid-row:1;grid-column:2}
 .egg-legend {grid-column:1/-1;background:none;color:var(--wood);border:0;box-shadow:none;gap:2cqw;font-size:clamp(12px,1.18cqw,19px)}
 .egg-legend span {display:flex;align-items:center;gap:.3em}

@@ -106,7 +106,7 @@ const GuardLiteracy = (() => {
       const {topic: itemTopic, answer, icon, stage} = item;
       if (!deferShown) markShown(profile,skill,item);
       const excluded = Bank.chineseConflicts.filter(pair => pair.includes(answer)).flat();
-      const others = pool.filter(entry => entry.answer.length === answer.length && entry.answer !== answer && entry.icon !== icon && !excluded.includes(entry.answer));
+      const others = pool.filter(entry => entry.answer.length === answer.length && entry.answer !== answer && entry.pictures[0] !== item.pictures[0] && !excluded.includes(entry.answer));
       const mastered = profile.chinese?.levels[answer] === 2;
       const {reverse, next} = guardPictureTurn(profile.chinese?.turn || guardPictureState(), answer, mastered,task.rules?.reverseEvery);
       // 两种布局使用同一组候选和相同的随机步骤，避免按钮数量改变后续题序。
@@ -146,8 +146,8 @@ const GuardLiteracy = (() => {
         instruction,
         options, answer,
         hint: {text: reverse ? `找一找「${answer}」的图` : `这个${single ? '字' : '词'}读作「${answer}」，看看图上有什么`, speech: answer, lang: 'zh-CN', picture: icon},
-        solution: icon + ' ' + answer,
-        explain: icon + ' 是「' + answer + '」'
+        solution: item.illustrated ? answer : icon + ' ' + answer,
+        explain: (item.illustrated ? '图中' : icon) + ' 是「' + answer + '」'
       };
     }
 

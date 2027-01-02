@@ -38,10 +38,10 @@ PY
 "en-US","sloth","树懒","单词含义、拼写","en-US-AriaNeural","shared/audio/tts/en-US/sloth.mp3"
 ```
 
-3. 运行 `python scripts/generate_star_guard_audio.py plan`。此命令只核对题卡和数量，不写 CSV、不合成。从目前 598 条基线新增 sloth 应得到含义 443、拼写 351、中文 156，合计 599 条。实际增量以本次基线为准。
+3. 运行 `python scripts/generate_star_guard_audio.py plan`。此命令只核对题卡和数量，不写 CSV、不合成。从目前 606 条基线新增 sloth 应得到含义 443、拼写 351、中文 164，合计 607 条。实际增量以本次基线为准。
 4. 同步 `tests/pages.js` 的覆盖断言和抽题次数。当前含义测试只抽 26 × 17 次，示例可改为 27 × 17 次并断言 443 个不同词。拼写的首轮不重复、词面和题面总数都要改为 351，确保练习轮数足够。不要删掉覆盖断言。若测试已改为动态计数，只核对运行结果。
 
-中文分支改 `data/literacy/zh.json`，按[题库维护流程](guard-literacy-design.md)生成离线脚本和语音清单。CSV 使用主题、组号和 Xiaoxiao 音色，路径以小写十六进制码点连接，如「苹果」为 `zh-CN/82f9-679c.mp3`。同步核对每主题题量、总数和初始可选字断言。按 0.9 倍速预计时长不能超过 1100 ms，保留现有四条 108 ms 特例。
+中文分支改 `data/literacy/zh.json`，按[题库维护流程](guard-literacy-design.md)生成离线脚本和语音清单。CSV 使用主题、组号和 Xiaoxiao 音色，路径以小写十六进制码点连接，如「苹果」为 `zh-CN/82f9-679c.mp3`。同步核对每主题题量、总数和初始可选字断言。按 0.9 倍速预计时长不能超过 1100 ms，保留现有四条 108 ms 和一条 132 ms 特例。
 
 ### 3. 在工程外生成，安装前检查差异
 
@@ -98,7 +98,7 @@ PY
 
 ## 已接入工程的全量资源
 
-直接打开 main.html 即可使用 shared/audio/tts 下的 442 条英文和 156 条中文录音。scripts/speech-build.json 记录每个词条的相对路径、音色、摘要与时长。提交时同时保留清单与 MP3。游戏运行不依赖桌面工作目录。恐龙蛋保卫战只读复用这些成品及星球保卫战问答录音，由 [shared/voice-assets.js](../shared/voice-assets.js) 按题面文本选文件，不参与生成、安装与清单维护。
+直接打开 main.html 即可使用 shared/audio/tts 下的 442 条英文和 164 条中文录音。scripts/speech-build.json 记录每个词条的相对路径、音色、摘要与时长。提交时同时保留清单与 MP3。游戏运行不依赖桌面工作目录。恐龙蛋保卫战只读复用这些成品及星球保卫战问答录音，由 [shared/voice-assets.js](../shared/voice-assets.js) 按题面文本选文件，不参与生成、安装与清单维护。
 
 在项目根目录准备 Python 3.10+ 虚拟环境，安装解码与生成依赖。页面测试另需 Chrome，题卡核验需 Node。正式打包校验只用 Python 标准库。
 
@@ -134,7 +134,7 @@ python3 -B tests/test_pages.py --pilot
 python3 -B tests/preview_speech.py
 ```
 
-直接打开生成的 EnzoStudy-20词试听.html 可按游戏倍率或原速播放并导出反馈。测试工具的 prepare_pilot(site) 可生成独立临时目录，site 需为不存在的路径。试点未收录的词走系统语音。所有成品取自 Edge TTS 原始 48 kbps 单声道 24 kHz MP3 连续整帧，不重编码。保留开头，尾部默认保护 156 ms 并向上对齐整帧。舌头、松鼠、篮球、帆船使用 108 ms。cat 使用多词上下文，首词结束位置绑定原音 SHA-256；重新合成若摘要不同，需重新定位停顿并更新 firstFrames 和 sourceSha256。原音位于 originals，勿放入发布目录。
+直接打开生成的 EnzoStudy-20词试听.html 可按游戏倍率或原速播放并导出反馈。测试工具的 prepare_pilot(site) 可生成独立临时目录，site 需为不存在的路径。试点未收录的词走系统语音。所有成品取自 Edge TTS 原始 48 kbps 单声道 24 kHz MP3 连续整帧，不重编码。保留开头，尾部默认保护 156 ms 并向上对齐整帧。舌头、松鼠、篮球、帆船使用 108 ms，橡皮使用 132 ms。cat 使用多词上下文，首词结束位置绑定原音 SHA-256；重新合成若摘要不同，需重新定位停顿并更新 firstFrames 和 sourceSha256。原音位于 originals，勿放入发布目录。
 
 ## 从试点到全量
 
@@ -167,7 +167,7 @@ python3 -B tests/preview_speech.py --full --site "$HOME/Desktop/EnzoStudy-local-
 ## 发布核验
 
 - verify 和 install 检查全部文件并解码。--local 仅兼容旧命令，检查范围相同。verify --pilot 仅检测试点。正式构建要求完整全量清单，并检查路径、摘要、格式、重复录音和时长。reviews 仅保留历史反馈。
-- 中文 156 条按帧数推算原速时长，再按 0.9 倍速检查 1100 ms 上限。此检查不能覆盖浏览器调度与切题，仍须实测 T09。另需真机验证及音源授权确认。
+- 中文 164 条按帧数推算原速时长，再按 0.9 倍速检查 1100 ms 上限。此检查不能覆盖浏览器调度与切题，仍须实测 T09。另需真机验证及音源授权确认。
 - 目前仅接入 starGuard。鹿和路同读 lù。在 scripts/readings.json 的 homophones 下，以成品 SHA-256 为键、完整词条键数组为值登记。正式构建比对全部重复文件与登记集合，漏登、多登或摘要失效都会失败。T22 多专项并集在接入第二专项前实施。
 
 
@@ -192,4 +192,4 @@ python3 -B tests/preview_speech.py --full --site "$HOME/Desktop/EnzoStudy-local-
 
 单字题结算时显示“山 · 高山”，有声时以 0.9 倍速播放“山，高山。”。双字题沿用单词录音。例词只用于反馈，不进入抽题、判分或复习记录。原有 144 条中文录音继续保留。
 
-60 个单字各配一条连读录音。新增或替换时，在工程外用 edge-tts 的 zh-CN-XiaoxiaoNeural、默认语速，按“单字，例词。”合成一整条原生 48 kbps MP3。核对图意、单字读音和词尾后，以单字的小写十六进制码点命名，放入 cells/starGuard/audio/examples/。同步更新 data/literacy/example-audio.json 中的 spoken、ms 和 sha256，运行题库生成器。打包校验覆盖单字集合、例词是否含目标字、文件集合、音频帧、时长及摘要。
+64 个单字各配一条连读录音。新增或替换时，在工程外用 edge-tts 的 zh-CN-XiaoxiaoNeural、默认语速，按“单字，例词。”合成一整条原生 48 kbps MP3。核对图意、单字读音和词尾后，以单字的小写十六进制码点命名，放入 cells/starGuard/audio/examples/。同步更新 data/literacy/example-audio.json 中的 spoken、ms 和 sha256，运行题库生成器。打包校验覆盖单字集合、例词是否含目标字、文件集合、音频帧、时长及摘要。

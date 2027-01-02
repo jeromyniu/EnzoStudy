@@ -783,8 +783,8 @@ for (const skill of ['math.add','math.sub']) {
       });
       ok(new Set(cards.map(c=>c.key)).size === entries.length && cards.every(c=>c.skill===skill),
         '全对走完本主题全部不同题，刷新='+reload+' '+skill);
-      ok(cards[topic==='身体'?6:2].reason === 'star' && cards[singles].level===2 &&
-        cards[singles+4].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
+      ok(cards[entries.filter(w=>w.stage===A.initialLevel(skill)).length].reason === 'star' && cards[singles].level===2 &&
+        cards[singles+entries.filter(w=>w.stage===2).length].level===3 && run.state().level===3, '小池挑战计入下一档 '+skill);
       const recap = run.answer();
       ok(recap.reason==='recap' && recap.level<3 && run.state().level===3,
         '最高档通过后穿插旧词不降档 '+skill);
@@ -972,8 +972,8 @@ for (const skill of ['math.add','math.sub']) {
   for (const topic of Object.keys(PracticeBank.chineseTopics)) {
     const level = AdaptivePractice.initialLevel('zh.'+topic);
     const basics = PracticeBank.chinesePoolFor(topic).filter(entry=>entry.stage===level);
-    const drawn = Array.from({length:6},()=>deck.draw(task('zh.'+topic,level),profile).answer);
-    ok(basics.length===(topic==='身体'?6:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
+    const drawn = Array.from({length:Math.max(6,basics.length)},()=>deck.draw(task('zh.'+topic,level),profile).answer);
+    ok(basics.length===(topic==='身体'?7:2) && drawn.every(answer=>basics.some(entry=>entry.answer===answer)) &&
       new Set(drawn).size===basics.length,'单主题只用本主题起步题 '+topic);
   }
   {
@@ -984,11 +984,11 @@ for (const skill of ['math.add','math.sub']) {
     const migrated = EggGuardProfile.load({getItem:()=>JSON.stringify(old)}).profile.skills[skill];
     ok(migrated.level===1 && !migrated.stars.length && !migrated.regular.length &&
       migrated.wrong['zh/身体/手'].weight===2, '身体旧档保留错字，不用旧单字成绩提前出词');
-    // 穷举前六题首次作答结果，覆盖第 4 题可能插入的复习位。
-    for (let mask=0; mask<64; mask++) {
+    // 穷举前七题首次作答结果，覆盖第 4 题可能插入的复习位。
+    for (let mask=0; mask<128; mask++) {
       const learner = EggGuardProfile.defaults(), page = EggGuardDeck.create({rng});
       const answers = new Set(), pairs = new Set();
-      for (let i=0; i<6; i++) {
+      for (let i=0; i<7; i++) {
         const next = page.plan(learner,skill), card = page.draw(next,learner);
         answers.add(card.answer);
         pairs.add(card.options.map(option=>option.value).sort().join('/'));
@@ -997,11 +997,11 @@ for (const skill of ['math.add','math.sub']) {
         A.record(learner,skill,next,{type:'first',first:hit?'independent':'difficult',key:card.key});
         A.record(learner,skill,next,{type:'end',end:hit?'independent':'corrected'});
       }
-      ok(answers.size===6 && [...'口手耳足脚牙'].every(ch=>answers.has(ch)) && pairs.size>=4,
-        '身体开局六个不同单字与四组不同选项 '+mask);
-      const seventh = page.plan(learner,skill);
-      ok(mask===63 ? seventh.level===2 && seventh.purpose==='challenge' : seventh.level===1,
-        '身体开局六题全对才在第七题挑战双字词 '+mask);
+      ok(answers.size===7 && [...'口手耳足脚牙目'].every(ch=>answers.has(ch)) && pairs.size>=4,
+        '身体开局七个不同单字与四组不同选项 '+mask);
+      const eighth = page.plan(learner,skill);
+      ok(mask===127 ? eighth.level===2 && eighth.purpose==='challenge' : eighth.level===1,
+        '身体开局七题全对才在第八题挑战双字词 '+mask);
     }
   }
   // D4 语文：两项等长、避开冲突表；全主题 −1 档取入门单字；单主题只取本主题。

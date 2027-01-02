@@ -258,7 +258,6 @@
   #play #feedback, #play[data-type="spell"] #feedback, #play[data-type="meaning"] #cue { font-size:14px; }
 }
 
-#topic { margin-inline-start:8px; width:9em; }
 /* 只扩展题图窗口，保留飞碟轨道和算式排版。 */
 .picture-task #ship > rect { x:-70px; y:-27px; width:140px; height:57px; }
 /* 图窗下沿比普通题低 3px，底座随之下移，描边由前面的图窗覆盖。 */
@@ -437,7 +436,7 @@
   border-color:var(--space-energy); box-shadow:0 6px var(--space-flame),0 9px 10px var(--space-night);
   font-size:clamp(20px,2.5cqw,27px); white-space:nowrap;
 }
-.ready #mathOptions, .ready #englishOptions, .ready #chineseOptions { grid-area:2/1; margin:0; }
+.ready #mathOptions, .ready #englishOptions { grid-area:2/1; margin:0; }
 .ready #settings :is(#mathOptions,#englishOptions) button { max-width:154px; font-size:clamp(14px,2cqw,18px); }
 .ready #missionNote { grid-area:2/2; font-weight:700; text-align:left; text-wrap:balance; }
 .ready .btn:focus-visible { outline:3px solid var(--space-energy); outline-offset:4px; }

@@ -5,6 +5,31 @@ function guardIllustration(letter, advanced = false) {
   const white = 'gray-0', gold = 'yellow-500', wood = 'orange-300', leaf = 'green-300';
   let art;
   switch (letter) {
+    case '桥':
+      art = path('M-25 16q6-4 12 0t12 0 12 0 12 0M-10 21q5-3 10 0t10 0')
+        + path('M-24 0Q0-13 24 0V12H15C12-4-12-4-15 12H-24Z',wood)
+        + path('M-24 0v-9Q0-22 24-9V0M-12-14v9M0-16v9M12-14v9');
+      break;
+    case '乌鸦':
+      art = path('M-6 11v7h5M6 10v8h5')
+        + path('M9-14L26-8 10-6Z','gray-400')
+        + path('M-4-8C-3-23 16-23 16-10L12-4C17 9 7 15-6 12L-24 15-17 5Z','blue-900')
+        + path('M3-2Q-10-9-20 9Q-5 11 3-2Z','gray-400')
+        + dot(8,-12,4,white)+dot(9,-12,1);
+      break;
+    case '积木':
+      art = path('M-24-5L-12-20 0-5Z','orange-400')
+        + path('M-22-5H-2V14H-22Z',gold)
+        + path('M-22 5H-2')
+        + path('M3 0L18-6 25 10 10 16Z','blue-200')
+        + dot(12,5,2,white);
+      break;
+    case '橡皮':
+      art = path('M-23 3L6-17 23-9V2L-6 21-23 13Z','orange-100')
+        + path('M-23 3L6-17 23-9-6 11Z',white)
+        + path('M-14-3L1-14 18-6V5L3 15V5Z','blue-200')
+        + path('M3 5L18-6M-6 11V21M-24 19h4M-15 21h2');
+      break;
     case '云':
       art = path('M-15 11a9 9 0 0 1-1-18A12 12 0 0 1 7-9Q17-12 17-3A7 7 0 0 1 16 11Z',white)
         + path('M-15 6h18');

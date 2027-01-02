@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 1,
+  "revision": 2,
   "subject": "zh",
   "topics": [
     {
@@ -1708,6 +1708,90 @@
       "pictures": [
         "emoji:🚇"
       ]
+    },
+    {
+      "id": "zh000157",
+      "text": "目",
+      "kind": "character",
+      "topicId": "t003",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:👁️"
+      ],
+      "example": "目光"
+    },
+    {
+      "id": "zh000158",
+      "text": "桥",
+      "kind": "character",
+      "topicId": "t012",
+      "difficulty": 1,
+      "pictures": [
+        "svg:桥"
+      ],
+      "example": "小桥"
+    },
+    {
+      "id": "zh000159",
+      "text": "刀",
+      "kind": "character",
+      "topicId": "t010",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🔪"
+      ],
+      "example": "小刀"
+    },
+    {
+      "id": "zh000160",
+      "text": "兔",
+      "kind": "character",
+      "topicId": "t005",
+      "difficulty": 1,
+      "pictures": [
+        "emoji:🐰"
+      ],
+      "example": "兔子"
+    },
+    {
+      "id": "zh000161",
+      "text": "乌鸦",
+      "kind": "word",
+      "topicId": "t006",
+      "difficulty": 3,
+      "pictures": [
+        "svg:乌鸦"
+      ]
+    },
+    {
+      "id": "zh000162",
+      "text": "积木",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 2,
+      "pictures": [
+        "svg:积木"
+      ]
+    },
+    {
+      "id": "zh000163",
+      "text": "橡皮",
+      "kind": "word",
+      "topicId": "t010",
+      "difficulty": 3,
+      "pictures": [
+        "svg:橡皮"
+      ]
+    },
+    {
+      "id": "zh000164",
+      "text": "牙刷",
+      "kind": "word",
+      "topicId": "t003",
+      "difficulty": 2,
+      "pictures": [
+        "emoji:🪥"
+      ]
     }
   ],
   "conflicts": [
@@ -1750,6 +1834,10 @@
     [
       "zh000051",
       "zh000053"
+    ],
+    [
+      "zh000049",
+      "zh000157"
     ]
   ]
 }

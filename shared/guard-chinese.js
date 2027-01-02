@@ -4,7 +4,9 @@ const guardChineseExamples = GuardZhData.examples;
 const guardChinesePool = GuardZhData.items.map(item => ({
   ...item, answer:item.text, length:item.text.length,
   topic:GuardZhData.topics.find(t => t.id === item.topicId).name,
-  icon:item.pictures[0].slice(6),
+  // SVG 由题面和选图组件渲染，纯文本提示不能泄露图片键里的答案。
+  illustrated:item.pictures[0].startsWith('svg:') || item.text === '田',
+  icon:item.pictures[0].startsWith('svg:') ? '🖼️' : item.pictures[0].slice(6),
   stage:item.starter ? -1 : item.difficulty,
   extra:!!GuardZhData.legacy.items[item.id]?.supplement
 }));
@@ -55,7 +57,7 @@ function guardChineseRotation(history, pool, level, focused) {
   const recent = new Set(blocked.map(w => w.answer));
   const allowed = w => !recent.has(w.answer);
   const age = w => positions.get(w.answer) ?? -1;
-  const previousIcon = byAnswer.get(order.at(-1))?.icon;
+  const previousIcon = byAnswer.get(order.at(-1))?.pictures[0];
   function choose(entries, preferred, pick) {
     const choices = entries.filter(allowed);
     if (!choices.length) return null;
@@ -63,7 +65,7 @@ function guardChineseRotation(history, pool, level, focused) {
     const candidates = fresh.length ? fresh : choices;
     const sameStage = candidates.filter(preferred);
     const ranked = sameStage.length ? sameStage : candidates;
-    const different = ranked.filter(w => w.icon !== previousIcon);
+    const different = ranked.filter(w => w.pictures[0] !== previousIcon);
     const options = different.length ? different : ranked;
     const oldest = Math.min(...options.map(age));
     return pick(options.filter(w => age(w) === oldest));

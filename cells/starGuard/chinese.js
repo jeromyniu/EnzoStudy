@@ -65,7 +65,7 @@ function guardChinesePractice({win, progressStorage, review = [], reviewStore, t
       kind:'看图识字词', chinese:true, reverse, icon:card.prompt.icon, prompt, solution:answer,
       skill, level:task.level, challenge:task.purpose === 'challenge',
       reportPrompt:reverse ? '选图 ' + answer : prompt.startsWith('识字/') ? '字 ' + item.icon : prompt,
-      illustrated:!reverse && item.extra && (mastered || answer === '田'), symbols, labels:symbols,
+      illustrated:!reverse && (item.illustrated || (item.extra && mastered)), symbols, labels:symbols,
       instruction, hint:card.solution, describe:value => value,
       judge:value => value === answer ? 'hit' : 'retry',
       mistake(value) {

@@ -123,10 +123,6 @@ cellTemplates.eggGuard = `
         <button class="egg-chip" type="button" data-focus="spelling" aria-pressed="false">拼写</button>
         <button class="egg-chip" type="button" data-focus="qa" aria-pressed="false">问答</button>
       </div>
-      <div class="egg-suboptions" id="chineseOptions" hidden>
-        <label for="topic">语文主题</label>
-        <select id="topic" class="egg-select"></select>
-      </div>
       <p class="egg-legend" aria-label="页面图例">
         <span><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#eggIcoVoice"/></svg>喇叭听题</span>
         <span><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#eggIcoBulb"/></svg>灯泡求助</span>

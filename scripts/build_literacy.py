@@ -33,7 +33,7 @@ def compile_bank(db, legacy, audio, root=ROOT, verify_audio=True, prepare=False)
         require(kind == ('character' if single else 'word') and type(d) is int and
                 d in ((0,1) if single else (2,3)), f'题型或评级无效 {uid}')
         require(type(row.get('starter',False)) is bool and (not row.get('starter') or d == 0), f'起步标记无效 {uid}')
-        require(isinstance(pics,list) and pics and pics[0].startswith('emoji:') and
+        require(isinstance(pics,list) and pics and
                 len(set(pics)) == len(pics), f'缺少题图或重复 {uid}')
         for pic in pics:
             require(re.fullmatch(r'emoji:[^\s<>]+',pic) or

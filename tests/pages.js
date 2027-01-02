@@ -3544,12 +3544,11 @@ async function testPages() {
       game.querySelector('.egg-mode[aria-pressed="true"]').dataset.mode === 'math' &&
       !q('ready').hidden && q('dock').hidden, '恐龙蛋保卫战准备页默认口算');
     game.querySelector('[data-mode="english"]').click();
-    check(!q('englishOptions').hidden && q('chineseOptions').hidden && game.querySelectorAll('.egg-chip').length === 4,
+    check(!q('englishOptions').hidden && !q('chineseOptions') && game.querySelectorAll('.egg-chip').length === 4,
       '英语显示题型第二层');
     game.querySelector('.egg-chip[data-focus="spelling"]').click();
     game.querySelector('[data-mode="chinese"]').click();
-    check(!q('chineseOptions').hidden && q('englishOptions').hidden &&
-      q('topic').options.length === 13 && q('topic').options[0].value === '', '语文默认全主题并列出主题');
+    check(!q('chineseOptions') && q('englishOptions').hidden && !q('topic'), '语文无需选择主题');
     const savedEgg = JSON.parse(GuardProgress.open(window).getItem('egg-guard-progress-v1'));
     check(savedEgg.settings.mode === 'chinese' && savedEgg.settings.englishFocus === 'spelling', '记住上次选择');
     game.querySelector('[data-mode="math"]').click();
@@ -4657,9 +4656,7 @@ async function testPages() {
       check([...answers.keys()].some(prompt => prompt.startsWith('选图 ')), '熟字穿插看字选图');
       check(reviewKeys.size === GuardZhData.stats.items,'字词复习标识不能冲突');
       el('decks').children[2].click();
-      check(!el('chineseOptions').hidden && el('englishOptions').hidden && el('mathOptions').hidden,'语文独立选题');
-      el('topic').value = '身边动物';
-      el('topic').dispatchEvent(new Event('change'));
+      check(!el('topic') && el('englishOptions').hidden && el('mathOptions').hidden,'语文无需选择主题');
       el('start').click();
       const answer = answers.get(el('prompt').textContent);
       const keys = [...game.querySelectorAll('.op-key')];
@@ -4696,7 +4693,7 @@ async function testPages() {
     }
     game.querySelector('[data-focus="meaning"]').click();
     el('decks').lastChild.click();
-    check(!el('mathOptions').hidden && el('englishOptions').hidden && el('chineseOptions').hidden,
+    check(!el('mathOptions').hidden && el('englishOptions').hidden && !el('chineseOptions'),
       '混合模式不受英语专项和语文主题限制');
     el('decks').firstChild.click();
     el('mathOptions').firstElementChild.click();

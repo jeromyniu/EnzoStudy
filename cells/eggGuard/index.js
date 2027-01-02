@@ -17,8 +17,8 @@ cells.eggGuard = {
       damage: get('damage'), toast: get('toast'), status: get('status'), dock: get('dock'),
       voice: get('voice'), prompt: get('prompt'), starBadge: get('starBadge'), hintBtn: get('hintBtn'),
       hintBar: get('hintBar'), hintPic: get('hintPic'), hintText: get('hintText'), keys: get('keys'),
-      ready: get('ready'), modes: get('modes'), englishOptions: get('englishOptions'), chineseOptions: get('chineseOptions'),
-      topic: get('topic'), startBtn: get('startBtn'), saveNote: get('saveNote'),
+      ready: get('ready'), modes: get('modes'), englishOptions: get('englishOptions'),
+      startBtn: get('startBtn'), saveNote: get('saveNote'),
       paused: get('paused'), resumeBtn: get('resumeBtn'), abortBtn: get('abortBtn'),
       result: get('result'), resultArt: get('resultArt'), resultTitle: get('resultTitle'),
       statTime: get('statTime'), statDone: get('statDone'), statWave: get('statWave'), statStar: get('statStar'),
@@ -324,7 +324,7 @@ cells.eggGuard = {
         runId: ++runSeq, mode, replayLevel, phase: 'playing',
         battle: EggGuardBattle.initial({durationMs: DURATION, travelMs: replay.eggMs(replayLevel)}),
         clock: {origin: performance.now(), pausedAt: null, pauseGameMs: 0},
-        deck, schedule: deck.createSchedule(profile.settings, profile),
+        deck, schedule: deck.createSchedule({...profile.settings, topic: ''}, profile),
         reviewStarted: new Set(), current: null, qSeq: 0, nextAt: null, checkpoint: null, boundaryPending: false,
         read: null, readToken: 0, readInterrupted: false,
         fx: {swap: false, hitAt: null, hitStar: false, shieldAt: null},
@@ -482,7 +482,7 @@ cells.eggGuard = {
         if (card.reverse) {
           icon.textContent = card.answer;
           if (card.answer.length === 2) icon.classList.add('egg-bigicon--word');
-        } else if (card.answer === '田') icon.innerHTML = guardIllustration(card.answer);
+        } else if (card.item.illustrated) icon.innerHTML = guardIllustration(card.answer);
         else icon.textContent = card.prompt.icon;
         el.prompt.replaceChildren(icon);
       }
@@ -622,7 +622,8 @@ cells.eggGuard = {
     function showHint() {
       const cur = current();
       const card = cur.card;
-      el.hintPic.textContent = card.hint.picture || '';
+      if (card.kind === 'chinese' && card.item.illustrated) el.hintPic.innerHTML = guardIllustration(card.answer);
+      else el.hintPic.textContent = card.hint.picture || '';
       el.hintPic.hidden = !card.hint.picture;
       el.hintText.textContent = card.hint.text;
       el.hintBar.dataset.show = 'true';
@@ -1125,7 +1126,7 @@ cells.eggGuard = {
       if (skill === 'math.sub') return '口算 · 减法';
       if (skill === 'en.meaning') return '英语 · 词义';
       if (skill === 'en.spelling') return '英语 · 拼写';
-      if (skill === 'zh.all') return '语文 · 全主题';
+      if (skill === 'zh.all') return '语文';
       if (skill.startsWith('zh.')) return '语文 · ' + skill.slice(3);
       if (skill.startsWith('en.qa.')) return '英语 · 问答（' + (qaNames[skill.slice(6)] || skill.slice(6)) + '）';
       return skill;
@@ -1155,16 +1156,6 @@ cells.eggGuard = {
     }
 
     /* ---------- 准备页 ---------- */
-    {
-      const all = doc.createElement('option');
-      all.value = ''; all.textContent = '全主题';
-      el.topic.append(all);
-    }
-    for (const name of Object.keys(Bank.chineseTopics)) {
-      const option = doc.createElement('option');
-      option.value = name; option.textContent = name;
-      el.topic.append(option);
-    }
     function syncSettingsUI() {
       const settings = profile.settings;
       for (const button of el.modes.querySelectorAll('.egg-mode')) {
@@ -1174,8 +1165,6 @@ cells.eggGuard = {
         chip.setAttribute('aria-pressed', String(chip.dataset.focus === settings.englishFocus));
       }
       el.englishOptions.hidden = settings.mode !== 'english';
-      el.chineseOptions.hidden = settings.mode !== 'chinese';
-      el.topic.value = settings.topic || '';
     }
     el.modes.addEventListener('click', event => {
       const button = event.target.closest('.egg-mode');
@@ -1189,10 +1178,6 @@ cells.eggGuard = {
       if (!chip) return;
       profile.settings.englishFocus = chip.dataset.focus;
       syncSettingsUI();
-      save();
-    });
-    el.topic.addEventListener('change', () => {
-      profile.settings.topic = el.topic.value;
       save();
     });
     el.startBtn.addEventListener('click', () => startRun(1));

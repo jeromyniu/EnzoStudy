@@ -740,12 +740,6 @@ cells.starGuard = {
       englishOptions.append(button);
     }
     englishOptions.firstChild.click();
-    const topic = get('topic');
-    for (const name of guardDecks.find(item => item.topics).topics) topic.add(new win.Option(name,name));
-    topic.onchange = () => {
-      if (settings.topic !== topic.value) resetReplay();
-      settings.topic = topic.value;
-    };
     const menuLabels = {
       '数学':{symbol:'＋ −', label:'口算', left:'6 + 3', right:'9 − 4'},
       '英语练习':{symbol:'Aa', label:'英语', left:'sun', right:'star'},
@@ -765,7 +759,6 @@ cells.starGuard = {
         if (deck !== item) resetReplay();
         deck = item;
         if (guard.classList.contains('ready')) previewShips();
-        get('chineseOptions').hidden = !item.topics;
         englishOptions.hidden = !item.englishOptions;
         get('mathOptions').hidden = !item.math;
         updateIntro();

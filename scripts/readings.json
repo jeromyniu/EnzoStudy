@@ -250,12 +250,14 @@
     }
   },
   "homophones": {
+    "1270f0fc3d977bc04d3efc8c56337317bce99a677dc914de615182f23ffaa9e0": ["zh-CN:木", "zh-CN:目"],
     "1332ad8538385e33b6d1565563bef6c2afd7bbabe2b6a4b4ff57bd2fc33f4347": ["zh-CN:鹿", "zh-CN:路"]
   },
   "tailMs": {
     "zh-CN:舌头": 108,
     "zh-CN:松鼠": 108,
     "zh-CN:篮球": 108,
+    "zh-CN:橡皮": 132,
     "zh-CN:帆船": 108
   }
 }

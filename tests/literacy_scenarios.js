@@ -25,17 +25,14 @@ window.addEventListener('load',async()=>{
       const get=id=>root.getElementById(id);
       const snapshot=()=>JSON.parse(localStorage.getItem(GuardProgress.snapshot)).records[star?'star':'egg'];
       const seen=new Set();
-      for (const [mode,topic] of [['chinese',''],['mixed',''],['chinese',''],['chinese','身边动物']]) {
+      for (const mode of ['chinese','mixed','chinese']) {
         const mixed=mode==='mixed';
         const expected=mixed || broken ? 'default':'reviewFocus';
-        const context=game+' '+mode+' '+topic;
+        const context=game+' '+mode;
         const prev=scenarios.length, count=cards.length;
         if (star) get('decks').children[mixed?3:2].click();
         else root.querySelector('[data-mode='+mode+']').click();
-        if (!mixed) {
-          get('topic').value=topic;
-          get('topic').dispatchEvent(new Event('change'));
-        }
+        check(!get('topic'),context+' 无主题选择');
         // 固定混合袋洗牌，使首题恰好是汉字。不替换选题或入口。
         Math.random=star ? ()=>.9999 : ()=>.25;
         get(star?'start':'startBtn').click();
@@ -44,15 +41,13 @@ window.addEventListener('load',async()=>{
         check(cards.length===count+1,context+' 首题应为汉字');
         const card=cards.at(-1);
         check(card.task.policyId===expected && card.task.rules.reviewEvery===(expected==='default'?3:2),context+' 策略');
-        check(card.task.skill==='zh.'+(topic||'all'),context+' 能力');
-        if (!topic) {
-          check(!seen.has(card.itemId),context+' 切换场景重复');
-          seen.add(card.itemId);
-        }
+        check(card.task.skill==='zh.all',context+' 能力');
+        check(!seen.has(card.itemId),context+' 切换场景重复');
+        seen.add(card.itemId);
         get('pause').click();
         get(star?'start':'resumeBtn').click();
         check(scenarios.length===prev+1 && cards.length===count+1,context+' 暂停重选');
-        const skill=topic?'zh.t005':'zh.all';
+        const skill='zh.all';
         const reviews=()=>snapshot().skills[skill].reviewByPolicy;
         const before=reviews();
         const keys=[...root.querySelectorAll(star?'.op-key':'.egg-option')];
@@ -66,7 +61,7 @@ window.addEventListener('load',async()=>{
         check(after.default.slot+after.reviewFocus.slot<=1,context+' 复习位叠加');
         if (mixed && !broken)
           check(after.default.count===3 && after.default.slot===1 && after.reviewFocus.count===1,context+' 混合到期');
-        if (!mixed && !topic && seen.size===3 && !broken)
+        if (!mixed && seen.size===3 && !broken)
           check(after.reviewFocus.slot===1 && after.default.count===3,context+' 专项到期');
         get('pause').click();
         get(star?'restart':'abortBtn').click();

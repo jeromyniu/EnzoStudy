@@ -97,6 +97,7 @@ class PageRegressionTests(unittest.TestCase):
             self.run_browser_checks(site, folder)
             self.run_browser_checks(site, folder, 'literacy_upgrade')
             self.run_browser_checks(site, folder, 'literacy_deadlines')
+            self.run_browser_checks(site, folder, 'literacy_pilot')
             config=json.loads((ROOT/'data/literacy/policy-config.json').read_text())
             config['subjects']['zh']['scenarios'].update(topic='reviewFocus',mixed='default')
             config['subjects']['en']['scenarios'].update(meaning='reviewFocus',english='default',mixed='default')

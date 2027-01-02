@@ -146,11 +146,12 @@ const AdaptivePractice = (() => {
   // 从实际可抽的不同题键计算。口算、拼写和词义保留各自的规则。
   function smallPool(skill, level) {
     if (!skill.startsWith('zh.') && !skill.startsWith('en.qa.')) return null;
+    // 单主题的单字档逐字过关，包括身体专项合并后的全部单字。
+    const topicSingles = skill.startsWith('zh.') && skill !== 'zh.all' && level <= 1;
     const keys = [];
     for (const [key, stage] of keyLevels(skill)) {
       if (stage === level) keys.push(key);
-      // 语文单主题最多六个单字，保持逐字过关；全主题仍用五题窗口。
-      if (keys.length > (skill.startsWith('zh.') ? 6 : WINDOW - 1)) return null;
+      if (!topicSingles && keys.length > (skill.startsWith('zh.') ? 6 : WINDOW - 1)) return null;
     }
     return keys.length ? keys : null;
   }
