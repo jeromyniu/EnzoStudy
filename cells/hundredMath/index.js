@@ -38,27 +38,32 @@ cells.hundredMath = {
 
     function area(place, count, step) {
       const {from, to} = step;
-      const unit = place !== 'tray' ? place : from === 'tray' ? to : from;
+      const unit = place;
       const source = from === place;
       const target = to === place;
       const amount = target && from === 'ten' && to === 'one' ? 10 :
         target && from === 'one' && to === 'ten' ? 1 : step.count;
-      const resting = place === 'tray' ? 0 : count - (source ? amount : 0);
+      const resting = count - (source ? amount : 0);
       // 相同单位共用网格，落点与原有圆点连续排列。拆十时保留整组落点。
       const grid = target && (place === 'ten' || (place === 'one' && !step.exchange))
         ? `class="math-pieces pieces ${unit === 'ten' ? 'bundles' : 'dots'}" style="--columns:${Math.min(unit === 'ten' ? 3 : 5, resting + amount)}"`
         : 'class="math-pieces"';
-      const tray = place === 'tray';
-      const sign = group[index][1] > 0 ? '＋' : '−';
-      const label = tray ? sign : placeLabel(place, count);
-      return `<div class="math-zone ${place}" role="group" aria-label="${label}" ${target ? 'data-drop' : ''}>
-        ${tray ? `<strong>${sign}</strong>` : ''}
+      return `<div class="math-zone ${place}" role="group" aria-label="${placeLabel(place, count)}" ${target ? 'data-drop' : ''}>
         <div ${grid}>
           ${pieces(unit, resting)}
           ${source ? movable(unit, amount, step) : ''}
           ${target ? pieces(unit, amount, 'target') : ''}
         </div>
       </div>`;
+    }
+
+    // 先看完整算式。每个数单独一排，不预选要拆的十，也不画搬移落点。
+    function operand(n, sign = '') {
+      const state = sign === '−' ? 'vacant' : '';
+      return `<div class="row-value">${sign}${n}</div>
+        <div class="math-zone operand ${sign ? 'pending' : ''}" role="group" aria-label="${sign}${n}">
+          ${pieces('ten', Math.floor(n / 10), state)}${pieces('one', n % 10, state)}
+        </div>`;
     }
 
     // 加法下排显示剩余加数，减法下排固定显示减数，按个位、十位依次填满。
@@ -83,7 +88,7 @@ cells.hundredMath = {
     }
 
     function vertical(a, b, step) {
-      const exchange = steps.slice(0, current).some(s => s.from !== 'tray' && s.to !== 'tray');
+      const exchange = steps.slice(0, Math.max(0, current)).some(s => s.from !== 'tray' && s.to !== 'tray');
       const sign = b > 0 ? '+' : '−';
       const row = (op, t, u, extra = '') =>
         `<div class="math-line ${extra}"><span>${op}</span><b>${t}</b><b>${u}</b></div>`;
@@ -135,14 +140,14 @@ cells.hundredMath = {
 
     function render() {
       moved = 0;
-      const step = steps[current];
-      const done = !step.from;
+      const preview = current < 0;
+      const step = steps[preview ? 0 : current];
+      const done = !preview && !step.from;
       const [a, b] = group[index];
-      showEquation(a, b, step);
-      const paired = level === 1 && Math.abs(b) >= 10;
-      board.classList.toggle('subtract-pair', paired && b < 0);
-      const model = paired ? twoRows(a, b, step) :
-        area('ten', step.tens, step) + area('one', step.ones, step) + area('tray', 0, step);
+      if (preview) total.textContent = expression(group[index]) + ' = ？';
+      else showEquation(a, b, step);
+      board.classList.toggle('subtract-pair', b < 0);
+      const model = preview ? operand(a) + operand(Math.abs(b), b > 0 ? '＋' : '−') : twoRows(a, b, step);
       board.innerHTML = `<div class="place-model">${model}</div>${level === 2 ? vertical(a, b, step) : ''}`;
       // 结束时原位显示完成标记，下一题、重置和换题按钮不重排。
       go.disabled = done;
@@ -152,7 +157,8 @@ cells.hundredMath = {
         go.setAttribute('aria-label', '本题完成');
       } else {
         go.removeAttribute('aria-label');
-        showProgress(step);
+        if (preview) go.textContent = '▶ 开始演示';
+        else showProgress(step);
       }
       next.classList.toggle('ui-button--primary', done);
     }
@@ -166,7 +172,7 @@ cells.hundredMath = {
     function choose(i) {
       cancel();
       index = i;
-      current = 0;
+      current = -1;
       steps = hundredSteps(...group[index]);
       for (const button of examples.children) {
         button.setAttribute('aria-pressed', String(Number(button.dataset.example) === index));
@@ -252,7 +258,12 @@ cells.hundredMath = {
       const source = event.target.closest('[data-drag]') ?? event.target.closest('.move-group')?.querySelector('[data-drag]');
       if (source) advance(source);
     };
-    go.onclick = () => advance();
+    go.onclick = () => {
+      if (current < 0) {
+        current = 0;
+        render();
+      } else advance();
+    };
     next.onclick = () => {
       if (index + 1 < group.length) choose(index + 1);
       else openGroup(level);

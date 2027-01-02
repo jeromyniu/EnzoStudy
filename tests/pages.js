@@ -1463,7 +1463,7 @@ async function testPages() {
     const labels = exampleLabels();
     check(labels.length === 10 && new Set(labels).size === 10 &&
       labels.every(label => !previous.includes(label)), '同组及相邻两组不重复');
-    check(hundredPart('[data-example="0"][aria-pressed="true"]') && hundredPart('[data-drag]'), '新组从首题开始');
+    check(hundredPart('[data-example="0"][aria-pressed="true"]') && hundredPart('.operand'), '新组从首题的完整算式开始');
     return labels;
   }
   for (const level of hundredLessons.keys()) {
@@ -1508,6 +1508,24 @@ async function testPages() {
           Number(hundredPart('.row-value span').textContent) === lower,
           '上下排圆点与各自标注的数量相符');
       }
+      const operands = [...hundred.querySelectorAll('.operand')];
+      const rowLabels = [...hundred.querySelectorAll('.row-value')].map(el => el.textContent);
+      check(operands.length === 2 && rowLabels[0] === String(a) &&
+        rowLabels[1] === (b > 0 ? '＋' : '−') + Math.abs(b) &&
+        !hundredPart('[data-drag], [data-drop], .move-group, .target, #hundred-total u') &&
+        hundredPart('#hundred-go').textContent.includes('开始演示'), '开场只展示两数和运算符');
+      for (const [row, operand] of operands.entries()) {
+        const dots = [...operand.querySelectorAll('.ten-dot')];
+        const hollow = row === 1 && b < 0;
+        check(dots.length === (row ? Math.abs(b) : a) && dots.every(dot => {
+          const style = getComputedStyle(dot);
+          return style.visibility === 'visible' && (style.outlineStyle === 'dashed') === hollow &&
+            (style.backgroundColor === 'rgba(0, 0, 0, 0)') === hollow;
+        }), '开场完整显示两个数，仅减数使用虚线空圆');
+      }
+      const startTop = hundredPart('#hundred-go').offsetTop;
+      hundredPart('#hundred-go').click();
+      check(hundredPart('#hundred-go').offsetTop === startTop, '进入分步演示时按钮位置稳定');
       const frames = hundredSteps(a, b);
       const layout = boardLayout();
       for (const step of frames) {
@@ -1515,7 +1533,7 @@ async function testPages() {
           !hundredPart('.one').textContent.trim(), '数位区只显示教具，省去底部步骤文字');
         check(hundredPart('.tray strong')?.textContent === (b > 0 ? '＋' : '−') && boardLayout() === layout,
           '换十及完成时保留操作区，数位框和按钮位置不变');
-        if (level === 1 && i >= 8) checkRows(step.tens * 10 + step.ones);
+        checkRows(step.tens * 10 + step.ones);
         if (level === 1 && i >= 8 && step.from) {
           const tenStep = !step.exchange && (step.from === 'ten' || step.to === 'ten');
           const marked = [...hundred.querySelectorAll('#hundred-total u')].map(el => el.textContent).join('');
@@ -1575,9 +1593,7 @@ async function testPages() {
             if (n + 1 < moves) {
               check(hundred.querySelectorAll('[data-drag]').length === moves - n - 1 &&
                 hundred.querySelectorAll('.target .filled').length === n + 1, '落位后保留已搬数量');
-              if (level === 1 && i >= 8) {
-                checkRows(step.tens * 10 + step.ones + Math.sign(b) * (n + 1) * (ten ? 10 : 1));
-              }
+              checkRows(step.tens * 10 + step.ones + Math.sign(b) * (n + 1) * (ten ? 10 : 1));
               const place = ten ? 'ten' : 'one';
               const value = (ten ? step.tens : step.ones) + (step.from === 'tray' ? 1 : -1) * (n + 1);
               check(Number(hundredPart('.' + place).getAttribute('aria-label').match(/\d+/)[0]) === value,
@@ -1602,20 +1618,23 @@ async function testPages() {
   switchLevel(1);
   hundredPart('[data-example="9"]').click();
   hundredPart('#hundred-go').click();
+  hundredPart('#hundred-go').click();
   const splitting = [...hundred.querySelectorAll('.ten-dot-moving')];
   hundredPart('#hundred-reset').click();
   await delay(10);
   check(splitting.length === 10 && splitting.every(dot => !dot.getAnimations().length) &&
-    hundredPart('#hundred-go').textContent.includes('拆开'), '拆十中重置清理动画并恢复起点');
+    hundredPart('#hundred-go').textContent.includes('开始演示'), '拆十中重置清理动画并恢复起点');
   const beforeReset = exampleLabels();
   const multiple = beforeReset.findIndex(text => /[+][3-9]$/.test(text));
   hundredPart(`[data-example="${multiple}"]`).click();
+  hundredPart('#hundred-go').click();
   const unitCount = hundred.querySelectorAll('[data-drag]').length;
   dragBetween(hundredPart('[data-drag]'), hundredPart('[data-drop]'));
   hundredPart('#hundred-go').click();
   check(hundred.querySelectorAll('.ten-dot-moving').length === 1 && hundredPart('.ten-dot-moving.blue') &&
     hundredPart('#hundred-go').textContent.includes(String(unitCount - 1)), '手动后从剩余圆点逐颗演示');
   hundredPart('#hundred-reset').click();
+  hundredPart('#hundred-go').click();
   hundredPart('[data-drag]').click();
   check(hundredPart('.ten-dot-moving') && hundredPart('#hundred-go').disabled, '点击播放步骤，避免重复搬点');
   hundredPart('#hundred-reset').click();
@@ -1623,6 +1642,7 @@ async function testPages() {
     exampleLabels().join() === beforeReset.join(), '重置取消当前动画并保留原题');
   switchLevel(0);
   hundredPart('[data-example="1"]').click();
+  hundredPart('#hundred-go').click();
   hundredPart('#hundred-go').click();
   check(hundred.querySelectorAll('.ten-dot-moving').length === 1 &&
     hundred.querySelectorAll('.place-tray.ten-dot-moving .green').length === 10, '十位每次带框搬一整组');

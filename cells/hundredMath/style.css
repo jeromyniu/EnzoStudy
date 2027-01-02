@@ -46,7 +46,7 @@
 .hundred-board .place-model {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: 1 1 380px;
+  flex: 1 1 510px;
   max-width: 570px;
   gap: 12px;
 }
@@ -64,18 +64,11 @@
   font-size: 23px;
   background: var(--surface-inset);
 }
-.math-zone.tray {
+.math-zone.operand {
   grid-column: 1 / -1;
-  position: relative;
+  flex-direction: row;
   justify-content: center;
-  min-height: 102px;
-  padding-inline: 32px;
-}
-.math-zone.tray strong {
-  position: absolute;
-  inset-inline-start: 5%;
-  font-size: 28px;
-  line-height: 1;
+  gap: 16px;
 }
 .math-zone[data-drop] {
   border-color: var(--section-action-border);
@@ -96,7 +89,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.tray .math-pieces { flex: 0 1 auto; }
 .pieces, .study-drag-ghost {
   --piece: 17px;
   --place-dot-size: 9px;
@@ -202,8 +194,6 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
 }
 @container hundred (max-width: 470px) {
   .math-zone { min-height: 188px; }
-  .math-zone.tray { min-height: 114px; }
-  .math-zone.tray strong { inset-inline-start: 3%; }
   .pieces.bundles { grid-template-columns: repeat(min(2, var(--columns)), max-content); }
 }
 @container hundred (max-width: 360px) {
@@ -224,15 +214,14 @@ button.piece:focus-visible { outline: 2px solid var(--focus-ring); outline-offse
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.math-zone.tray.pending {
-  grid-column: auto;
+.math-zone.pending {
+  justify-content: center;
   padding-inline: 4px;
   min-height: 124px;
 }
 .subtract-pair .ten-dot.blue::after { display: none; }
 .subtract-pair .target.dots .piece:not(.filled) { outline: none; }
 /* 减整十和两位数减法共用十格空圈，整组落位后恢复实点。 */
-.tray .target.bundles .piece:not(.filled) .ten-dot,
 .subtract-pair .pending :is(.vacant, .target) .piece:not(.filled) .ten-dot {
   visibility: visible;
   background: transparent;
